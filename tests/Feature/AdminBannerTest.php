@@ -93,7 +93,7 @@ test('el formulario expone la configuración necesaria para la vista previa', fu
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/banners/form')
             ->where('banner', null)
-            ->has('visual_options', 2)
+            ->has('visual_options', 3)
         );
 
     $banner = BannerSlide::factory()->create();
@@ -104,7 +104,7 @@ test('el formulario expone la configuración necesaria para la vista previa', fu
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/banners/form')
             ->where('banner.id', $banner->id)
-            ->has('visual_options', 2)
+            ->has('visual_options', 3)
         );
 });
 
@@ -298,4 +298,35 @@ test('se rechaza una fecha de cuenta regresiva inválida', function () {
             'countdown_at' => 'no-es-una-fecha',
         ])
         ->assertSessionHasErrors('countdown_at');
+});
+
+test('una publicación puede combinar imagen y cuenta regresiva', function () {
+    Storage::fake('public');
+
+    $this->actingAs(bannerManager())
+        ->post(route('admin.banners.store'), [
+            ...bannerPayload(),
+            'visual' => BannerSlide::VISUAL_IMAGEN_COUNTDOWN,
+            'image' => UploadedFile::fake()->image('banner.png'),
+            'countdown_at' => '2026-11-20T08:00',
+            'countdown_label' => 'Gran evento',
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $banner = BannerSlide::query()->firstOrFail();
+
+    expect($banner->visual)->toBe('imagen_countdown')
+        ->and($banner->image_path)->not->toBeNull()
+        ->and($banner->countdown_at)->toBe('2026-11-20T08:00:00-04:00')
+        ->and($banner->countdown_label)->toBe('Gran evento');
+
+    Storage::disk('public')->assertExists($banner->image_path);
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('heroSlides.0.visual', 'imagen_countdown')
+            ->where('heroSlides.0.image_url', $banner->imageUrl())
+            ->where('heroSlides.0.countdown_label', 'Gran evento')
+        );
 });

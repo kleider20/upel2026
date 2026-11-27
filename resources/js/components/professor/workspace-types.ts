@@ -48,7 +48,7 @@ export type ProfessorSubject = {
     id: number;
     name: string;
     code: string;
-    semester: number;
+    period: number;
     cohort: string | null;
     schedule_id: number;
     schedule_label: string | null;

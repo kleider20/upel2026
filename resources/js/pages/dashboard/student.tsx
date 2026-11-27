@@ -20,7 +20,7 @@ type Profile = {
     student_code: string;
     career: string | null;
     career_code: string | null;
-    current_semester: number;
+    current_period: number;
     status: string;
     status_label: string;
     status_tone: string;
@@ -32,7 +32,7 @@ type Enrollment = {
     id: number;
     subject: string | null;
     code: string | null;
-    semester: number | null;
+    pensum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;
@@ -173,8 +173,8 @@ export default function StudentDashboard({
                                         <tr className="bg-upel-cloud/70 dark:bg-muted/50">
                                             {[
                                                 'Materia',
-                                                'Semestre',
-                                                'Período',
+                                                'Período del pensum',
+                                                'Período académico',
                                                 'Profesor',
                                                 'Nota',
                                                 'Estado',
@@ -208,7 +208,7 @@ export default function StudentDashboard({
                                                     </p>
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
-                                                    {enrollment.semester ?? '—'}
+                                                    {enrollment.pensum_period ?? '—'}
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
                                                     {enrollment.period ?? '—'}
@@ -278,10 +278,10 @@ export default function StudentDashboard({
                                 </div>
                                 <div className="flex items-center justify-between gap-3">
                                     <dt className="text-muted-foreground">
-                                        Semestre
+                                        Período
                                     </dt>
                                     <dd className="font-bold text-upel-navy dark:text-foreground">
-                                        {profile?.current_semester ?? '—'}
+                                        {profile?.current_period ?? '—'}
                                     </dd>
                                 </div>
                                 <div className="flex items-center justify-between gap-3">

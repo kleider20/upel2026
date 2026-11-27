@@ -58,15 +58,17 @@ al cerrar sesión.
 ### 6. CMS de noticias, eventos y banners
 
 **Estado:** parcial. Ya se gestionan desde el panel las diapositivas del hero y las
-noticias de la landing (secciones 14 y 15 de
+noticias de la landing, con vista previa en vivo, listado público paginado y filtrable,
+visibilidad pública/privada/ambas, publicación programada, galería de imágenes con
+portada y borrado automático al año
+(secciones 14 y 15 de
 [`02-modulos-actuales.md`](./02-modulos-actuales.md)). Siguen pendientes el resto de
 entidades y funciones del CMS.
 **Falta:**
 
 - Tablas `categories` y `media` (las noticias ya usan `news_posts`).
-- Editor con imágenes y borradores con control de versiones.
-- Publicación programada y destacados.
-- Página de detalle de noticia (`/noticias/{slug}`) con SEO propio.
+- Borradores con control de versiones.
+- Destacados.
 
 ### 7. Gestión de cursos, talleres y postgrados
 
@@ -106,7 +108,7 @@ avisos leídos.
 - Reportes de rendimiento por carrera, materia y docente.
 - Indicadores de deserción, aprobación y promedio institucional.
 
-### 10. Períodos académicos y cierre de semestre
+### 10. Períodos académicos y cierre de período
 
 **Estado:** parcial. Ya existen la tabla `academic_periods`, el modelo
 `AcademicPeriod` y su siembra (`AcademicSeeder`); no hay administración ni lógica de

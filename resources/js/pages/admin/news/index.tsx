@@ -1,5 +1,14 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Newspaper, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    ExternalLink,
+    Globe2,
+    Lock,
+    Newspaper,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import {
@@ -7,6 +16,7 @@ import {
     type Tone,
     toneClasses,
 } from '@/components/portal/tone-badge';
+import { Pagination, type PaginationLink } from '@/components/pagination';
 import { cn } from '@/lib/utils';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { create as newsCreate } from '@/routes/admin/news';
@@ -19,11 +29,27 @@ type NewsRow = {
     excerpt: string;
     icon: string;
     icon_label: string;
+    slug: string;
+    show_url: string;
     link_url: string | null;
     sort_order: number;
     is_active: boolean;
+    is_scheduled: boolean;
+    is_published: boolean;
+    visibility: string;
+    visibility_label: string;
     edit_url: string;
     delete_url: string;
+};
+
+type PaginatedNews = {
+    data: NewsRow[];
+    links: PaginationLink[];
+    from: number | null;
+    to: number | null;
+    total: number;
+    current_page: number;
+    last_page: number;
 };
 
 type Stat = {
@@ -33,7 +59,7 @@ type Stat = {
 };
 
 type Props = {
-    posts: NewsRow[];
+    posts: PaginatedNews;
     stats: Stat[];
     can_manage: boolean;
 };
@@ -47,6 +73,18 @@ const dateFormatter = new Intl.DateTimeFormat('es-VE', {
 function formatDate(value: string): string {
     return dateFormatter.format(new Date(`${value}T12:00:00`));
 }
+
+const visibilityLabels: Record<string, string> = {
+    public: 'Pública',
+    private: 'Privada',
+    both: 'Ambas',
+};
+
+const visibilityTones: Record<string, Tone> = {
+    public: 'blue',
+    private: 'navy',
+    both: 'gold',
+};
 
 /**
  * Listado de las noticias publicadas en la sección "Noticias y novedades".
@@ -129,17 +167,18 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                                 Noticias publicadas
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Se muestran en la landing en orden ascendente;
-                                las inactivas no aparecen.
+                                Ordenadas de la más reciente a la más antigua.
+                                Las inactivas y las programadas para el futuro
+                                no aparecen todavía en la web.
                             </p>
                         </div>
                         <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.65rem] font-bold text-muted-foreground ring-1 ring-border dark:bg-muted">
-                            {posts.length}{' '}
-                            {posts.length === 1 ? 'noticia' : 'noticias'}
+                            {posts.total}{' '}
+                            {posts.total === 1 ? 'noticia' : 'noticias'}
                         </span>
                     </div>
 
-                    {posts.length === 0 ? (
+                    {posts.data.length === 0 ? (
                         <div className="p-5">
                             <EmptyState
                                 icon={Newspaper}
@@ -155,8 +194,8 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                                         {[
                                             'Noticia',
                                             'Categoría',
-                                            'Fecha',
-                                            'Orden',
+                                            'Publicación',
+                                            'Visibilidad',
                                             'Estado',
                                             'Acciones',
                                         ].map((column) => (
@@ -171,7 +210,7 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                    {posts.map((post) => (
+                                    {posts.data.map((post) => (
                                         <tr
                                             key={post.id}
                                             className="transition-colors hover:bg-upel-cloud/50 dark:hover:bg-muted/30"
@@ -197,55 +236,115 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                                             </td>
                                             <td className="px-5 py-3.5 align-top text-xs font-semibold text-muted-foreground">
                                                 {formatDate(post.date)}
-                                            </td>
-                                            <td className="px-5 py-3.5 align-top text-xs font-semibold text-muted-foreground">
-                                                {post.sort_order}
+                                                {post.is_scheduled ? (
+                                                    <span className="mt-1 block text-[0.62rem] font-bold text-amber-600 dark:text-amber-300">
+                                                        Se publicará
+                                                        automáticamente
+                                                    </span>
+                                                ) : null}
                                             </td>
                                             <td className="px-5 py-3.5 align-top">
                                                 <ToneBadge
                                                     tone={
-                                                        post.is_active
-                                                            ? 'green'
-                                                            : 'slate'
+                                                        visibilityTones[
+                                                            post.visibility
+                                                        ] ?? 'blue'
                                                     }
                                                 >
-                                                    {post.is_active
-                                                        ? 'Publicada'
-                                                        : 'Borrador'}
+                                                    {post.visibility ===
+                                                    'private' ? (
+                                                        <Lock
+                                                            className="mr-1 size-3"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : null}
+                                                    {post.visibility ===
+                                                    'both' ? (
+                                                        <>
+                                                            <Globe2
+                                                                className="mr-1 size-3"
+                                                                aria-hidden="true"
+                                                            />
+                                                            <Lock
+                                                                className="mr-1 size-3"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </>
+                                                    ) : null}
+                                                    {visibilityLabels[
+                                                        post.visibility
+                                                    ] ?? 'Pública'}
                                                 </ToneBadge>
                                             </td>
                                             <td className="px-5 py-3.5 align-top">
-                                                {can_manage ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <Link
-                                                            href={post.edit_url}
-                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.65rem] font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
+                                                <ToneBadge
+                                                    tone={
+                                                        !post.is_active
+                                                            ? 'slate'
+                                                            : post.is_scheduled
+                                                              ? 'gold'
+                                                              : 'green'
+                                                    }
+                                                >
+                                                    {!post.is_active
+                                                        ? 'Borrador'
+                                                        : post.is_scheduled
+                                                          ? 'Programada'
+                                                          : 'Publicada'}
+                                                </ToneBadge>
+                                            </td>
+                                            <td className="px-5 py-3.5 align-top">
+                                                <div className="flex items-center gap-2">
+                                                    {post.is_published ? (
+                                                        <a
+                                                            href={post.show_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.65rem] font-bold text-upel-blue transition-colors hover:bg-upel-cloud dark:text-upel-gold-light dark:hover:bg-muted"
                                                         >
-                                                            <Pencil
+                                                            <ExternalLink
                                                                 className="size-3.5"
                                                                 aria-hidden="true"
                                                             />
-                                                            Editar
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                deletePost(post)
-                                                            }
-                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
-                                                        >
-                                                            <Trash2
-                                                                className="size-3.5"
-                                                                aria-hidden="true"
-                                                            />
-                                                            Eliminar
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-[0.65rem] font-semibold text-muted-foreground">
-                                                        Solo lectura
-                                                    </span>
-                                                )}
+                                                            Ver
+                                                        </a>
+                                                    ) : null}
+                                                    {can_manage ? (
+                                                        <>
+                                                            <Link
+                                                                href={
+                                                                    post.edit_url
+                                                                }
+                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.65rem] font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
+                                                            >
+                                                                <Pencil
+                                                                    className="size-3.5"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                Editar
+                                                            </Link>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    deletePost(
+                                                                        post,
+                                                                    )
+                                                                }
+                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
+                                                            >
+                                                                <Trash2
+                                                                    className="size-3.5"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                Eliminar
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[0.65rem] font-semibold text-muted-foreground">
+                                                            Solo lectura
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -253,6 +352,24 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                             </table>
                         </div>
                     )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+                        <p className="text-xs text-muted-foreground">
+                            {posts.total === 0
+                                ? 'Sin noticias'
+                                : `Mostrando ${posts.from ?? 0}–${posts.to ?? 0} de ${posts.total} noticias`}
+                        </p>
+                        <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.65rem] font-bold text-muted-foreground ring-1 ring-border dark:bg-muted">
+                            Página {posts.current_page} de{' '}
+                            {Math.max(1, posts.last_page)}
+                        </span>
+                    </div>
+
+                    <Pagination
+                        links={posts.links}
+                        ariaLabel="Paginación de noticias"
+                        className="border-t border-border px-5 py-4"
+                    />
                 </section>
             </div>
         </>

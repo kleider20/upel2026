@@ -66,7 +66,7 @@ type StudentRow = {
     student_name: string;
     student_code: string | null;
     id_number: string | null;
-    semester: number | null;
+    period: number | null;
     cohort: string | null;
     current_cohort: string | null;
     career_code: string | null;

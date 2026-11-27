@@ -21,7 +21,7 @@ class StudentProfileFactory extends Factory
             'user_id' => User::factory(),
             'career_id' => Career::factory(),
             'student_code' => strtoupper(fake()->unique()->bothify('EST-####-###')),
-            'current_semester' => fake()->numberBetween(1, 8),
+            'current_period' => fake()->numberBetween(1, 8),
             'status' => 'activo',
             'admission_year' => fake()->numberBetween(2018, 2025),
             'graduation_year' => null,
@@ -33,7 +33,7 @@ class StudentProfileFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'status' => 'egresado',
             'graduation_year' => fake()->numberBetween(2018, 2025),
-            'current_semester' => 8,
+            'current_period' => 8,
         ]);
     }
 }

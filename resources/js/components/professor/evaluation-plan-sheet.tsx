@@ -32,7 +32,7 @@ export type EvaluationSheetRow = {
     student_name: string;
     student_code: string | null;
     id_number: string | null;
-    semester: number | null;
+    period: number | null;
     cohort: string | null;
     current_cohort: string | null;
     career_code: string | null;
@@ -246,7 +246,7 @@ export function EvaluationPlanSheet({
                                         {index + 1}
                                     </td>
                                     <td className={`${cellClass} text-center`}>
-                                        {row.semester ?? '—'}
+                                        {row.period ?? '—'}
                                     </td>
                                     <td className={`${cellClass} text-center`}>
                                         {row.career_code ?? '—'}

@@ -24,8 +24,8 @@ class SubjectRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $semester = (int) $this->input('semester');
-        $prerequisites = $semester > 1
+        $period = (int) $this->input('period');
+        $prerequisites = $period > 1
             ? trim((string) $this->input('prerequisites'))
             : '';
         $modality = trim((string) $this->input('modality', 'presencial'));
@@ -34,7 +34,7 @@ class SubjectRequest extends FormRequest
         if ($code === '') {
             $code = SubjectCode::generate(
                 (string) $this->input('name'),
-                (int) $this->input('semester'),
+                (int) $this->input('period'),
                 $modality,
                 (string) $this->input('type'),
             );
@@ -100,7 +100,7 @@ class SubjectRequest extends FormRequest
                     ->ignore($subject?->id),
             ],
             'name' => ['required', 'string', 'max:255'],
-            'semester' => ['required', 'integer', 'min:1', 'max:12'],
+            'period' => ['required', 'integer', 'min:1', 'max:12'],
             'modality' => [
                 'required',
                 Rule::in(array_keys(AcademicOptions::MODALITIES)),
@@ -128,9 +128,9 @@ class SubjectRequest extends FormRequest
             'code.required' => 'Indica el código de la materia.',
             'code.unique' => 'Ya existe una materia con ese código en la carrera seleccionada.',
             'name.required' => 'Indica el nombre de la materia.',
-            'semester.required' => 'Indica el periodo de la materia.',
-            'semester.min' => 'El periodo debe ser al menos 1.',
-            'semester.max' => 'El periodo no puede ser mayor a 12.',
+            'period.required' => 'Indica el periodo de la materia.',
+            'period.min' => 'El periodo debe ser al menos 1.',
+            'period.max' => 'El periodo no puede ser mayor a 12.',
             'modality.required' => 'Selecciona la modalidad de la materia.',
             'modality.in' => 'La modalidad seleccionada no es válida.',
             'credits.required' => 'Indica los créditos de la materia.',

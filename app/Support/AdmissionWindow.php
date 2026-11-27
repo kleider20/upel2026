@@ -126,15 +126,10 @@ final class AdmissionWindow
     /**
      * Indica si la inscripción formal está abierta.
      *
-     * El modo manual tiene prioridad sobre el rango; `force_open` permite
-     * habilitarla solo en desarrollo.
+     * El modo manual del panel tiene prioridad sobre el rango de fechas.
      */
     public function isEnrollmentOpen(): bool
     {
-        if ((bool) config('admissions.force_open')) {
-            return true;
-        }
-
         $settings = $this->enrollmentSettings();
 
         if ($settings->mode === EnrollmentWindowSetting::MODE_OPEN) {

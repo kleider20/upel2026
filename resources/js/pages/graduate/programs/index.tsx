@@ -2,15 +2,24 @@ import { Head } from '@inertiajs/react';
 import { Award, Clock3, MapPin } from 'lucide-react';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
-import type { GraduateProgramGroup, GraduateSummary } from '@/types/graduate';
+import type {
+    GraduateCourse,
+    GraduateProgramGroup,
+    GraduateSummary,
+} from '@/types/graduate';
 
 type Props = {
     programs: GraduateProgramGroup[];
+    courses: GraduateCourse[];
     summary: GraduateSummary;
 };
 
 /** Oferta de formación continua del graduado en su propia página. */
-export default function GraduateProgramsPage({ programs, summary }: Props) {
+export default function GraduateProgramsPage({
+    programs,
+    courses,
+    summary,
+}: Props) {
     return (
         <>
             <Head title="Postgrados y cursos" />
@@ -99,6 +108,61 @@ export default function GraduateProgramsPage({ programs, summary }: Props) {
                         </div>
                     )}
                 </section>
+
+                {courses.length > 0 ? (
+                    <section className="space-y-5">
+                        <div>
+                            <p className="text-[0.66rem] font-bold tracking-[0.16em] text-upel-blue uppercase">
+                                Solo egresados docentes
+                            </p>
+                            <h2 className="mt-1 font-display text-2xl font-bold text-upel-navy dark:text-foreground">
+                                Cursos y talleres de postgrado
+                            </h2>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Ofertas dirigidas a egresados con título de
+                                docente y a docentes en servicio.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {courses.map((course) => (
+                                <article
+                                    key={course.id}
+                                    className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card"
+                                >
+                                    <div
+                                        className="flex h-24 items-end px-5 py-3"
+                                        style={{
+                                            backgroundImage: course.image_url
+                                                ? `linear-gradient(180deg, rgba(10,37,64,0.25), rgba(10,37,64,0.65)), url(${course.image_url})`
+                                                : course.gradient,
+                                            backgroundSize: 'cover',
+                                            backgroundPosition: 'center',
+                                        }}
+                                    >
+                                        <span className="rounded-full bg-white/20 px-2.5 py-1 text-[0.6rem] font-bold text-white uppercase backdrop-blur-sm">
+                                            {course.audience_label}
+                                        </span>
+                                    </div>
+                                    <div className="p-5">
+                                        <h3 className="text-sm font-bold text-upel-navy dark:text-foreground">
+                                            {course.name}
+                                        </h3>
+                                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                            {course.description}
+                                        </p>
+                                        <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-3 text-[0.65rem] font-semibold text-muted-foreground">
+                                            <span>{course.duration}</span>
+                                            <span>{course.hours} h</span>
+                                            <span>{course.modality}</span>
+                                            <span>{course.price}</span>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+                ) : null}
             </div>
         </>
     );

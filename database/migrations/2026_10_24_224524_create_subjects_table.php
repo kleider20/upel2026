@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('career_id')->constrained()->cascadeOnDelete();
             $table->string('code');
             $table->string('name');
-            $table->unsignedTinyInteger('semester')->default(1);
+            $table->unsignedTinyInteger('period')->default(1);
             $table->string('component')->nullable();
             $table->string('type')->nullable();
             $table->string('area')->nullable();

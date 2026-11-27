@@ -107,7 +107,8 @@ test('el dashboard expone la cohorte del perfil del estudiante', function () {
         );
 });
 
-test('el dashboard expone la fotografía tipo carnet del expediente como avatar', function () {
+test('el estudiante cambia su avatar sin aprobación y no altera la foto del expediente', function () {
+    Storage::fake('public');
     Storage::fake((string) config('admissions.documents.disk'));
 
     [$user, $admission] = convertedStudent();
@@ -122,13 +123,63 @@ test('el dashboard expone la fotografía tipo carnet del expediente como avatar'
     ]);
 
     $this->actingAs($user)
+        ->post(route('student.avatar.update'), [
+            'avatar' => UploadedFile::fake()->image('avatar.png'),
+        ])
+        ->assertRedirect();
+
+    $profile = $user->studentProfile()->firstOrFail();
+
+    expect($profile->avatar_path)->not->toBeNull()
+        ->and($admission->fresh()->documents()->firstOrFail()->status)
+        ->toBe(AdmissionDocumentStatus::Validado->value);
+
+    Storage::disk('public')->assertExists($profile->avatar_path);
+
+    $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
-            ->where('photo_url', route('student.photo', absolute: false))
+            ->where('photo_url', $profile->avatarUrl())
             ->where('admission.documents.0.type', AdmissionDocumentType::Foto->value)
         );
+});
+
+test('el estudiante puede volver a usar sus iniciales como avatar', function () {
+    Storage::fake('public');
+
+    [$user] = convertedStudent();
+    $profile = $user->studentProfile()->firstOrFail();
+    $path = 'students/'.$user->id.'/avatar/avatar.png';
+
+    Storage::disk('public')->put($path, 'avatar');
+    $profile->update(['avatar_path' => $path]);
+
+    $this->actingAs($user)
+        ->post(route('student.avatar.update'), ['remove_avatar' => true])
+        ->assertRedirect();
+
+    expect($profile->fresh()->avatar_path)->toBeNull();
+
+    Storage::disk('public')->assertMissing($path);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('photo_url', null));
+});
+
+test('el avatar del estudiante rechaza archivos que no son imágenes', function () {
+    Storage::fake('public');
+
+    [$user] = convertedStudent();
+
+    $this->actingAs($user)
+        ->post(route('student.avatar.update'), [
+            'avatar' => UploadedFile::fake()->create('avatar.pdf', 100, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('avatar');
 });
 
 test('el dashboard no expone avatar cuando el expediente no tiene fotografía', function () {
@@ -222,7 +273,7 @@ test('el dashboard expone la modalidad de preinscripción y la duración del pé
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
         'modality' => 'mixta',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -243,13 +294,13 @@ test('el dashboard expone la modalidad de preinscripción y la duración del pé
     Subject::factory()->create([
         'career_id' => $career->id,
         'name' => 'Desarrollo de Procesos Cognitivos',
-        'semester' => 1,
+        'period' => 1,
         'type' => 'UNCO',
     ]);
     Subject::factory()->create([
         'career_id' => $career->id,
         'name' => 'Uncle Del Componente De Formación Contextualizada',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -264,8 +315,8 @@ test('el dashboard expone la modalidad de preinscripción y la duración del pé
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
             ->where('profile.modality', 'Presencial')
-            ->where('profile.duration_semesters', 8)
-            ->where('pensum.0.semester', 1)
+            ->where('profile.duration_periods', 8)
+            ->where('pensum.0.period', 1)
             ->where('pensum.0.subjects.0.is_elective', false)
             ->where('pensum.0.subjects.1.is_elective', true)
         );
@@ -275,7 +326,7 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
     $career = Career::factory()->create([
         'code' => 'EDTEST',
         'name' => 'Educación de Prueba',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -283,7 +334,7 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -297,7 +348,7 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
         'career_id' => $career->id,
         'name' => 'Uncle Del Componente De Formación Contextualizada',
         'code' => 'EDTEST-UNCLE-101',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -310,7 +361,7 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
         'career_id' => $career->id,
         'name' => 'Uncle Del Componente De Formación Profesional Específico',
         'code' => 'EDTEST-UNCLE-201',
-        'semester' => 2,
+        'period' => 2,
         'component' => 'CFPE',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -324,7 +375,7 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
         'career_id' => $career->id,
         'name' => 'Educación Alimentaria y Nutrición',
         'code' => 'EAN-PA1ONLINEUNCLE',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'credits' => 2,
@@ -370,7 +421,7 @@ test('el pénsum del estudiante revela la materia de libre elección agregada a 
     $career = Career::factory()->create([
         'code' => 'EDTEST',
         'name' => 'Educación de Prueba',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -378,7 +429,7 @@ test('el pénsum del estudiante revela la materia de libre elección agregada a 
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -394,7 +445,7 @@ test('el pénsum del estudiante revela la materia de libre elección agregada a 
         'career_id' => $career->id,
         'name' => 'Uncle Del Componente De Formación Contextualizada',
         'code' => 'EDTEST-UNCLE-101',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -408,7 +459,7 @@ test('el pénsum del estudiante revela la materia de libre elección agregada a 
         'career_id' => $career->id,
         'name' => 'Educación Alimentaria y Nutrición',
         'code' => 'EAN-PA1ONLINEUNCLE',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'credits' => 2,
@@ -440,7 +491,7 @@ test('el horario base del período sustituye el bloque de libre elección', func
     $career = Career::factory()->create([
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -448,7 +499,7 @@ test('el horario base del período sustituye el bloque de libre elección', func
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -464,7 +515,7 @@ test('el horario base del período sustituye el bloque de libre elección', func
         'career_id' => $career->id,
         'name' => 'Uncle Del Componente De Formación Contextualizada',
         'code' => 'EDPRI-UNCLE-101',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -477,7 +528,7 @@ test('el horario base del período sustituye el bloque de libre elección', func
         'career_id' => $career->id,
         'name' => 'Educación Alimentaria y Nutrición',
         'code' => 'EAN-PA1ONLINEUNCLE',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'credits' => 2,
@@ -502,7 +553,7 @@ test('el horario del estudiante sabatino muestra las 16 semanas del documento of
     $career = Career::factory()->create([
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -511,7 +562,7 @@ test('el horario del estudiante sabatino muestra las 16 semanas del documento of
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -547,13 +598,13 @@ test('el horario del estudiante sabatino muestra las 16 semanas del documento of
 it('shows only the published schedule matching the student modality and study schedule', function () {
     $career = Career::factory()->create([
         'code' => 'EDTEST',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     $user = User::factory()->create(['must_change_password' => false]);
     $user->assignRole(Role::Estudiante->value);
 
     StudentProfile::factory()->for($career)->for($user)->create([
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -581,7 +632,7 @@ it('shows only the published schedule matching the student modality and study sc
     $differentOfferingStudent = User::factory()->create(['must_change_password' => false]);
     $differentOfferingStudent->assignRole(Role::Estudiante->value);
     StudentProfile::factory()->for($career)->for($differentOfferingStudent)->create([
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
     Admission::factory()->create([
         'status' => AdmissionStatus::Convertida->value,
@@ -658,7 +709,7 @@ test('el estudiante descarga su horario en PDF', function () {
     $career = Career::factory()->create([
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $user = User::factory()->create(['must_change_password' => false]);
@@ -667,7 +718,7 @@ test('el estudiante descarga su horario en PDF', function () {
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -698,11 +749,16 @@ test('el estudiante descarga su horario en PDF', function () {
         ->assertHeader('content-disposition', 'attachment; filename="horario-educacion-primaria-i.pdf"');
 });
 
-test('el estudiante actualiza sus datos de contacto', function () {
-    [$user] = convertedStudent();
+test('el estudiante actualiza sus datos personales y de contacto', function () {
+    [$user, $admission] = convertedStudent();
 
     $this->actingAs($user)
         ->put(route('student.profile.update'), [
+            'name' => 'María Fernanda Pérez Actualizada',
+            'nationality' => 'E',
+            'id_number' => '98765432',
+            'birth_date' => '1990-03-12',
+            'gender' => 'femenino',
             'phone' => '0414-1234567',
             'personal_email' => 'maria.personal@example.com',
             'address' => 'Av. Libertador, Caracas',
@@ -712,12 +768,33 @@ test('el estudiante actualiza sus datos de contacto', function () {
         ->assertRedirect();
 
     $profile = $user->studentProfile()->firstOrFail();
+    $admission->refresh();
 
-    expect($profile->phone)->toBe('0414-1234567')
+    expect($user->fresh()->name)->toBe('María Fernanda Pérez Actualizada')
+        ->and($profile->identity_document)->toBe('98765432')
+        ->and($profile->birth_date?->toDateString())->toBe('1990-03-12')
+        ->and($profile->phone)->toBe('0414-1234567')
         ->and($profile->personal_email)->toBe('maria.personal@example.com')
         ->and($profile->address)->toBe('Av. Libertador, Caracas')
         ->and($profile->birth_place)->toBe('Caracas, Distrito Capital')
-        ->and($profile->emergency_contact)->toBe('Ana Rodríguez · 0412-7654321');
+        ->and($profile->emergency_contact)->toBe('Ana Rodríguez · 0412-7654321')
+        ->and($admission->nationality)->toBe('E')
+        ->and($admission->id_number)->toBe('98765432')
+        ->and($admission->birth_date?->toDateString())->toBe('1990-03-12')
+        ->and($admission->gender)->toBe('femenino');
+});
+
+test('el estudiante no puede guardar una nacionalidad inválida en su perfil', function () {
+    [$user] = convertedStudent();
+
+    $this->actingAs($user)
+        ->put(route('student.profile.update'), [
+            'nationality' => 'X',
+            'phone' => '0414-1234567',
+            'personal_email' => 'maria.personal@example.com',
+            'address' => 'Av. Libertador, Caracas',
+        ])
+        ->assertSessionHasErrors('nationality');
 });
 
 test('el estudiante recarga un documento y vuelve a quedar pendiente de revisión', function () {
@@ -828,14 +905,14 @@ function studentWithTeachingSchedule(): array
     $career = Career::factory()->create([
         'code' => 'EDTEST',
         'name' => 'Educación de Prueba',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $student = User::factory()->create(['must_change_password' => false]);
     $student->assignRole(Role::Estudiante->value);
 
     StudentProfile::factory()->for($career)->for($student)->create([
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([
@@ -855,7 +932,7 @@ function studentWithTeachingSchedule(): array
     ]);
 
     $subjects = Subject::factory()->count(2)->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
 
@@ -917,7 +994,7 @@ test('mis profesores lista los docentes del horario con su período', function (
             ->where('teachers.0.department', 'Lengua y Literatura')
             ->where('teachers.0.academic_title', 'Magíster en Educación')
             ->where('teachers.0.period', '2026-I')
-            ->where('teachers.0.semesters', [1])
+            ->where('teachers.0.periods', [1])
             ->where('teachers.0.subjects', [$subjects->first()->name])
             ->where('teachers.0.profile_url', '/dashboard/estudiante/profesores/'.$professor->id)
         );
@@ -929,7 +1006,7 @@ test('mis profesores separa al mismo docente por período académico', function 
     $nextPeriod = AcademicPeriod::factory()->create(['name' => '2026-III']);
     $nextSubject = Subject::factory()->create([
         'career_id' => $subjects->first()->career_id,
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
 
@@ -1175,6 +1252,124 @@ test('la materia sin plan de evaluación se mantiene en condición cursando', fu
             ->where('enrollments.0.status_label', 'Cursando')
             ->where('summary.average', null)
         );
+});
+
+test('el historial conserva la nota reprobada y la aprobada posterior de una misma materia', function () {
+    [$student, $professor, $schedule, $subjects] = studentWithTeachingSchedule();
+    $subject = $subjects->first();
+
+    $oldPeriod = AcademicPeriod::factory()->create(['name' => '2025-II']);
+    $newPeriod = AcademicPeriod::factory()->create(['name' => '2027-I']);
+
+    $failed = Enrollment::factory()->create([
+        'student_id' => $student->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $oldPeriod->id,
+        'professor_id' => $professor->id,
+        'status' => 'cursando',
+    ]);
+
+    Enrollment::factory()->create([
+        'student_id' => $student->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $newPeriod->id,
+        'professor_id' => $professor->id,
+        'status' => 'aprobado',
+        'final_grade' => 8,
+    ]);
+
+    $plan = EvaluationPlan::factory()->create([
+        'professor_id' => $professor->id,
+        'schedule_id' => $schedule->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $oldPeriod->id,
+    ]);
+
+    foreach (range(1, 5) as $position) {
+        $item = EvaluationPlanItem::factory()->create([
+            'evaluation_plan_id' => $plan->id,
+            'position' => $position,
+            'weight' => 20,
+            'scheduled_on' => now()->subDays(10 - $position)->toDateString(),
+        ]);
+
+        EvaluationPlanScore::factory()->create([
+            'evaluation_plan_item_id' => $item->id,
+            'enrollment_id' => $failed->id,
+            'score' => 8,
+        ]);
+    }
+
+    $this->actingAs($student)
+        ->get(route('student.calificaciones'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('enrollments.0.status_label', 'Aprobado')
+            ->where('enrollments.0.definitive', 8)
+            ->where('enrollments.0.attempt', 2)
+            ->where('enrollments.0.is_latest', true)
+            ->where('enrollments.1.status_label', 'Reprobado')
+            ->where('enrollments.1.definitive', 4)
+            ->where('enrollments.1.attempt', 1)
+            ->where('enrollments.1.is_latest', false)
+            ->where('attempts.max', 3)
+            ->where('attempts.by_subject.'.$subject->id.'.count', 2)
+            ->where('attempts.by_subject.'.$subject->id.'.failed', 1));
+});
+
+test('el dashboard muestra las notas publicadas aunque exista una inscripción más reciente sin calificar', function () {
+    [$student, $professor, $schedule, $subjects] = studentWithTeachingSchedule();
+    $subject = $subjects->first();
+
+    $oldPeriod = AcademicPeriod::factory()->create(['name' => '2025-II']);
+    $newPeriod = AcademicPeriod::factory()->create(['name' => '2027-I']);
+
+    $gradedEnrollment = Enrollment::factory()->create([
+        'student_id' => $student->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $oldPeriod->id,
+        'professor_id' => $professor->id,
+        'status' => 'cursando',
+    ]);
+
+    Enrollment::factory()->create([
+        'student_id' => $student->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $newPeriod->id,
+        'professor_id' => $professor->id,
+        'status' => 'cursando',
+    ]);
+
+    $plan = EvaluationPlan::factory()->create([
+        'professor_id' => $professor->id,
+        'schedule_id' => $schedule->id,
+        'subject_id' => $subject->id,
+        'academic_period_id' => $oldPeriod->id,
+    ]);
+
+    foreach (range(1, 5) as $position) {
+        $item = EvaluationPlanItem::factory()->create([
+            'evaluation_plan_id' => $plan->id,
+            'position' => $position,
+            'weight' => 20,
+            'scheduled_on' => now()->subDays(10 - $position)->toDateString(),
+        ]);
+
+        EvaluationPlanScore::factory()->create([
+            'evaluation_plan_item_id' => $item->id,
+            'enrollment_id' => $gradedEnrollment->id,
+            'score' => 10,
+        ]);
+    }
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('student/dashboard/index')
+            ->where('subjects.0.code', $subject->code)
+            ->where('subjects.0.status_label', 'Reprobado')
+            ->where('subjects.0.grade', 5));
 });
 
 test('la actividad reciente solo refleja eventos guardados en la base de datos', function () {

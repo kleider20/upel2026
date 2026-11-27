@@ -5,6 +5,7 @@ use App\Http\Controllers\EvaluationPlanScoreController;
 use App\Http\Controllers\ProfessorEvaluationPlanController;
 use App\Http\Controllers\ProfessorGradeController;
 use App\Http\Controllers\ProfessorProfileController;
+use App\Http\Controllers\ProfessorStudentController;
 use App\Http\Controllers\ProfessorWorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,8 @@ Route::middleware('role:profesor')
     ->name('professor.')
     ->group(function () {
         Route::get('estudiantes', [ProfessorWorkspaceController::class, 'students'])->name('students');
+        Route::get('estudiantes/{student:student_code}', [ProfessorStudentController::class, 'show'])
+            ->name('students.show');
         Route::get('cargar-notas', [ProfessorWorkspaceController::class, 'grades'])->name('grades.index');
         Route::put('notas/{enrollment}', [ProfessorGradeController::class, 'update'])->name('grades.update');
         Route::get('mis-carreras', [ProfessorWorkspaceController::class, 'careers'])->name('careers');

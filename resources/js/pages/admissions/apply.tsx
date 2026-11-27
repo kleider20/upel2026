@@ -34,7 +34,7 @@ type CareerOption = {
     code: string;
     modality: string;
     modality_label: string;
-    duration_semesters: number;
+    duration_periods: number;
     offerings: CareerOfferingOption[];
 };
 
@@ -1176,9 +1176,9 @@ export default function AdmissionApply({
                                             <p className="mt-2 rounded-xl bg-upel-blue/5 px-3 py-2 text-[0.7rem] font-semibold text-upel-blue">
                                                 {selectedCareer.code} ·{' '}
                                                 {
-                                                    selectedCareer.duration_semesters
+                                                    selectedCareer.duration_periods
                                                 }{' '}
-                                                semestres ·{' '}
+                                                períodos ·{' '}
                                                 {selectedOfferings.length}{' '}
                                                 {selectedOfferings.length === 1
                                                     ? 'oferta disponible'

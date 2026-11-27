@@ -349,7 +349,7 @@ test('professors can add evaluations while weight remains available', function (
     $this->actingAs($scenario['professor'])
         ->post(route('professor.plans.items.store', $plan), [
             'title' => 'Evaluación final',
-            'content' => 'Cierre del semestre',
+            'content' => 'Cierre del período',
             'weight' => 20,
             'scheduled_on' => '2026-05-23',
         ])
@@ -1031,7 +1031,7 @@ test('the plan sheet exposes the official student columns', function () {
     StudentProfile::factory()->create([
         'user_id' => $student->id,
         'career_id' => $scenario['career']->id,
-        'current_semester' => 3,
+        'current_period' => 3,
         'admission_year' => 2021,
     ]);
 
@@ -1054,7 +1054,7 @@ test('the plan sheet exposes the official student columns', function () {
             ->where('header.especialidad_codigo', 'EDPRI')
             ->has('students', 1)
             ->where('students.0.id_number', '15267143')
-            ->where('students.0.semester', 3)
+            ->where('students.0.period', 3)
             ->where('students.0.enrolled', true)
             ->where('students.0.current_cohort', '2025-II')
             ->where('students.0.cohort', '2025-II')
@@ -1079,7 +1079,7 @@ test('the plan sheet prefers the identity document and cohort stored in the prof
         'career_id' => $scenario['career']->id,
         'identity_document' => '18534451',
         'cohort' => '2021-I',
-        'current_semester' => 3,
+        'current_period' => 3,
         'admission_year' => 2021,
     ]);
 
@@ -1120,7 +1120,7 @@ test('cohort students without enrollment are listed and graded into a new enroll
     StudentProfile::factory()->create([
         'user_id' => $student->id,
         'career_id' => $scenario['career']->id,
-        'current_semester' => 5,
+        'current_period' => 5,
         'admission_year' => 2021,
     ]);
 
@@ -1178,7 +1178,7 @@ test('the grades page shows the plan sheet to load grades per evaluation', funct
     StudentProfile::factory()->create([
         'user_id' => $student->id,
         'career_id' => $scenario['career']->id,
-        'current_semester' => 1,
+        'current_period' => 1,
         'admission_year' => 2025,
     ]);
 

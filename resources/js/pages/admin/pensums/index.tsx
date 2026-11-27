@@ -27,7 +27,7 @@ type CareerPensum = {
     code: string;
     icon: string;
     subjects_count: number;
-    semesters_count: number;
+    periods_count: number;
     credits_total: number;
     show_url: string;
 };
@@ -193,7 +193,7 @@ export default function AdminPensumsIndex({
                                                     Períodos
                                                 </dt>
                                                 <dd className="mt-0.5 text-sm font-bold text-upel-navy dark:text-foreground">
-                                                    {career.semesters_count}
+                                                    {career.periods_count}
                                                 </dd>
                                             </div>
                                             <div className="rounded-lg bg-white px-2 py-2 ring-1 ring-border dark:bg-card">

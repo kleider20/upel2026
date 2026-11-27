@@ -231,7 +231,7 @@ final class StudentSchedule
      */
     public static function forStudent(
         ?string $careerCode,
-        int $semester,
+        int $period,
         ?string $schedule,
         ?string $modality = null,
     ): ?array {
@@ -239,7 +239,7 @@ final class StudentSchedule
             ? Schedule::query()
                 ->with('career:id,name,code')
                 ->whereHas('career', static fn ($query) => $query->where('code', $careerCode ?? ''))
-                ->where('period', $semester)
+                ->where('period', $period)
                 ->where('study_schedule', $schedule)
                 ->where('modality', $modality)
                 ->orderByDesc('cohort')
@@ -251,7 +251,7 @@ final class StudentSchedule
             return $record->toScheduleArray($schedule);
         }
 
-        $definition = self::CATALOG[$careerCode ?? ''][$semester] ?? null;
+        $definition = self::CATALOG[$careerCode ?? ''][$period] ?? null;
 
         if ($definition === null) {
             return null;

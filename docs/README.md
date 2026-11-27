@@ -12,6 +12,7 @@ Universidad Pedagógica Experimental Libertador (UPEL).
 | [`03-modulos-pendientes.md`](./03-modulos-pendientes.md)             | Módulos y funcionalidades que aún no se han construido.                            |
 | [`04-correcciones-pendientes.md`](./04-correcciones-pendientes.md)   | Errores, deudas técnicas e inconsistencias detectadas y aún abiertas.              |
 | [`05-correcciones-realizadas.md`](./05-correcciones-realizadas.md)   | Historial de correcciones ya aplicadas y verificadas.                              |
+| [`06-auditoria.md`](./06-auditoria.md)                               | Auditoría de seguridad, funcionalidad, CRUD, infraestructura y documentación.       |
 
 ## Estado verificado
 

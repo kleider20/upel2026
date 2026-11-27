@@ -43,7 +43,7 @@ type CareerOption = {
     id: number;
     name: string;
     code: string;
-    duration_semesters: number;
+    duration_periods: number;
     periods: PeriodOption[];
     offerings: OfferingOption[];
     schedules: ScheduleTypeOption[];
@@ -78,7 +78,7 @@ type ScheduleTemplate = {
 type SubjectOption = {
     id: number;
     career_id: number;
-    semester: number;
+    period: number;
     code: string;
     name: string;
     modality: string;
@@ -232,7 +232,7 @@ export default function AdminScheduleForm({
             subjectCatalog.filter(
                 (subject) =>
                     subject.career_id === careerId &&
-                    subject.semester === period,
+                    subject.period === period,
             ),
         [careerId, period, subjectCatalog],
     );

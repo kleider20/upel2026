@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { usePage, router } from '@inertiajs/react';
 import { LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+    preEnrollmentHint,
+    preEnrollmentTooltip,
+    type PreEnrollmentStatus,
+} from '@/lib/pre-enrollment';
 import { UpelLogo } from '@/components/landing/brand';
 import { create as admissionCreate } from '@/routes/admissions';
 
@@ -16,20 +21,18 @@ const navLinks = [
     { label: 'Graduaciones', href: '/#graduaciones' },
 ];
 
-function daysUntil(target: string): number {
-    const difference = new Date(target).getTime() - Date.now();
-
-    return Math.max(0, Math.ceil(difference / 86_400_000));
-}
-
 export function Navbar({
     onLoginClick,
     canRegister,
     registrationOpensAt,
+    registrationClosesAt,
+    registrationStatus,
 }: {
     onLoginClick: () => void;
     canRegister: boolean;
     registrationOpensAt: string;
+    registrationClosesAt: string;
+    registrationStatus: PreEnrollmentStatus;
 }) {
     const { auth } = usePage<{ auth: { user: any } }>().props;
     const user = auth?.user;
@@ -54,7 +57,6 @@ export function Navbar({
     }, [mobileOpen]);
 
     const solid = scrolled || mobileOpen;
-    const remainingDays = daysUntil(registrationOpensAt);
 
     return (
         <header
@@ -158,11 +160,13 @@ export function Navbar({
                                 <span className="mb-1 flex items-center gap-2 font-extrabold text-upel-gold-light">
                                     {canRegister
                                         ? 'Inscripciones abiertas'
-                                        : 'Inscripciones cerradas'}
+                                        : 'Preinscripciones cerradas'}
                                 </span>
-                                {canRegister
-                                    ? 'Ya puedes iniciar tu proceso de preinscripción en línea.'
-                                    : `Las preinscripciones abren el 2 de noviembre de 2026 a las 8:00 AM (GMT-4). Faltan ${remainingDays} días.`}
+                                {preEnrollmentTooltip(
+                                    registrationStatus,
+                                    registrationOpensAt,
+                                    registrationClosesAt,
+                                )}
                             </div>
                         </div>
                     )}
@@ -266,9 +270,11 @@ export function Navbar({
                         <p className="px-2 pt-1 text-center text-[0.7rem] leading-relaxed text-upel-slate">
                             {user
                                 ? 'Sesión activa en el campus virtual.'
-                                : canRegister
-                                  ? 'Preinscripciones abiertas en línea.'
-                                  : `Preinscripciones abren el 2 de noviembre de 2026. Faltan ${remainingDays} días.`}
+                                : preEnrollmentHint(
+                                      registrationStatus,
+                                      registrationOpensAt,
+                                      registrationClosesAt,
+                                  )}
                         </p>
                     </div>
                 </div>

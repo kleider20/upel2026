@@ -31,7 +31,7 @@ type CareerRecord = {
     program_type: string;
     icon: string | null;
     image_url: string | null;
-    duration_semesters: number;
+    duration_periods: number;
     is_active: boolean;
     offerings: OfferingRecord[];
 };
@@ -45,7 +45,7 @@ type CareerFormData = {
     icon: string;
     image: File | null;
     remove_image: boolean;
-    duration_semesters: string;
+    duration_periods: string;
     is_active: boolean;
     offerings: OfferingRecord[];
 };
@@ -92,7 +92,7 @@ export default function AdminCareerForm({
         icon: career?.icon ?? '',
         image: null,
         remove_image: false,
-        duration_semesters: career ? String(career.duration_semesters) : '8',
+        duration_periods: career ? String(career.duration_periods) : '8',
         is_active: career?.is_active ?? true,
         offerings:
             career && career.offerings.length > 0
@@ -227,30 +227,30 @@ export default function AdminCareerForm({
 
                             <div>
                                 <label
-                                    htmlFor="duration_semesters"
+                                    htmlFor="duration_periods"
                                     className={labelClass}
                                 >
                                     Duración (periodos)
                                 </label>
                                 <input
-                                    id="duration_semesters"
+                                    id="duration_periods"
                                     type="number"
                                     min={1}
                                     max={12}
-                                    value={form.data.duration_semesters}
+                                    value={form.data.duration_periods}
                                     onChange={(event) =>
                                         form.setData(
-                                            'duration_semesters',
+                                            'duration_periods',
                                             event.target.value,
                                         )
                                     }
                                     aria-invalid={Boolean(
-                                        form.errors.duration_semesters,
+                                        form.errors.duration_periods,
                                     )}
                                     className={inputClass}
                                 />
                                 <InputError
-                                    message={form.errors.duration_semesters}
+                                    message={form.errors.duration_periods}
                                     className="mt-1 text-xs"
                                 />
                             </div>

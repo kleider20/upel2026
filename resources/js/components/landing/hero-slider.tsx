@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { pad, useCountdown } from '@/hooks/use-countdown';
 
-export type SlideVisualKey = 'imagen' | 'countdown';
+export type SlideVisualKey = 'imagen' | 'countdown' | 'imagen_countdown';
 
 export type HeroSlide = {
     id: number | string;
@@ -48,21 +48,25 @@ const fallbackSlides: HeroSlide[] = [
 const PRIMARY_LABELS: Record<SlideVisualKey, string> = {
     imagen: 'Explora nuestras carreras',
     countdown: 'Ver más',
+    imagen_countdown: 'Ver más',
 };
 
 const SECONDARY_LABELS: Record<SlideVisualKey, string> = {
     imagen: 'Conoce la UPEL',
     countdown: 'Conoce la UPEL',
+    imagen_countdown: 'Conoce la UPEL',
 };
 
 const PRIMARY_ANCHORS: Record<SlideVisualKey, string> = {
     imagen: '#carreras',
     countdown: '#carreras',
+    imagen_countdown: '#carreras',
 };
 
 const SECONDARY_ANCHORS: Record<SlideVisualKey, string> = {
     imagen: '#nosotros',
     countdown: '#nosotros',
+    imagen_countdown: '#nosotros',
 };
 
 const COUNTDOWN_LABELS = ['Días', 'Horas', 'Min', 'Seg'] as const;
@@ -137,37 +141,48 @@ function CountdownCard({
     );
 }
 
-/** Ilustración de la diapositiva: cuenta regresiva o imagen subida. */
+/** Ilustración de la diapositiva: imagen, cuenta regresiva o ambas. */
 function SlideVisual({ slide }: { slide: HeroSlide }) {
-    if (slide.visual === 'countdown') {
-        const fallback = new Date(Date.now() + 86_400_000).toISOString();
-        const target = slide.countdown_at ?? fallback;
+    const withCountdown =
+        slide.visual === 'countdown' || slide.visual === 'imagen_countdown';
+    const withImage =
+        (slide.visual === 'imagen' || slide.visual === 'imagen_countdown') &&
+        Boolean(slide.image_url);
 
+    const target =
+        slide.countdown_at ?? new Date(Date.now() + 86_400_000).toISOString();
+
+    const countdown = withCountdown ? (
+        <CountdownCard
+            target={target}
+            label={slide.countdown_label || 'Cuenta regresiva'}
+            caption={`Tiempo restante hasta el ${formatDate(target)} · ${formatTime(target)} (GMT-4).`}
+            footer={(isPast) =>
+                isPast
+                    ? 'La fecha indicada ya pasó.'
+                    : 'El sistema calcula el tiempo restante desde la fecha de publicación.'
+            }
+        />
+    ) : null;
+
+    const image = withImage ? (
+        <img
+            src={slide.image_url ?? undefined}
+            alt={slide.tag}
+            className="w-full max-w-[520px] rounded-[24px] border border-white/15 object-cover shadow-[0_30px_80px_-30px_rgba(0,0,0,0.55)]"
+        />
+    ) : null;
+
+    if (countdown && image) {
         return (
-            <CountdownCard
-                target={target}
-                label={slide.countdown_label || 'Cuenta regresiva'}
-                caption={`Tiempo restante hasta el ${formatDate(target)} · ${formatTime(target)} (GMT-4).`}
-                footer={(isPast) =>
-                    isPast
-                        ? 'La fecha indicada ya pasó.'
-                        : 'El sistema calcula el tiempo restante desde la fecha de publicación.'
-                }
-            />
+            <div className="flex w-full max-w-[460px] flex-col gap-4">
+                {image}
+                {countdown}
+            </div>
         );
     }
 
-    if (slide.image_url) {
-        return (
-            <img
-                src={slide.image_url}
-                alt={slide.tag}
-                className="w-full max-w-[520px] rounded-[24px] border border-white/15 object-cover shadow-[0_30px_80px_-30px_rgba(0,0,0,0.55)]"
-            />
-        );
-    }
-
-    return null;
+    return countdown ?? image;
 }
 
 /**

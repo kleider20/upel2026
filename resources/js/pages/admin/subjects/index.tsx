@@ -31,7 +31,7 @@ type SubjectRow = {
     name: string;
     career: string;
     career_code: string | null;
-    semester: number;
+    period: number;
     modality: string;
     modality_label: string;
     credits: number;
@@ -74,12 +74,12 @@ type Props = {
     filters: {
         search: string | null;
         career_id: number | null;
-        semester: number | null;
+        period: number | null;
         modality: string | null;
     };
     careers: { id: number; name: string; code: string }[];
     modalities: { value: string; label: string }[];
-    semesters: number[];
+    periods: number[];
     stats: Stat[];
     can_manage: boolean;
 };
@@ -98,7 +98,7 @@ export default function AdminSubjectsIndex({
     filters,
     careers,
     modalities,
-    semesters,
+    periods,
     stats,
     can_manage,
 }: Props) {
@@ -106,14 +106,14 @@ export default function AdminSubjectsIndex({
     const [careerId, setCareerId] = useState(
         filters.career_id !== null ? String(filters.career_id) : '',
     );
-    const [semester, setSemester] = useState(
-        filters.semester !== null ? String(filters.semester) : '',
+    const [period, setPeriod] = useState(
+        filters.period !== null ? String(filters.period) : '',
     );
     const [modality, setModality] = useState(filters.modality ?? '');
 
     const applyFilters = (
         nextCareer: string,
-        nextSemester: string,
+        nextPeriod: string,
         nextModality: string,
         nextSearch: string,
     ) => {
@@ -127,8 +127,8 @@ export default function AdminSubjectsIndex({
             params.career_id = nextCareer;
         }
 
-        if (nextSemester !== '') {
-            params.semester = nextSemester;
+        if (nextPeriod !== '') {
+            params.period = nextPeriod;
         }
 
         if (nextModality !== '') {
@@ -144,13 +144,13 @@ export default function AdminSubjectsIndex({
 
     const submitSearch = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        applyFilters(careerId, semester, modality, search);
+        applyFilters(careerId, period, modality, search);
     };
 
     const clearFilters = () => {
         setSearch('');
         setCareerId('');
-        setSemester('');
+        setPeriod('');
         setModality('');
         applyFilters('', '', '', '');
     };
@@ -170,7 +170,7 @@ export default function AdminSubjectsIndex({
     const hasFilters =
         search.trim() !== '' ||
         careerId !== '' ||
-        semester !== '' ||
+        period !== '' ||
         modality !== '';
 
     return (
@@ -291,21 +291,21 @@ export default function AdminSubjectsIndex({
 
                             <div className="lg:w-40">
                                 <label
-                                    htmlFor="subject-semester"
+                                    htmlFor="subject-period"
                                     className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase"
                                 >
                                     Periodo
                                 </label>
                                 <select
-                                    id="subject-semester"
-                                    value={semester}
+                                    id="subject-period"
+                                    value={period}
                                     onChange={(event) =>
-                                        setSemester(event.target.value)
+                                        setPeriod(event.target.value)
                                     }
                                     className="h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card"
                                 >
                                     <option value="">Todos</option>
-                                    {semesters.map((option) => (
+                                    {periods.map((option) => (
                                         <option key={option} value={option}>
                                             {option}
                                         </option>
@@ -458,7 +458,7 @@ export default function AdminSubjectsIndex({
                                                 </p>
                                             </td>
                                             <td className="px-5 py-3.5 align-middle text-xs font-semibold text-foreground">
-                                                {row.semester}
+                                                {row.period}
                                             </td>
                                             <td className="px-5 py-3.5 align-middle">
                                                 <ToneBadge

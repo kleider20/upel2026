@@ -43,7 +43,7 @@ type CareerOption = {
         code: string;
         name: string;
         course: string;
-        semester: number;
+        period: number;
         modality: string;
         modality_label: string;
     }[];
@@ -516,8 +516,8 @@ export default function EvaluationPlanCreate({
                                                     key={item.id}
                                                     value={item.id}
                                                 >
-                                                    {item.course} · Semestre{' '}
-                                                    {item.semester}
+                                                    {item.course} · Período{' '}
+                                                    {item.period}
                                                 </option>
                                             ))}
                                         </select>

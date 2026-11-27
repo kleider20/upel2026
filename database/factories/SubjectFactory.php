@@ -20,7 +20,7 @@ class SubjectFactory extends Factory
             'career_id' => Career::factory(),
             'code' => strtoupper(fake()->unique()->bothify('SUB-###')),
             'name' => fake()->unique()->sentence(4),
-            'semester' => fake()->numberBetween(1, 8),
+            'period' => fake()->numberBetween(1, 8),
             'modality' => fake()->randomElement(['presencial', 'online', 'mixta']),
             'component' => fake()->randomElement(['CFPE', 'CFD', 'CFC', 'ECU']),
             'type' => 'UNCO',

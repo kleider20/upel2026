@@ -27,7 +27,7 @@ type ProfessorSubject = {
     code: string;
     career: string;
     career_code: string;
-    semester: number;
+    period: number;
 };
 
 type ProfessorRow = {
@@ -286,7 +286,7 @@ export default function AdminProfessorsIndex({
                                                                             key={
                                                                                 subject.id
                                                                             }
-                                                                            title={`${subject.career} · período ${subject.semester}`}
+                                                                            title={`${subject.career} · período ${subject.period}`}
                                                                             className="inline-flex items-center gap-1 rounded-full bg-upel-cloud px-2.5 py-1 text-[0.64rem] font-semibold text-upel-navy dark:bg-muted dark:text-foreground"
                                                                         >
                                                                             <BookOpen className="size-3" />

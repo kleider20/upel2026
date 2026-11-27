@@ -96,9 +96,9 @@ test('admin dashboard modules are scoped by role', function (string $role, int $
             ->has('summary', $summary)
         );
 })->with([
-    'coordinador académico' => [Role::CoordinadorAcademico->value, 7, 3],
+    'coordinador académico' => [Role::CoordinadorAcademico->value, 6, 3],
     'personal administrativo' => [Role::PersonalAdministrativo->value, 1, 1],
-    'decano' => [Role::Decano->value, 11, 5],
+    'decano' => [Role::Decano->value, 10, 5],
     'administrador' => [Role::Admin->value, 14, 6],
 ]);
 
@@ -146,7 +146,7 @@ test('dashboard exposes student and admission modules granted through direct per
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('modules', 9)
+            ->has('modules', 8)
             ->has('summary', 4)
         );
 

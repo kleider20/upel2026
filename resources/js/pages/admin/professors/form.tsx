@@ -23,7 +23,7 @@ type SubjectOption = {
     career_id: number;
     career: string;
     career_code: string;
-    semester: number;
+    period: number;
     code: string;
     name: string;
     is_active: boolean;
@@ -53,7 +53,7 @@ type ProfessorFormData = {
 };
 
 type PeriodGroup = {
-    semester: number;
+    period: number;
     subjects: SubjectOption[];
 };
 
@@ -92,8 +92,8 @@ const ROMAN_PERIODS = [
     'XII',
 ];
 
-const periodLabel = (semester: number): string =>
-    ROMAN_PERIODS[semester - 1] ?? String(semester);
+const periodLabel = (period: number): string =>
+    ROMAN_PERIODS[period - 1] ?? String(period);
 
 /**
  * Formulario de alta docente y asignación de materias.
@@ -136,12 +136,12 @@ export default function AdminProfessorForm({
                         groups[key].subjects.push(subject);
 
                         let period = groups[key].periods.find(
-                            (item) => item.semester === subject.semester,
+                            (item) => item.period === subject.period,
                         );
 
                         if (!period) {
                             period = {
-                                semester: subject.semester,
+                                period: subject.period,
                                 subjects: [],
                             };
                             groups[key].periods.push(period);
@@ -157,7 +157,7 @@ export default function AdminProfessorForm({
                 .map((group) => ({
                     ...group,
                     periods: [...group.periods].sort(
-                        (a, b) => a.semester - b.semester,
+                        (a, b) => a.period - b.period,
                     ),
                 }))
                 .sort((a, b) => a.career.localeCompare(b.career)),
@@ -573,7 +573,7 @@ export default function AdminProfessorForm({
                                                     return (
                                                         <details
                                                             key={
-                                                                period.semester
+                                                                period.period
                                                             }
                                                             className="group/period rounded-lg border border-border/70 bg-white dark:bg-card"
                                                         >
@@ -582,7 +582,7 @@ export default function AdminProfessorForm({
                                                                 <span>
                                                                     Período{' '}
                                                                     {periodLabel(
-                                                                        period.semester,
+                                                                        period.period,
                                                                     )}
                                                                 </span>
                                                                 <span className="rounded-full bg-upel-cloud px-2 py-0.5 text-[0.6rem] font-bold text-muted-foreground dark:bg-muted">

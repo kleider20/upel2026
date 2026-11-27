@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\StudentAvatarController;
 use App\Http\Controllers\Student\StudentDocumentController;
 use App\Http\Controllers\Student\StudentEnrollmentController;
 use App\Http\Controllers\Student\StudentNotificationController;
 use App\Http\Controllers\Student\StudentPhotoController;
 use App\Http\Controllers\Student\StudentProfessorController;
 use App\Http\Controllers\Student\StudentScheduleController;
+use App\Http\Controllers\Student\StudentSecurityController;
 use App\Http\Controllers\Student\TramiteController as StudentTramiteController;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,12 +31,19 @@ Route::middleware('role:estudiante')
         Route::get('pensum', [StudentDashboardController::class, 'pensum'])->name('pensum');
         Route::get('horario', [StudentDashboardController::class, 'horario'])->name('horario');
         Route::get('perfil', [StudentDashboardController::class, 'perfil'])->name('perfil');
+        Route::get('seguridad', [StudentSecurityController::class, 'index'])
+            ->middleware(RequirePassword::class)
+            ->name('seguridad');
+        Route::post('seguridad/solicitar-reset', [StudentSecurityController::class, 'sendResetLink'])
+            ->middleware('throttle:3,10')
+            ->name('seguridad.reset');
         Route::get('tramites', [StudentDashboardController::class, 'tramites'])->name('tramites');
         Route::patch('notificaciones/{notification}/leer', StudentNotificationController::class)
             ->name('notifications.read');
         Route::get('horario/pdf', [StudentScheduleController::class, 'download'])->name('schedule.pdf');
         Route::get('profesores/{professor}', [StudentProfessorController::class, 'show'])->name('professors.show');
         Route::get('foto', StudentPhotoController::class)->name('photo');
+        Route::post('avatar', [StudentAvatarController::class, 'update'])->name('avatar.update');
         Route::post('documentos', [StudentDocumentController::class, 'store'])->name('documents.store');
         Route::get('documentos/{document}', [StudentDocumentController::class, 'preview'])->name('documents.preview');
         Route::get('documentos/{document}/descargar', [StudentDocumentController::class, 'download'])->name('documents.download');

@@ -41,7 +41,7 @@ export function MisInscripciones({ enrollment }: MisInscripcionesProps) {
     const {
         window,
         period,
-        semester,
+        pensum_period: pensumPeriod,
         credits,
         subjects,
         suspension,
@@ -117,7 +117,7 @@ export function MisInscripciones({ enrollment }: MisInscripcionesProps) {
                             <p className="mt-1 text-xs font-semibold text-muted-foreground">
                                 {period !== null ? (
                                     <>
-                                        Semestre {semester}° del pénsum ·{' '}
+                                        Período {pensumPeriod}° del pénsum ·{' '}
                                         {period.starts_at} al {period.ends_at}
                                     </>
                                 ) : (
@@ -190,7 +190,7 @@ export function MisInscripciones({ enrollment }: MisInscripcionesProps) {
                             <SummaryCard
                                 label="UC asignadas"
                                 value={credits.budget}
-                                detail={`Semestre ${semester}° del pénsum`}
+                                detail={`Período ${pensumPeriod}° del pénsum`}
                                 tone="blue"
                             />
                             <SummaryCard
@@ -209,7 +209,7 @@ export function MisInscripciones({ enrollment }: MisInscripcionesProps) {
                                     0,
                                     credits.budget - credits.required,
                                 )}
-                                detail="Para las materias del semestre"
+                                detail="Para las materias del período"
                                 tone="gold"
                             />
                             <SummaryCard
@@ -452,7 +452,7 @@ function SubjectRow({
                     ) : null}
                 </div>
                 <p className="mt-1 text-[0.66rem] font-semibold text-muted-foreground">
-                    Semestre {subject.semester}° · {subject.credits} U.C. ·
+                    Período {subject.period}° · {subject.credits} U.C. ·
                     Prof. {subject.professor ?? 'Por asignar'}
                     {subject.is_locked && subject.previous_period
                         ? ` · Cursada en ${subject.previous_period}`

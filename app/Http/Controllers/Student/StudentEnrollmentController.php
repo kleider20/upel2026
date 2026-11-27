@@ -28,6 +28,15 @@ class StudentEnrollmentController extends Controller
             return redirect()->route('login');
         }
 
+        $window = new AdmissionWindow;
+
+        if (! $window->isEnrollmentOpen()) {
+            return redirect()->route('dashboard')->with(
+                'error',
+                'La inscripción de materias está cerrada. Solo podrás realizarla entre el '.$window->enrollmentOpensAt()->format('d/m/Y').' y el '.$window->enrollmentClosesAt()->format('d/m/Y').'.',
+            );
+        }
+
         return Inertia::render('student/inscripciones/index', [
             'enrollment' => StudentEnrollment::for($user)->payload(),
         ]);
@@ -55,11 +64,20 @@ class StudentEnrollmentController extends Controller
     /**
      * Abre la planilla de inscripción con las materias del período.
      */
-    public function sheet(Request $request): Response
+    public function sheet(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
         abort_unless($user instanceof User && $user->isStudent(), 403);
+
+        $window = new AdmissionWindow;
+
+        if (! $window->isEnrollmentOpen()) {
+            return redirect()->route('dashboard')->with(
+                'error',
+                'La planilla de inscripción no está disponible porque la ventana de inscripción está cerrada.',
+            );
+        }
 
         $sheet = StudentEnrollment::for($user)->sheet();
 

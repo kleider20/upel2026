@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  * @property int $career_id
  * @property string $code
  * @property string $name
- * @property int $semester
+ * @property int $period
  * @property string $modality
  * @property string|null $component
  * @property string|null $type
@@ -36,7 +36,7 @@ use Illuminate\Support\Str;
     'career_id',
     'code',
     'name',
-    'semester',
+    'period',
     'modality',
     'component',
     'type',
@@ -65,7 +65,7 @@ class Subject extends Model
     protected function casts(): array
     {
         return [
-            'semester' => 'integer',
+            'period' => 'integer',
             'credits' => 'integer',
             'theory_hours' => 'integer',
             'practice_hours' => 'integer',

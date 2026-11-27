@@ -31,7 +31,7 @@ type StudentPublic = {
     photo_url: string | null;
     career: string | null;
     period_year: number | null;
-    semester: number;
+    period: number;
     shift: string | null;
     average: number | null;
 };
@@ -222,7 +222,7 @@ export default function StudentProfilePage({
                     title={student.name}
                     description={[
                         student.career ?? 'Carrera no asignada',
-                        `Semestre ${student.semester}`,
+                        `Período ${student.period}`,
                     ].join(' · ')}
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
@@ -341,8 +341,8 @@ export default function StudentProfilePage({
                                 value={student.period_year}
                             />
                             <DataItem
-                                label="Semestre actual"
-                                value={student.semester}
+                                label="Período actual"
+                                value={student.period}
                             />
                             <DataItem label="Turno" value={student.shift} />
                             <DataItem

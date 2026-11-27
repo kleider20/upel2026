@@ -57,7 +57,7 @@ test('professors without a subject in a schedule see the pending assignment stat
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
     ]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 5]);
+    $subject = Subject::factory()->for($career)->create(['period' => 5]);
     $period = AcademicPeriod::factory()->create();
 
     $professor = User::factory()->create(['name' => 'Dra. Carmen Alicia Rojas']);
@@ -94,12 +94,12 @@ test('the professor dashboard only shows the load assigned in the published sche
     $assignedSubject = Subject::factory()->for($career)->create([
         'code' => 'TIC-101',
         'name' => 'TIC I',
-        'semester' => 1,
+        'period' => 1,
     ]);
     $foreignSubject = Subject::factory()->for($career)->create([
         'code' => 'DID-201',
         'name' => 'Didáctica de la Lectura y Escritura',
-        'semester' => 2,
+        'period' => 2,
     ]);
     $period = AcademicPeriod::factory()->create(['name' => '2026-II']);
 
@@ -159,7 +159,7 @@ test('schedules that only record the teacher name still appear in the professor 
     $subject = Subject::factory()->for($career)->create([
         'code' => 'TIC-101',
         'name' => 'TIC I',
-        'semester' => 1,
+        'period' => 1,
     ]);
 
     $professor = User::factory()->create(['name' => 'Edilia Díaz']);

@@ -22,6 +22,7 @@ import { index as newsIndex } from '@/routes/admin/news';
 import { index as inscripcionesIndex } from '@/routes/admin/inscripciones';
 import { index as preinscripcionesIndex } from '@/routes/admin/preinscripciones';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
+import { index as coursesIndex } from '@/routes/admin/courses';
 import {
     create as careersCreate,
     index as careersIndex,
@@ -87,10 +88,10 @@ const navigation: AdminNavGroup[] = [
                 iconName: 'clipboard-list',
             },
             {
-                title: 'Postgrados y cursos',
-                href: adminModule('programs'),
-                permission: 'programs.view',
-                iconName: 'award',
+                title: 'Cursos y talleres',
+                href: coursesIndex(),
+                permission: 'courses.view',
+                iconName: 'graduation-cap',
             },
         ],
     },

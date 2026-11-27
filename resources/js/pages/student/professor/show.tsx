@@ -128,7 +128,7 @@ export default function StudentProfessorShow({
                                                 {subject.code}
                                             </span>
                                             <span className="text-[0.65rem] font-bold text-muted-foreground">
-                                                Semestre {subject.semester}° ·{' '}
+                                                Período {subject.period}° ·{' '}
                                                 {subject.credits} U.C.
                                             </span>
                                         </div>

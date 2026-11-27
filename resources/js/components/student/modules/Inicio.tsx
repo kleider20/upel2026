@@ -78,7 +78,7 @@ export function Inicio({
                                 {profile?.student_code ?? 'S/N'}
                             </strong>{' '}
                             · {profile?.career ?? 'Carrera no asignada'} ·{' '}
-                            Período {profile?.current_semester ?? '—'} ·
+                            Período {profile?.current_period ?? '—'} ·
                             Cohorte: {profile?.cohort || active_period || '—'}
                         </p>
                     </div>
@@ -261,7 +261,7 @@ export function Inicio({
                         </span>
                     </div>
                     <p className="mt-4 font-display text-3xl font-bold text-upel-navy dark:text-foreground">
-                        {profile?.current_semester ?? '—'}°{' '}
+                        {profile?.current_period ?? '—'}°{' '}
                         <span className="text-sm font-semibold text-muted-foreground">
                             Período
                         </span>

@@ -373,7 +373,7 @@ class AdminAdmissionController extends Controller
                 'identity_document' => $admission->id_number,
                 'career_id' => $admission->career_id,
                 'student_code' => $codes->generate($admission->period_year),
-                'current_semester' => 1,
+                'current_period' => 1,
                 'status' => 'activo',
                 'phone' => $admission->phone,
                 'personal_email' => $admission->email,

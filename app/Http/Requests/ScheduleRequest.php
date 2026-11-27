@@ -99,12 +99,12 @@ class ScheduleRequest extends FormRequest
                 return;
             }
 
-            $validPeriod = $period >= 1 && $period <= $career->duration_semesters;
+            $validPeriod = $period >= 1 && $period <= $career->duration_periods;
 
             if (! $validPeriod) {
                 $validator->errors()->add(
                     'period',
-                    'El período debe estar entre I y '.StudentSchedule::roman($career->duration_semesters).'.',
+                    'El período debe estar entre I y '.StudentSchedule::roman($career->duration_periods).'.',
                 );
             }
 
@@ -200,7 +200,7 @@ class ScheduleRequest extends FormRequest
             $allowedSubjects = Subject::query()
                 ->whereIn('id', $subjectIds)
                 ->where('career_id', $career->id)
-                ->when($validPeriod, static fn ($query) => $query->where('semester', $period))
+                ->when($validPeriod, static fn ($query) => $query->where('period', $period))
                 ->with([
                     'professors' => static fn ($query) => $query
                         ->whereHas('professorProfile')

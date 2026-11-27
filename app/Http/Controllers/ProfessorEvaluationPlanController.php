@@ -169,7 +169,7 @@ class ProfessorEvaluationPlanController extends Controller
                             'code' => $subject->code,
                             'name' => $subject->name,
                             'course' => $subject->courseLabel(),
-                            'semester' => $subject->semester,
+                            'period' => $subject->period,
                             'modality' => $subject->modality,
                             'modality_label' => AcademicOptions::modalityLabel($subject->modality),
                         ])

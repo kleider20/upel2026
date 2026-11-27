@@ -22,7 +22,7 @@ test('el pensum oficial de Educación Primaria suma 205 créditos', function () 
         ->and($base->where('is_elective_slot', true))->toHaveCount(14);
 
     $periodCredits = $base
-        ->groupBy('semester')
+        ->groupBy('period')
         ->map->sum('credits')
         ->sortKeys()
         ->values()

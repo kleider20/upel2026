@@ -10,20 +10,20 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 
 ### Secciones implementadas
 
-| Sección             | Componente        | Funcionalidad                                                                                                                                                                                       |
-| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Barra de navegación | `navbar.tsx`      | Sticky, enlaces ancla a secciones, menú móvil, botón de acceso que navega a `/login`.                                                                                                               |
-| Hero                | `hero-slider.tsx` | Diapositivas con imagen subida o una cuenta regresiva con fecha configurable, autoplay de 7 s con pausa al pasar el cursor o al ocultar la pestaña, flechas, puntos y navegación por teclado. |
-| Cifras              | `stats-band.tsx`  | Contadores animados con `IntersectionObserver`.                                                                                                                                                     |
-| Nosotros            | `about.tsx`       | Historia institucional y sellos oficiales UPEL / IMPM en SVG.                                                                                                                                       |
-| Carreras            | `careers.tsx`     | Carreras activas con ofertas vigentes, filtros por modalidad calculados desde la base de datos y página de detalle con su pensum.                                                                   |
-| Modalidad online    | `online-mode.tsx` | Bloque oscuro con 4 tarjetas de vidrio.                                                                                                                                                             |
-| Cursos              | `courses.tsx`     | 6 cursos y talleres con precio, duración y modalidad.                                                                                                                                               |
-| Profesores          | `teachers.tsx`    | Carrusel de los docentes registrados en la base de datos con cargo, reseña y foto tipo carnet (o iniciales si no hay foto).                                                                         |
-| Noticias            | `news.tsx`        | 6 noticias con arte generado.                                                                                                                                                                       |
-| Graduaciones        | `graduations.tsx` | Cuenta regresiva a la meta de graduación.                                                                                                                                                           |
-| Llamado final       | `cta.tsx`         | CTA con estado dinámico según las fechas de inscripción.                                                                                                                                            |
-| Pie de página       | `footer.tsx`      | Enlaces, contacto, sellos, acceso a login y crédito “Creado con ❤️ por Kleider Rosamilia” con enlace a GitHub.                                                                                      |
+| Sección             | Componente        | Funcionalidad                                                                                                                                                                                    |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Barra de navegación | `navbar.tsx`      | Sticky, enlaces ancla a secciones, menú móvil, botón de acceso que navega a `/login`.                                                                                                            |
+| Hero                | `hero-slider.tsx` | Diapositivas con imagen subida, cuenta regresiva con fecha configurable o ambas, autoplay de 7 s con pausa al pasar el cursor o al ocultar la pestaña, flechas, puntos y navegación por teclado. |
+| Cifras              | `stats-band.tsx`  | Contadores animados con `IntersectionObserver`.                                                                                                                                                  |
+| Nosotros            | `about.tsx`       | Historia institucional y sellos oficiales UPEL / IMPM en SVG.                                                                                                                                    |
+| Carreras            | `careers.tsx`     | Carreras activas con ofertas vigentes, filtros por modalidad calculados desde la base de datos y página de detalle con su pensum.                                                                |
+| Modalidad online    | `online-mode.tsx` | Bloque oscuro con 4 tarjetas de vidrio.                                                                                                                                                          |
+| Cursos              | `courses.tsx`     | 6 cursos y talleres con precio, duración y modalidad.                                                                                                                                            |
+| Profesores          | `teachers.tsx`    | Carrusel de los docentes registrados en la base de datos con cargo, reseña y foto tipo carnet (o iniciales si no hay foto).                                                                      |
+| Noticias            | `news.tsx`        | 6 noticias con arte generado.                                                                                                                                                                    |
+| Graduaciones        | `graduations.tsx` | Cuenta regresiva a la meta de graduación.                                                                                                                                                        |
+| Llamado final       | `cta.tsx`         | CTA con estado dinámico según las fechas de inscripción.                                                                                                                                         |
+| Pie de página       | `footer.tsx`      | Enlaces, contacto, sellos, acceso a login y crédito “Creado con ❤️ por Kleider Rosamilia” con enlace a GitHub.                                                                                   |
 
 ### Comportamiento por fechas
 
@@ -106,9 +106,9 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 
 ### Bandeja administrativa
 
-- `/admin/admissions`: filtros por estado, búsqueda por código/cédula/nombre/correo,
+- `/admin/dashboard/admissions`: filtros por estado, búsqueda por código/cédula/nombre/correo,
   paginación y tarjetas de resumen. Las solicitudes convertidas ya no se muestran aquí.
-- `/admin/admissions/{code}`: expediente completo, descarga de archivos, apertura del
+- `/admin/dashboard/admissions/{code}`: expediente completo, descarga de archivos, apertura del
   documento en una pestaña nueva (PDF/JPG/PNG servidos inline), validación de documentos y
   cambio de estado. Una solicitud convertida redirige al perfil estudiantil.
 - El administrador puede editar o eliminar solicitudes no convertidas; los permisos
@@ -118,7 +118,7 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 - Cada cambio guarda `reviewed_by`, `reviewed_at`, la nota y el historial en
   `admission_status_histories`. Las cargas, reemplazos y revisiones de documentos también se
   registran allí, de modo que el expediente conserva una línea de tiempo auditable.
-- La conversión (`POST /admin/admissions/{code}/convert`) crea el usuario con el correo de
+- La conversión (`POST /admin/dashboard/admissions/{code}/convert`) crea el usuario con el correo de
   la solicitud y la **cédula como contraseña inicial**, marca `must_change_password`,
   asigna el rol `estudiante`, genera el `student_profile` con código de estudiante y envía
   el correo con las credenciales. Solo aplica a solicitudes `aprobada` sin usuario previo.
@@ -240,11 +240,11 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 | Mi solicitud            | `/dashboard/estudiante/solicitud`      | `modules/MiSolicitud.tsx`       | Expediente de admisión completo: datos personales y académicos, récord de bachillerato, documentos, historial y observaciones.                                                                                                                                                                                                                                                                 |
 | Inscripción de materias | `/dashboard/estudiante/inscripciones`  | `modules/MisInscripciones.tsx`  | Selección de materias del siguiente período según las UC asignadas: las aplazadas quedan bloqueadas, el resto se marca o desmarca y al guardar se muestra la planilla oficial **Planilla de Asesoría Académica e Inscripción (Diseño 2015)** con vista previa y PDF (solo activa con la ventana de inscripciones abierta; a la tercera reprobación de una materia se suspende la inscripción). |
 | Mis materias            | `/dashboard/estudiante/materias`       | `modules/MisMaterias.tsx`       | Materias del horario publicado (cruzadas con la inscripción cuando existe) con período, créditos, modalidad, estado y el docente asignado enlazado a su perfil (`GET /dashboard/estudiante/profesores/{professor}`).                                                                                                                                                                           |
-| Mis calificaciones      | `/dashboard/estudiante/calificaciones` | `modules/MisCalificaciones.tsx` | Acordeones por período académico y materia: cada materia indica las evaluaciones calificadas, la definitiva sobre 10 y la condición; al expandirla lista las evaluaciones del plan del docente con fecha, ponderación, nota sobre 20 y aporte sobre 10.                                                                                                                                        |
+| Mis calificaciones      | `/dashboard/estudiante/calificaciones` | `modules/MisCalificaciones.tsx` | Acordeones por período académico y materia: cada materia indica las evaluaciones calificadas, la definitiva sobre 10 y la condición; al expandirla lista las evaluaciones del plan del docente con fecha, ponderación, nota sobre 20 y aporte sobre 10. Además muestra el historial de intentos por materia (notas anteriores y actual, con un máximo de 3 oportunidades antes de remitir a control de estudios).                                                                                                                                        |
 | Mis profesores          | `/dashboard/estudiante/profesores`     | `modules/MisProfesores.tsx`     | Tarjetas de los docentes del horario con el mismo formato de la portada (avatar con iniciales, título abreviado, departamento y materias), agrupadas por período académico y con enlace al correo y al perfil del docente.                                                                                                                                                                     |
 | Mi carrera y pénsum     | `/dashboard/estudiante/pensum`         | `modules/MiCarreraPensum.tsx`   | Mapa curricular por período con estado aprobado/reprobado/cursando/pendiente —tomado de las notas que carga el docente— y marca de libre elección (UNCLE). Los bloques UNCLE sin asignar muestran su etiqueta genérica; cuando la materia ofertada aparece en el horario del estudiante, el bloque muestra el nombre y el código reales.                                                       |
 | Mi horario              | `/dashboard/estudiante/horario`        | `modules/MiHorario.tsx`         | Horario oficial (plantilla de 16 sábados o rango dinámico publicado), seleccionado por carrera, período, modalidad y horario de preinscripción; incluye las dos cuadrículas, descarga/impresión en PDF (`GET /estudiante/horario/pdf`) y avisos en la campana al publicar o actualizar el horario correspondiente.                                                                             |
-| Mi perfil               | `/dashboard/estudiante/perfil`         | `modules/MiPerfil.tsx`          | Expediente completo del estudiante (identidad, contacto, datos académicos y de preinscripción, bachillerato), historial de cambios y revisiones, aviso de privacidad, formulario de actualización de contacto y lugar de nacimiento (`PUT /dashboard/estudiante/perfil`) y recarga de documentos con estado de revisión (`POST /dashboard/estudiante/documentos`).                             |
+| Mi perfil               | `/dashboard/estudiante/perfil`         | `modules/MiPerfil.tsx`          | Expediente completo del estudiante (identidad, contacto, datos académicos y de preinscripción, bachillerato), historial de cambios y revisiones, aviso de privacidad, formulario de actualización de datos personales (nombre, cédula, nacionalidad, fecha y lugar de nacimiento y género) y de contacto (`PUT /dashboard/estudiante/perfil`) y recarga de documentos con estado de revisión (`POST /dashboard/estudiante/documentos`). El avatar del perfil (`POST /dashboard/estudiante/avatar`) lo cambia el estudiante sin aprobación o vuelve a las iniciales de su nombre y apellido; la foto del expediente sigue sujeta a validación del personal autorizado.                             |
 | Mis trámites            | `/dashboard/estudiante/tramites`       | `modules/MisTramites.tsx`       | Solicitud de constancias y solvencias (`POST /estudiante/tramites`).                                                                                                                                                                                                                                                                                                                           |
 
 - `Student\DashboardController` envía `admission` con la solicitud que originó la cuenta
@@ -259,11 +259,11 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   `POST /estudiante/documentos` agrega una entrada nueva.
 
 - **Privacidad del perfil estudiantil:** `App\Support\StudentProfilePrivacy` separa la
-  información pública (nombre, fotografía, carrera, período de ingreso, semestre actual,
+  información pública (nombre, fotografía, carrera, período de ingreso, período actual,
   turno y promedio general) de la privada (identidad, contacto, bachillerato, estado de la
   solicitud y documentos). El permiso `students.private.view` controla el acceso a la parte
   privada y viene asignado por defecto a los roles administrador y decano. La fotografía
-  tipo carnet se sirve desde `GET /admin/students/{student_code}/foto` (nombre
+  tipo carnet se sirve desde `GET /admin/dashboard/students/{student_code}/foto` (nombre
   `admin.students.photo`) para quien tenga `students.view`.
 - **Recarga de documentos:** `POST /estudiante/documentos` (`student.documents.store`)
   reemplaza el archivo del tipo indicado y lo deja en `pendiente`, borrando notas y datos de
@@ -295,12 +295,12 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   fuera del rol estudiante. El enlace «Volver a mis materias» regresa a `/dashboard/estudiante/materias`.
 - **Docentes por período:** el prop `teachers` se deriva de esas mismas materias, con una
   entrada por docente y período académico (`department`, `academic_title`, `subjects`,
-  `semesters`, `period` y `profile_url`). El período de las materias del horario es el
+  `periods`, `period` y `profile_url`). El período de las materias del horario es el
   `cohort` del horario publicado —el mismo que titula la pestaña «Mi horario»— y cae al
   período activo cuando no hay cohorte; las materias inscritas usan el período de su
   inscripción. `MisProfesores.tsx` dibuja cada grupo con tarjetas equivalentes a las de la
   portada: avatar con iniciales, nombre con el título abreviado (Dra., Dr., Mgtr., Esp.,
-  Lcda., Lcdo.), departamento en dorado, semestre, descripción con el título completo y
+  Lcda., Lcdo.), departamento en dorado, período, descripción con el título completo y
   las materias, y accesos al correo y al perfil del docente.
 - **Calificaciones por evaluación:** `App\Support\StudentGrades` toma el plan de evaluación del
   docente (`evaluation_plans`, `evaluation_plan_items` y `evaluation_plan_scores`) de cada
@@ -355,15 +355,15 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   período vigente, para que pueda consultar su planilla.
 - **Período destino:** el período activo mientras el estudiante no tenga matrículas en
   períodos posteriores; si ya cursó el activo, el siguiente período por fecha de inicio.
-- **UC asignadas:** suma de los créditos de las materias del pénsum base del semestre que
-  corresponde inscribir. El semestre se toma del perfil cuando no hay historial y, en caso
-  contrario, del semestre siguiente al último cursado; una vez registradas las materias del
-  período se conserva el semestre inscrito.
+- **UC asignadas:** suma de los créditos de las materias del pénsum base del período que
+  corresponde inscribir. El período se toma del perfil cuando no hay historial y, en caso
+  contrario, del período siguiente al último cursado; una vez registradas las materias del
+  período se conserva el período inscrito.
 - **Materias aplazadas:** toda materia con condición **Reprobado** (definitiva del plan
   menor a 6) sin aprobación posterior en otro período consume primero las UC asignadas,
   aparece marcada y con candado: el estudiante no puede desmarcarla y el backend rechaza
   cualquier selección que la omita.
-- **Resto de las UC:** se reparten entre las materias del semestre siguiente que el
+- **Resto de las UC:** se reparten entre las materias del período siguiente que el
   estudiante no haya aprobado, en orden de pénsum. La selección inicial es codiciosa: se
   marcan todas las materias que caben en las UC disponibles y el estudiante puede marcar o
   desmarcar las demás mientras la ventana siga abierta; el servidor no acepta selecciones
@@ -389,7 +389,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 - **Planilla de inscripción:** con la inscripción registrada, la página muestra y el PDF
   reproduce la **Planilla de Asesoría Académica e Inscripción – Diseño 2015** de la UPEL-IMPM
   (carta 612 × 792): cabecera con los logotipos y las cuatro líneas institucionales, **Datos
-  Básicos** (cédula `V18534451`, período académico —no semestre—, cohorte, especialidad,
+  Básicos** (cédula `V18534451`, período académico —no período—, cohorte, especialidad,
   entidad académica `EA La Guaira`, primer y segundo apellido, primer y segundo nombre,
   fecha de nacimiento, estado civil, sexo, teléfono, email y dirección), la tabla **PA /
   UNIDAD CURRICULAR / COMP / TIPO / CA / INSCRITAS** sin columna de docente, la fila
@@ -401,6 +401,11 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   inscripción y PDF con el formato institucional, aplazadas bloqueadas, tope de UC,
   desmarcado, registro de repitencia, suspensión a la tercera reprobación y ventana
   cerrada).
+- **Perfil:** en `MiPerfil` los datos se presentan diferenciados con insignias
+  **Pública** (nombre, foto, carrera, período de ingreso, período, turno y promedio,
+  según `StudentProfilePrivacy::publicData()`) y **Privada** (identidad, contacto,
+  expediente, historial, documentos, preinscripción y seguridad), con una nota inicial
+  que explica quién puede ver cada grupo.
 
 **Cierre:** 16 de noviembre de 2026.
 
@@ -430,7 +435,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   como banco de materias para el formulario de horarios.
 - Si el docente no tiene materias en ningún horario, “Mis carreras” y las páginas de notas
   muestran **Pendiente por asignación** y no listan carreras ni estudiantes.
-- Cada materia indica su código, semestre, cohorte, horario (Lunes a viernes / Sabatino) y
+- Cada materia indica su código, período, cohorte, horario (Lunes a viernes / Sabatino) y
   cantidad de estudiantes de su cohorte.
 - **Estudiantes** (`GET /dashboard/profesor/estudiantes`): selector de carrera y, por materia, la
   tabla de **nota definitiva del plan de evaluación** (estudiante, código, período, nota y
@@ -584,7 +589,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 7. Portal administrativo
 
-**Rutas:** `/admin/dashboard` y `/admin/{module}`
+**Rutas:** `/admin/dashboard` y `/admin/dashboard/{module}`
 **Controladores:** `AdminDashboardController`, `AdminModuleController`
 **Catálogo:** `App\Support\AdminModuleCatalog`
 
@@ -593,7 +598,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 | Módulo       | Permiso           | Contenido                                                                                                                                                                                                   |
 | ------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `admissions` | `admissions.view` | Bandeja de preinscripciones, expediente, documentos y conversión (páginas propias).                                                                                                                         |
-| `students`   | `students.view`   | Listado de expedientes, carrera, semestre, estado y promedio; acciones de perfil solo para el administrador.                                                                                                |
+| `students`   | `students.view`   | Listado de expedientes, carrera, período, estado y promedio; acciones de perfil solo para el administrador.                                                                                                |
 | `professors` | `professors.view` | Perfiles docentes, departamento, título y materias asignadas; gestión según permiso.                                                                                                                        |
 | `careers`    | `careers.view`    | Oferta académica, modalidad, duración, materias y estudiantes.                                                                                                                                              |
 | `subjects`   | `subjects.view`   | Unidades curriculares, créditos, docentes e inscritos.                                                                                                                                                      |
@@ -601,7 +606,6 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 | `schedules`  | `schedules.view`  | Horarios oficiales por carrera, período y cohorte, con vista previa y PDF.                                                                                                                                  |
 | `grades`     | `grades.view`     | Calificaciones globales, promedio, aprobadas y sin nota.                                                                                                                                                    |
 | `finance`    | `finance.view`    | Recaudado, por cobrar, vencidos y detalle de pagos.                                                                                                                                                         |
-| `programs`   | `programs.view`   | Postgrados, cursos y talleres.                                                                                                                                                                              |
 | `users`      | `users.view`      | Cuentas, roles, verificación y fecha de registro.                                                                                                                                                           |
 | `roles`      | `roles.manage`    | Roles, permisos, usuarios y alcance.                                                                                                                                                                        |
 
@@ -643,11 +647,11 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   la cantidad y el tipo de revisión. El dashboard resume las solicitudes en un panel.
   Solo se calculan para roles con `students.view` y `students.private.view`; al validar o
   rechazar el documento la solicitud deja de estar pendiente, ya sea desde
-  `/admin/admissions/{code}` o desde la carpeta documental del perfil del estudiante.
+  `/admin/dashboard/admissions/{code}` o desde la carpeta documental del perfil del estudiante.
 - **Revisión y estado desde el perfil del estudiante:** con el permiso `admissions.review`
-  (asignado a los roles Administrador y Decano) el perfil `/admin/students/{code}` muestra la
+  (asignado a los roles Administrador y Decano) el perfil `/admin/dashboard/students/{code}` muestra la
   tarjeta **Estado de la solicitud de admisión** con el mismo formulario de transiciones, nota
-  y correo al aspirante que `/admin/admissions/{code}`, y cada documento de la carpeta privada
+  y correo al aspirante que `/admin/dashboard/admissions/{code}`, y cada documento de la carpeta privada
   incluye el formulario **Revisar documento** (validar o rechazar con observación) que envía a
   `admin.admissions.documents.review`. El permiso también habilita ambos formularios en la
   bandeja de admisiones; la edición, eliminación y conversión siguen reservadas a
@@ -667,9 +671,9 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   existente, agrupado en acordeones por carrera y, dentro de cada carrera, por período (I,
   II, III…), de modo que se pueden elegir materias de distintos períodos para el mismo
   profesor; desde el formulario se puede abrir el CRUD de materias.
-    - **Rutas:** `/admin/professors` (`admin.professors.index`), `/create`,
+    - **Rutas:** `/admin/dashboard/professors` (`admin.professors.index`), `/create`,
       `/{professor}/edit`, `GET /{professor}` (perfil) y `DELETE /{professor}`.
-    - **Páginas:** `resources/js/pages/admin/professors/index.tsx`, `form.tsx` y `show.tsx`.
+    - **Páginas:** `resources/js/pages/admin/dashboard/professors/index.tsx`, `form.tsx` y `show.tsx`.
     - El listado muestra las acciones **Ver**, **Editar** y **Eliminar** según permisos.
       Eliminar borra la cuenta, su perfil docente, sus materias asignadas y sus
       notificaciones; los horarios publicados conservan el registro sin docente asignado.
@@ -683,16 +687,16 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ### Ventanas de inscripción y preinscripción
 
-**Rutas:** `GET /admin/inscripciones` (`admin.inscripciones.index`) y
-`PUT /admin/inscripciones` (`admin.inscripciones.update`) para la inscripción formal;
-`GET /admin/preinscripciones` (`admin.preinscripciones.index`) y
-`PUT /admin/preinscripciones` (`admin.preinscripciones.update`) para la preinscripción.
+**Rutas:** `GET /admin/dashboard/inscripciones` (`admin.inscripciones.index`) y
+`PUT /admin/dashboard/inscripciones` (`admin.inscripciones.update`) para la inscripción formal;
+`GET /admin/dashboard/preinscripciones` (`admin.preinscripciones.index`) y
+`PUT /admin/dashboard/preinscripciones` (`admin.preinscripciones.update`) para la preinscripción.
 **Controlador:** `App\Http\Controllers\AdminAdmissionWindowController`
 **Peticiones:** `UpdateEnrollmentWindowRequest` y `UpdateAdmissionWindowRequest`
 **Modelos:** `EnrollmentWindowSetting` (`enrollment_window_settings`) y
 `AdmissionWindowSetting` (`admission_window_settings`), un registro único cada uno
 **Componente:** `resources/js/components/admin/admission-window-panel.tsx` en
-`resources/js/pages/admin/inscripciones/index.tsx`, con la prop `variant`
+`resources/js/pages/admin/dashboard/inscripciones/index.tsx`, con la prop `variant`
 **Apartado del menú:** `Inscripciones > Habilitar Inscripciones` y
 `Inscripciones > Habilitar Preinscripciones`
 
@@ -709,11 +713,16 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   `enrollment_opens_at`/`enrollment_closes_at`, junto con sus estados y modos manuales.
 - En modo automático cada ventana abre a las 8:00 a. m. (GMT-4) de la fecha de inicio y se
   deshabilita sola al terminar la fecha de cierre; los modos manuales (`open` y `closed`)
-  tienen prioridad sobre el rango. `force_open` sigue habilitando la inscripción formal
-  solo en desarrollo.
+  tienen prioridad sobre el rango. El panel administrativo es la única fuente de verdad
+  no existe override por variable de entorno.
 - La landing, `AdmissionController`, el portal del estudiante y `StudentEnrollment` usan
   el mismo cálculo de `App\Support\AdmissionWindow` según corresponda; `admissions/closed`
   distingue cierre por fecha, por cierre manual o antes de la apertura.
+- El menú **Inscripción de Materias** del portal estudiantil y el acceso a
+  `/dashboard/estudiante/inscripciones` (y su planilla) siguen exactamente ese estado:
+  se muestran cuando la ventana está abierta —por modo manual o por fecha— y se ocultan
+  cuando está cerrada. Si se intenta abrir la ruta con la ventana cerrada, se redirige al
+  dashboard con un mensaje de error.
 - Los registros se crean la primera vez con las fechas de `config/admissions.php`
   (`ADMISSIONS_OPENS_AT`, `ADMISSIONS_CLOSES_AT` y `ADMISSIONS_ENROLLMENT_OPENS_AT`).
 - Pruebas: `tests/Feature/AdminAdmissionWindowTest.php` (14 casos), que cubre la
@@ -721,10 +730,10 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ### Horarios publicados
 
-**Rutas:** `/admin/schedules` (`admin.schedules.index`), `/create`, `/{schedule}`,
+**Rutas:** `/admin/dashboard/schedules` (`admin.schedules.index`), `/create`, `/{schedule}`,
 `/{schedule}/edit`, `/{schedule}/pdf` y `DELETE /{schedule}`
 **Controlador:** `App\Http\Controllers\AdminScheduleController`
-**Páginas:** `resources/js/pages/admin/schedules/index.tsx`, `form.tsx`, `show.tsx`
+**Páginas:** `resources/js/pages/admin/dashboard/schedules/index.tsx`, `form.tsx`, `show.tsx`
 
 - Tabla `schedules`: `career_id`, `period` (1–12), `cohort` (`2025-II`), `study_schedule`
   (`sabatino` o `lunes_viernes`), `modality` (`presencial`, `mixta` u `online`), `starts_on`
@@ -735,7 +744,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   `date_times` (JSON con la hora de inicio y fin de cada fecha), `starts_at` y `ends_at`
   como respaldo, con unicidad por horario + posición y horario + materia.
 - El formulario elige la carrera con un `select` de las carreras activas, muestra los
-  períodos según su `duration_semesters` (I, II, III…), pide la cohorte manualmente con
+  períodos según su `duration_periods` (I, II, III…), pide la cohorte manualmente con
   el formato `AAAA-I` o `AAAA-II` y deja elegir el tipo de horario.
 - El tipo de horario y la modalidad se cargan de las **ofertas activas** de la carrera
   (`career_offerings`): si una carrera solo ofrece Sabatino, el selector no muestra Lunes a
@@ -925,7 +934,7 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 13. Aulas, choques de horario y calendario (19 de noviembre de 2026)
 
-**Rutas:** `/admin/classrooms` (catálogo), `/admin/schedules/{schedule}/ics`,
+**Rutas:** `/admin/dashboard/classrooms` (catálogo), `/admin/dashboard/schedules/{schedule}/ics`,
 `/dashboard/profesor/horario` y `/dashboard/profesor/horario/ics`
 **Soporte:** `App\Support\ScheduleConflictDetector`, `ProfessorSchedule` y `CalendarExport`
 
@@ -952,10 +961,10 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 14. Gestión de las diapositivas del hero (19 de noviembre de 2026)
 
-**Rutas:** `/admin/banners` (`admin.banners.index`), `/admin/banners/create`,
-`/admin/banners/{banner}/edit`, más `store`, `update` y `destroy`.
+**Rutas:** `/admin/dashboard/banners` (`admin.banners.index`), `/admin/dashboard/banners/create`,
+`/admin/dashboard/banners/{banner}/edit`, más `store`, `update` y `destroy`.
 **Controlador:** `App\Http\Controllers\AdminBannerController`
-**Páginas:** `resources/js/pages/admin/banners/index.tsx` y `form.tsx`
+**Páginas:** `resources/js/pages/admin/dashboard/banners/index.tsx` y `form.tsx`
 **Modelo:** `App\Models\BannerSlide` · **Permisos:** `banners.view` / `banners.manage`
 
 - El panel permite **crear, editar, eliminar, ordenar y activar/desactivar** las
@@ -963,9 +972,10 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   partes (inicio, destacado y final), descripción, presentación del lateral, imagen
   opcional, etiquetas y enlaces opcionales de los dos botones, orden y estado.
 - Se eliminaron las tarjetas decorativas fijas (Campus Virtual, noticia, congreso y
-  portal). En **Presentación del lateral** solo se elige entre `imagen` (archivo subido
-  por el administrador) y `countdown` (una única cuenta regresiva con fecha propia).
-  Las migraciones `2026_11_19_220000_add_image_path_to_banner_slides_table.php` y
+  portal). En **Presentación del lateral** hay dos casillas independientes: **Imagen del
+  banner** y **Cuenta regresiva**. Se pueden marcar ambas: el registro guarda entonces
+  `imagen_countdown` y el lateral muestra la imagen sobre la cuenta regresiva. Las
+  migraciones `2026_11_19_220000_add_image_path_to_banner_slides_table.php` y
   `2026_11_19_233000_replace_banner_countdown_visuals.php` agregan `image_path`,
   `countdown_at` y `countdown_label`, y convierten las diapositivas antiguas.
 - La imagen se sube por diapositiva (JPG, PNG o WEBP, máximo 2 MB) y se guarda en
@@ -1000,25 +1010,139 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 15. Gestión de noticias y apartado «Publicaciones» (19 de noviembre de 2026)
 
-**Rutas:** `/admin/news` (`admin.news.index`), `/admin/news/create`,
-`/admin/news/{newsPost}/edit`, más `store`, `update` y `destroy`.
-**Controlador:** `App\Http\Controllers\AdminNewsController`
-**Páginas:** `resources/js/pages/admin/news/index.tsx` y `form.tsx`
+**Rutas:** `/admin/dashboard/news` (`admin.news.index`), `/admin/dashboard/news/create`,
+`/admin/dashboard/news/{newsPost}/edit`, más `store`, `update` y `destroy`; y las públicas
+`/noticias` (`news.index`) y `/noticias/{newsPost:slug}` (`news.show`).
+**Controladores:** `AdminNewsController`, `LandingController::news()` y
+`LandingController::showNews()`
+**Páginas:** `resources/js/pages/admin/dashboard/news/{index,form}.tsx` y
+`resources/js/pages/landing/news/{index,show}.tsx`
 **Modelo:** `App\Models\NewsPost` · **Permisos:** `news.view` / `news.manage`
+**Comando:** `php artisan news:prune` (programado diariamente a las 02:00)
 
 - El menú lateral agrupa ambos contenidos bajo **Publicaciones**, con los enlaces
   **Publicaciones de banner** y **Noticias y novedades** (antes el baner estaba en
   _Administración_). El panel principal muestra los dos módulos.
-- El CRUD de noticias permite crear, editar, eliminar, ordenar y publicar/despublicar
-  las tarjetas de «Noticias y novedades»: categoría, fecha, título, resumen, ilustración,
-  enlace opcional de «Leer más», orden y estado.
-- `NewsPostRequest` valida fechas, ilustración permitida y URLs seguras
-  (`#`, `/`, `http(s)`), y restringe la gestión a `news.manage`.
-- La landing recibe las noticias activas ordenadas en la prop `newsPosts`; el componente
-  `News` usa las seis noticias originales como respaldo y deriva el gradiente de cada
-  tarjeta a partir de la ilustración elegida.
-- `NewsPostSeeder` siembra las seis noticias originales sin sobrescribir ediciones; los
+- El CRUD de noticias permite crear, editar, eliminar y publicar/despublicar las
+  tarjetas de «Noticias y novedades»: categoría, fecha de publicación, título,
+  resumen, **contenido ampliado**, ilustración, enlace opcional, estado y **visibilidad**.
+  El orden ya no es manual: todo se ordena por fecha de publicación, de la más
+  reciente a la más antigua. El campo **Categoría** sugiere, mientras se escribe, las
+  categorías ya registradas en la base de datos (`category_options`) y se pueden elegir
+  con un clic.
+- `NewsPost` genera automáticamente un **slug único** desde el título en `creating` y lo
+  actualiza al cambiar el título (`uniqueSlug()`), sin alterar el binding por `id` del
+  panel. `showUrl()` devuelve la ruta pública relativa. Las migraciones
+  `2026_11_19_234000_add_slug_and_body_to_news_posts_table.php` y
+  `2026_11_19_235000_add_visibility_to_news_posts_table.php` agregan `slug` (único),
+  `body`, `visibility` (pública/privada/ambas) y el índice por `date`.
+- **Publicación programada:** la fecha por defecto del formulario es hoy. Si se elige
+  una fecha futura, el formulario avisa de que la noticia se publicará ese día, el
+  listado admin la marca como **Programada** y permanece oculta en la web hasta que
+  llegue la fecha (`scopePublished()`); no hace falta volver a editarla.
+- **Visibilidad:** hay tres opciones. **Pública**: se muestra a todo el mundo.
+  **Privada**: solo a usuarios autenticados del campus (`scopeVisibleTo()`), con la
+  insignia «Solo campus». **Ambas**: se publica en la web para todo público y también
+  queda disponible para los usuarios del campus, con la insignia «Pública y campus».
+  El detalle de una noticia exclusivamente privada devuelve 404 a los visitantes.
+- El formulario de alta y edición muestra una **vista previa en vivo** de la tarjeta a la
+  derecha (apilada en pantallas estrechas), con el estado programado/privado. El
+  componente `NewsCard` se extrajo de `components/landing/news.tsx` y lo reutilizan la
+  landing, la vista previa (`components/admin/dashboard/news-preview.tsx`), el listado público
+  y la página de detalle, con el modo `preview` para no navegar.
+- **Galería de imágenes:** el Trait `App\Models\Concerns\HasImageGallery` centraliza la
+  subida, el borrado en `Storage::disk('public')` y la gestión de portada. `NewsPost`
+  usa la carpeta `noticias` y la tabla `news_post_images` (`is_cover`, `sort_order`).
+  Límites: `MAX_IMAGES = 10`, `MAX_FILE_SIZE_KB = 10240` y JPG/JPEG/PNG/WEBP, validados
+  en servidor y en React antes del envío. `createWithGallery()` / `updateWithGallery()`
+  agrupan la transacción de BD y limpian los archivos subidos si falla; los archivos
+  eliminados se borran solo tras el `commit`. La portada se elige por
+  `existing:<id>` o `new:<índice>`; si se borra, se promueve la siguiente imagen y, si
+  no quedan imágenes, la tarjeta usa la ilustración de respaldo.
+- El formulario permite subir varias imágenes con vista previa local
+  (`URL.createObjectURL()`), marcar la portada y quitar imágenes. La tarjeta de la
+  landing y la cabecera del detalle muestran la portada; el componente
+  `components/landing/news-gallery.tsx` presenta **todas las imágenes, incluida la
+  portada**, en una galería con lightbox basado en **Radix Dialog** (teclado,
+  anterior/siguiente, tamaño original y apertura en pestaña nueva), sin librerías nuevas.
+- La landing recibe las seis noticias publicadas más recientes en la prop `newsPosts`
+  (con `slug`, `show_url` y `visibility`); el enlace «Leer más» abre el detalle y
+  «Ver todas las noticias» abre `/noticias`. `News` usa las seis noticias originales
+  como respaldo y deriva el gradiente de cada tarjeta de la ilustración elegida.
+- `/noticias` muestra **todas** las noticias publicadas, **20 por página**, ordenadas
+  por fecha descendente, con filtros independientes por **mes y año** y paginación
+  (`components/pagination.tsx`). El panel `/admin/dashboard/news` usa el mismo paginado de 20.
+- La página `/noticias/{slug}` muestra cabecera con la ilustración, el resumen, el
+  contenido ampliado por párrafos, el enlace opcional a la fuente y tres noticias
+  hasta tres **noticias de la misma categoría**. Incluye `<Head>` con título, descripción
+  y metadatos OG. Devuelve 404 si la noticia está inactiva, programada, privada para
+  invitados o si el slug no existe.
+- `PruneOldNews` (`news:prune`, registrado en `routes/console.php`) elimina
+  automáticamente de la base de datos las noticias cuya fecha de publicación supere
+  un año de antigüedad.
+- `NewsPostRequest` valida fechas, ilustración, longitud del cuerpo, visibilidad y
+  URLs seguras (`#`, `/`, `http(s)`), y restringe la gestión a `news.manage`.
+  `NewsPostSeeder` siembra las seis noticias originales sin sobrescribir ediciones; los
   permisos se otorgan al rol administrador por migración. Las rutas TypeScript se
   generan con Wayfinder (usar `php artisan wayfinder:generate --with-form`).
-- **Pruebas:** `tests/Feature/AdminNewsTest.php` cubre permisos, listado, alta, edición,
-  baja, validación y publicación ordenada/solo activa en la landing.
+- **Pruebas:** `tests/Feature/AdminNewsTest.php` cubre permisos, listado paginado y
+  ordenado, alta, edición, baja, validación, slug único, publicación programada,
+  visibilidad pública/privada/ambas, landing, listado público con filtros y paginación,
+  detalle con sus 404, galería (portada, promoción, borrado de archivos, límites y
+  lightbox) y el comando de purga.
+
+## 16. Seguridad en el portal del estudiante (20 de noviembre de 2026)
+
+**Rutas:** `GET /dashboard/estudiante/seguridad` (`student.seguridad`) y
+`POST /dashboard/estudiante/seguridad/solicitar-reset` (`student.seguridad.reset`).
+**Controlador:** `App\Http\Controllers\Student\StudentSecurityController`
+**Página:** `resources/js/pages/student/seguridad/index.tsx`
+**Módulo:** `resources/js/components/student/modules/MiSeguridad.tsx`
+
+- El menú lateral tiene una sección propia **Seguridad** con el enlace **Seguridad de la
+  Cuenta** (separada de **Cuenta y Servicios**); la barra superior también muestra ese
+  título. La ruta exige sesión de estudiante y confirmación reciente de contraseña
+  (`RequirePassword`), igual que el panel de seguridad general. Fortify renderiza
+  `student/confirm-password/index` para los estudiantes, de modo que `/user/confirm-password`
+  usa el mismo layout del portal y texto en español; los demás roles conservan
+  `auth/confirm-password`.
+- **Cambiar contraseña:** reutiliza `PUT settings/password` (`SecurityController@update`)
+  y `PasswordUpdateRequest`, con etiquetas en español y validación de la contraseña
+  actual y la nueva.
+- **Verificación en dos pasos:** usa las rutas de Fortify y el estado real del usuario
+  (`Features::canManageTwoFactorAuthentication()`, `hasEnabledTwoFactorAuthentication()`).
+  Incluye activación con código QR y clave manual, confirmación mediante código TOTP de
+  6 dígitos, desactivación y códigos de recuperación, todo dentro del portal y en español.
+- **Restablecer contraseña:** un endpoint autenticado envía el enlace al correo
+  institucional mediante `Password::broker('users')`, con límite de 3 solicitudes por
+  10 minutos, sin cerrar la sesión actual.
+- Se sustituyó el estado «2FA Activado» codificado de forma fija en `MiPerfil` por un
+  enlace real a este apartado.
+- **Pruebas:** `tests/Feature/StudentSecurityTest.php` cubre las props y el estado real
+  de 2FA, la confirmación de contraseña, el rechazo a otros roles, el cambio de contraseña
+  y el envío del enlace de restablecimiento.
+
+## 17. Cursos y talleres de formación continua (25 de noviembre de 2026)
+
+**Rutas:** `/admin/dashboard/courses`, `/admin/dashboard/courses/create`, `/admin/dashboard/courses/{course}/edit`,
+más `store`, `update` y `destroy`
+**Controlador:** `AdminCourseController` · **Peticiones:** `CourseRequest`
+**Modelo:** `Course` (`courses`) · **Permisos:** `courses.view` / `courses.manage`
+**Páginas:** `resources/js/pages/admin/courses/index.tsx` y `form.tsx`
+**Ubicación en el panel:** grupo **Académico** (no Publicaciones)
+
+- El panel permite **listar, crear, editar y eliminar** los cursos, talleres y diplomados
+  de formación continua. Se muestran del más nuevo al más antiguo; no hay orden manual.
+- Cada registro guarda nombre, descripción, modalidad (Online, Presencial o Mixta),
+  duración en semanas, carga horaria, inversión, icono, público objetivo (`publico`,
+  `docente` o `postgrado`), color o imagen del banner y estado activo.
+- La landing consume solo los cursos de **todo público** desde `LandingController`
+  (prop `courses`); los de `postgrado` y `docente` se ofertan en el portal del graduado
+  para egresados con título de docente (`graduate/programs/index.tsx`).
+- El banner de cada tarjeta usa el color elegido o una imagen subida (JPG/PNG/WEBP,
+  2 MB), con vista previa en el formulario.
+- `CourseSeeder` carga los seis cursos originales más dos ofertas para docentes y
+  postgrado, sin sobrescribir ediciones posteriores; los permisos se otorgan al rol
+  administrador por migración.
+- **Pruebas:** `tests/Feature/AdminCourseTest.php` cubre permisos, listado, alta, edición,
+  baja, validación, público objetivo, imagen/color y publicación dinámica en la landing.

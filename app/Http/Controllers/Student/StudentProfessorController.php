@@ -33,7 +33,7 @@ class StudentProfessorController extends Controller
 
         $schedule = StudentSchedule::forStudent(
             $profile?->career?->code,
-            $profile !== null ? $profile->current_semester : 1,
+            $profile !== null ? $profile->current_period : 1,
             $admission?->schedule,
             $admission?->modality,
         );
@@ -81,7 +81,7 @@ class StudentProfessorController extends Controller
                         'id' => $subject->id,
                         'name' => $subject->name,
                         'code' => $subject->code,
-                        'semester' => (int) $subject->semester,
+                        'period' => (int) $subject->period,
                         'credits' => (int) $subject->credits,
                         'modality' => $subject->modalityLabel(),
                         'career' => $subject->career?->name,

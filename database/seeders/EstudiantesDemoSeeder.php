@@ -29,19 +29,19 @@ class EstudiantesDemoSeeder extends Seeder
                 'name' => 'María Fernanda Pérez',
                 'email' => 'estudiante.demo1@upel.edu.ve',
                 'student_code' => 'EST-DEMO-001',
-                'current_semester' => 5,
+                'current_period' => 5,
             ],
             [
                 'name' => 'José Luis Rodríguez',
                 'email' => 'estudiante.demo2@upel.edu.ve',
                 'student_code' => 'EST-DEMO-002',
-                'current_semester' => 6,
+                'current_period' => 6,
             ],
             [
                 'name' => 'Ana Gabriela Martínez',
                 'email' => 'estudiante.demo3@upel.edu.ve',
                 'student_code' => 'EST-DEMO-003',
-                'current_semester' => 7,
+                'current_period' => 7,
             ],
         ];
 
@@ -57,7 +57,7 @@ class EstudiantesDemoSeeder extends Seeder
                 $user,
                 $career,
                 $student['student_code'],
-                $student['current_semester'],
+                $student['current_period'],
             );
         }
     }

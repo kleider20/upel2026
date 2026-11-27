@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateOwnStudentProfileRequest;
 use App\Models\AcademicPeriod;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
@@ -13,6 +14,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\SchedulePublishedNotification;
 use App\Support\AdmissionTimeline;
+use App\Support\StudentEnrollment;
 use App\Support\StudentGrades;
 use App\Support\StudentSchedule;
 use App\Support\SubjectCode;
@@ -20,6 +22,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -176,7 +179,7 @@ class DashboardController extends Controller
         // Horario de actividades presenciales según el horario elegido
         $schedule = StudentSchedule::forStudent(
             $profile?->career?->code,
-            $profile !== null ? $profile->current_semester : 1,
+            $profile !== null ? $profile->current_period : 1,
             $admission?->schedule,
             $admission?->modality,
         );
@@ -239,23 +242,23 @@ class DashboardController extends Controller
             $careerSubjects = Subject::query()
                 ->where('career_id', $profile->career_id)
                 ->pensumBase()
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name')
                 ->get()
-                ->groupBy('semester');
+                ->groupBy('period');
 
             $availableElectives = $assignedElectives;
 
-            foreach ($careerSubjects as $semester => $subjects) {
+            foreach ($careerSubjects as $period => $subjects) {
                 $pensum[] = [
-                    'semester' => (int) $semester,
+                    'period' => (int) $period,
                     'subjects' => $subjects->map(function (Subject $subject) use (&$availableElectives, $enrollments, $gradeRows): array {
                         $isElective = $subject->isElective();
                         $assigned = null;
 
                         if ($subject->isElectiveSlot()) {
                             $key = $availableElectives->search(
-                                static fn (Subject $candidate): bool => (int) $candidate->semester === (int) $subject->semester
+                                static fn (Subject $candidate): bool => (int) $candidate->period === (int) $subject->period
                                     && (string) $candidate->component === (string) $subject->component,
                             );
 
@@ -288,7 +291,7 @@ class DashboardController extends Controller
                             'id' => $subject->id,
                             'name' => $assigned?->name ?? ($isElective ? $subject->electiveLabel() : $subject->name),
                             'code' => $assigned?->code ?? ($isElective ? SubjectCode::ELECTIVE_TYPE : $subject->code),
-                            'semester' => (int) $subject->semester,
+                            'period' => (int) $subject->period,
                             'credits' => (int) ($assigned?->credits ?? $subject->credits),
                             'type' => $subject->type,
                             'is_elective' => $isElective,
@@ -302,7 +305,7 @@ class DashboardController extends Controller
         }
 
         // Duración del pénsum en periodos (años = periodos / 2)
-        $durationSemesters = $profile?->career?->duration_semesters ?: count($pensum);
+        $durationPeriods = $profile?->career?->duration_periods ?: count($pensum);
 
         // Trámites de ejemplo del estudiante
         $tramites = session()->get('student_tramites', [
@@ -351,9 +354,15 @@ class DashboardController extends Controller
 
         $presentSubject = static function (array $subject, int $index, ?string $period = null) use ($enrollments, $gradeRows, $subjectCatalog, $profile, $activePeriodName, $failedAttempts): array {
             $catalog = $subjectCatalog->get($subject['code']);
-            $enrollment = $enrollments->first(
-                static fn (Enrollment $candidate): bool => $candidate->subject?->code === $subject['code'],
-            );
+            // Un código puede tener inscripciones en varios períodos. Se muestra
+            // la que ya tiene notas publicadas, aunque sea de un período anterior,
+            // para que el estado no contradiga la actividad reciente.
+            $enrollment = $enrollments
+                ->filter(static fn (Enrollment $candidate): bool => $candidate->subject?->code === $subject['code'])
+                ->sortByDesc(static function (Enrollment $candidate) use ($gradeRows): int {
+                    return ($gradeRows[$candidate->id]['graded_count'] ?? 0) > 0 ? 1 : 0;
+                })
+                ->first();
 
             $professorId = isset($subject['professor_id'])
                 ? (int) $subject['professor_id']
@@ -367,7 +376,7 @@ class DashboardController extends Controller
                 'id' => $enrollment?->id ?? $catalog?->id ?? $index + 1,
                 'subject' => $subject['name'] ?? $catalog?->name,
                 'code' => (string) $subject['code'],
-                'semester' => $catalog?->semester ?? $profile?->current_semester,
+                'pensum_period' => $catalog?->period ?? $profile?->current_period,
                 'credits' => $catalog?->credits,
                 'career' => $catalog?->career?->name ?? $profile?->career?->name,
                 'period' => $enrollment?->academicPeriod?->name ?? $period ?? $activePeriodName,
@@ -440,7 +449,7 @@ class DashboardController extends Controller
                     'department' => data_get($professorProfile, 'department') ?? 'Academia UPEL',
                     'academic_title' => data_get($professorProfile, 'academic_title') ?? 'Profesor',
                     'subjects' => $rows->pluck('subject')->filter()->unique()->values()->all(),
-                    'semesters' => $rows->pluck('semester')->filter()->unique()->sort()->values()->all(),
+                    'periods' => $rows->pluck('pensum_period')->filter()->unique()->sort()->values()->all(),
                     'period' => $rows->pluck('period')->filter()->first() ?? $activePeriodName,
                     'profile_url' => route('student.professors.show', $professor->id, absolute: false),
                 ];
@@ -531,6 +540,24 @@ class DashboardController extends Controller
             ->take(4)
             ->values();
 
+        // Cada inscripción conserva su propia nota. Se numeran los intentos por
+        // materia para mostrar el historial sin sobrescribir el resultado anterior.
+        $attemptsBySubject = $enrollments
+            ->sortBy(static fn (Enrollment $enrollment): int => (int) $enrollment->academic_period_id)
+            ->groupBy('subject_id');
+
+        $attemptNumbers = [];
+        $latestAttemptIds = [];
+        foreach ($attemptsBySubject as $rows) {
+            $ordered = $rows->values();
+            $lastId = $ordered->last()?->id;
+
+            foreach ($ordered as $index => $enrollment) {
+                $attemptNumbers[$enrollment->id] = $index + 1;
+                $latestAttemptIds[$enrollment->id] = $enrollment->id === $lastId;
+            }
+        }
+
         return [
             'profile' => $profile !== null ? [
                 'id' => $profile->id,
@@ -538,8 +565,8 @@ class DashboardController extends Controller
                 'career' => $profile->career?->name,
                 'career_code' => $profile->career?->code,
                 'modality' => $admission?->modalityLabel() ?? $profile->career?->modalityLabel(),
-                'duration_semesters' => $durationSemesters,
-                'current_semester' => (int) $profile->current_semester,
+                'duration_periods' => $durationPeriods,
+                'current_period' => (int) $profile->current_period,
                 'status' => $profile->status,
                 'status_label' => $profile->statusLabel(),
                 'status_tone' => $profile->statusTone(),
@@ -555,19 +582,22 @@ class DashboardController extends Controller
                 'shift' => $profile->shift ?? $admission?->shiftLabel(),
                 'advisor' => $profile->advisor,
                 'id_number' => $admission?->formattedIdNumber(),
+                'id_number_raw' => $admission !== null
+                    ? $admission->id_number
+                    : preg_replace('/\D+/', '', (string) $profile->identity_document),
                 'nationality' => $admission?->nationalityLabel(),
+                'nationality_code' => $admission !== null ? $admission->nationality : 'V',
                 'gender' => $admission?->genderLabel(),
+                'gender_code' => $admission !== null ? $admission->gender : '',
+                'birth_date_input' => ($profile->birth_date ?? $admission?->birth_date)?->toDateString(),
                 'period_year' => $admission !== null ? $admission->period_year : $profile->admission_year,
                 'admission_code' => $admission?->code,
             ] : null,
             'admission' => $admission !== null ? $this->admissionData($admission) : null,
             'document_types' => AdmissionDocumentType::options(),
             'documents_upload_url' => route('student.documents.store', absolute: false),
-            'photo_url' => $admission?->documents->contains(
-                static fn (AdmissionDocument $document): bool => $document->type === AdmissionDocumentType::Foto->value,
-            ) === true
-                ? route('student.photo', absolute: false)
-                : null,
+            'photo_url' => $profile?->avatarUrl(),
+            'avatar_upload_url' => route('student.avatar.update', absolute: false),
             'summary' => [
                 'average' => $average !== null ? round((float) $average, 1) : null,
                 'subjects_count' => $enrollments->count(),
@@ -581,16 +611,30 @@ class DashboardController extends Controller
             ],
             'recent_activity' => $recentActivity,
             'upcoming_evaluations' => $upcomingEvaluations,
+            'attempts' => [
+                'max' => StudentEnrollment::MAX_FAILED_ATTEMPTS,
+                'by_subject' => $attemptsBySubject
+                    ->map(static fn (Collection $rows): array => [
+                        'count' => $rows->count(),
+                        'failed' => $rows->filter(
+                            static fn (Enrollment $enrollment): bool => ($gradeRows[$enrollment->id]['condition'] ?? $enrollment->status) === 'reprobado',
+                        )->count(),
+                    ])
+                    ->all(),
+            ],
             'enrollments' => $enrollments->map(
-                static function (Enrollment $enrollment) use ($gradeRows): array {
+                static function (Enrollment $enrollment) use ($attemptNumbers, $gradeRows, $latestAttemptIds): array {
                     $gradeRow = $gradeRows[$enrollment->id] ?? null;
                     $finalGrade = $enrollment->final_grade !== null ? (float) $enrollment->final_grade : null;
 
                     return [
                         'id' => $enrollment->id,
+                        'subject_id' => $enrollment->subject_id,
+                        'attempt' => $attemptNumbers[$enrollment->id] ?? 1,
+                        'is_latest' => $latestAttemptIds[$enrollment->id] ?? true,
                         'subject' => $enrollment->subject?->name,
                         'code' => $enrollment->subject?->code,
-                        'semester' => $enrollment->subject?->semester,
+                        'pensum_period' => $enrollment->subject?->period,
                         'credits' => $enrollment->subject?->credits,
                         'career' => $enrollment->subject?->career?->name,
                         'period' => $enrollment->academicPeriod?->name,
@@ -709,32 +753,47 @@ class DashboardController extends Controller
     /**
      * Actualiza el perfil exclusivo del estudiante autenticado.
      */
-    public function updateProfile(Request $request): RedirectResponse
+    public function updateProfile(UpdateOwnStudentProfileRequest $request): RedirectResponse
     {
+        /** @var User $user */
         $user = $request->user();
+        $validated = $request->validated();
 
-        if ($user === null || ! $user->isStudent()) {
-            return redirect()->route('login');
-        }
+        $profile = $user->studentProfile()->firstOrFail();
 
-        $validated = $request->validate([
-            'phone' => ['required', 'string', 'max:30'],
-            'personal_email' => ['required', 'email', 'max:255'],
-            'address' => ['required', 'string', 'max:500'],
-            'birth_place' => ['nullable', 'string', 'max:255'],
-            'emergency_contact' => ['nullable', 'string', 'max:255'],
-        ]);
+        $admission = Admission::query()
+            ->where('converted_user_id', $user->id)
+            ->latest()
+            ->first();
 
-        $profile = $user->studentProfile()->first();
-        if ($profile) {
+        DB::transaction(function () use ($admission, $profile, $user, $validated): void {
+            if (isset($validated['name'])) {
+                $user->update(['name' => $validated['name']]);
+            }
+
             $profile->update([
                 'phone' => $validated['phone'],
                 'personal_email' => $validated['personal_email'],
                 'address' => $validated['address'],
                 'birth_place' => $validated['birth_place'] ?? null,
                 'emergency_contact' => $validated['emergency_contact'] ?? null,
+                'birth_date' => $validated['birth_date'] ?? $profile->birth_date,
+                'identity_document' => $validated['id_number'] ?? $profile->identity_document,
             ]);
-        }
+
+            if ($admission !== null) {
+                $identityFields = array_filter([
+                    'nationality' => $validated['nationality'] ?? null,
+                    'id_number' => $validated['id_number'] ?? null,
+                    'birth_date' => $validated['birth_date'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                ], static fn (mixed $value): bool => $value !== null);
+
+                if ($identityFields !== []) {
+                    $admission->update($identityFields);
+                }
+            }
+        });
 
         return back()->with('success', '¡Perfil actualizado correctamente!');
     }

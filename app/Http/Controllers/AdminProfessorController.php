@@ -63,7 +63,7 @@ class AdminProfessorController extends Controller
                         'code' => $subject->code,
                         'career' => $subject->career->name,
                         'career_code' => $subject->career->code,
-                        'semester' => $subject->semester,
+                        'period' => $subject->period,
                     ])
                     ->values()
                     ->all(),
@@ -125,7 +125,7 @@ class AdminProfessorController extends Controller
                 'subjects' => $professor->subjects
                     ->sortBy([
                         static fn (Subject $a, Subject $b): int => $a->career->name <=> $b->career->name,
-                        static fn (Subject $a, Subject $b): int => $a->semester <=> $b->semester,
+                        static fn (Subject $a, Subject $b): int => $a->period <=> $b->period,
                         static fn (Subject $a, Subject $b): int => $a->name <=> $b->name,
                     ])
                     ->map(static fn (Subject $subject): array => [
@@ -134,7 +134,7 @@ class AdminProfessorController extends Controller
                         'code' => $subject->code,
                         'career' => $subject->career->name,
                         'career_code' => $subject->career->code,
-                        'semester' => $subject->semester,
+                        'period' => $subject->period,
                         'is_active' => $subject->is_active,
                     ])
                     ->values()
@@ -319,15 +319,15 @@ class AdminProfessorController extends Controller
             'subjects' => Subject::query()
                 ->with('career:id,name,code')
                 ->orderBy('career_id')
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name')
-                ->get(['id', 'career_id', 'semester', 'code', 'name', 'is_active'])
+                ->get(['id', 'career_id', 'period', 'code', 'name', 'is_active'])
                 ->map(static fn (Subject $subject): array => [
                     'id' => $subject->id,
                     'career_id' => $subject->career_id,
                     'career' => $subject->career->name,
                     'career_code' => $subject->career->code,
-                    'semester' => $subject->semester,
+                    'period' => $subject->period,
                     'code' => $subject->code,
                     'name' => $subject->name,
                     'is_active' => $subject->is_active,

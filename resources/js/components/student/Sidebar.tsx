@@ -8,6 +8,7 @@ import {
     FileText,
     GraduationCap,
     LayoutDashboard,
+    ShieldCheck,
     User,
     Users,
     type LucideIcon,
@@ -30,6 +31,7 @@ export type StudentTab =
     | 'pensum'
     | 'horario'
     | 'perfil'
+    | 'seguridad'
     | 'tramites';
 
 /**
@@ -46,6 +48,7 @@ export const studentTabHrefs: Record<StudentTab, string> = {
     pensum: studentRoutes.pensum.url(),
     horario: studentRoutes.horario.url(),
     perfil: studentRoutes.perfil.url(),
+    seguridad: studentRoutes.seguridad.url(),
     tramites: studentRoutes.tramites.url(),
 };
 
@@ -81,6 +84,14 @@ const accountMenuItems: StudentMenuItem[] = [
     { id: 'tramites', label: 'Mis Trámites', icon: FileText },
 ];
 
+const securityMenuItems: StudentMenuItem[] = [
+    {
+        id: 'seguridad',
+        label: 'Seguridad de la Cuenta',
+        icon: ShieldCheck,
+    },
+];
+
 export function Sidebar({
     activeTab,
     mobileOpen,
@@ -89,8 +100,7 @@ export function Sidebar({
     const { studentEnrollment } = usePage<{
         studentEnrollment: StudentEnrollmentNotice;
     }>().props;
-    const enrollmentVisible =
-        studentEnrollment.is_open || studentEnrollment.submitted;
+    const enrollmentVisible = studentEnrollment.is_open;
 
     const sections: PortalNavSection[] = [
         {
@@ -117,6 +127,15 @@ export function Sidebar({
         {
             label: 'Cuenta y Servicios',
             items: accountMenuItems.map((item) => ({
+                key: item.id,
+                label: item.label,
+                href: studentTabHrefs[item.id],
+                icon: item.icon,
+            })),
+        },
+        {
+            label: 'Seguridad',
+            items: securityMenuItems.map((item) => ({
                 key: item.id,
                 label: item.label,
                 href: studentTabHrefs[item.id],

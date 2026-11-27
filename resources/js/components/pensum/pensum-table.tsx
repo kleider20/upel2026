@@ -20,7 +20,7 @@ export type PensumTableSubject = {
 };
 
 export type PensumTablePeriod = {
-    semester: number;
+    period: number;
     label: string;
     credits: number;
     subjects: PensumTableSubject[];

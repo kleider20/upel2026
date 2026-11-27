@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useForm, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { useForm, Link, usePage } from '@inertiajs/react';
 import {
     Download,
     Edit3,
@@ -12,6 +12,7 @@ import {
     Upload,
 } from 'lucide-react';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import { useInitials } from '@/hooks/use-initials';
 import type { Auth } from '@/types';
 import type {
     StudentAdmissionDocument,
@@ -19,6 +20,8 @@ import type {
     StudentDocumentTypeOption,
 } from '@/types/student';
 import { update as updateProfile } from '@/routes/student/profile';
+import { update as updateAvatar } from '@/routes/student/avatar';
+import studentRoutes from '@/routes/student';
 
 /**
  * Chip reutilizable para marcar información reservada.
@@ -28,6 +31,18 @@ function PrivateChip() {
         <span className="inline-flex items-center gap-1 rounded-full bg-upel-cloud px-2.5 py-1 text-[0.6rem] font-extrabold tracking-[0.12em] text-upel-navy uppercase ring-1 ring-border dark:bg-muted dark:text-foreground">
             <Lock className="size-3" aria-hidden="true" />
             Privada
+        </span>
+    );
+}
+
+/**
+ * Chip reutilizable para marcar información visible por otros usuarios.
+ */
+function PublicChip() {
+    return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-upel-green/10 px-2.5 py-1 text-[0.6rem] font-extrabold tracking-[0.12em] text-upel-green uppercase ring-1 ring-upel-green/20 dark:bg-upel-green/15">
+            <Eye className="size-3" aria-hidden="true" />
+            Pública
         </span>
     );
 }
@@ -147,15 +162,10 @@ export function MiPerfil({
 }: StudentDashboardProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const user = auth.user;
+    const getInitials = useInitials();
 
-    const initials = user?.name
-        ? user.name
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase()
-        : 'UP';
+    // Iniciales del primer nombre y del primer apellido, como avatar por defecto.
+    const initials = getInitials(user?.name ?? '') || 'UP';
 
     const photoDocument =
         admission?.documents.find((document) => document.type === 'foto') ??
@@ -172,8 +182,13 @@ export function MiPerfil({
     const [uploadingType, setUploadingType] = useState<string | null>(null);
 
     const { data, setData, put, processing, errors } = useForm({
+        name: user?.name ?? '',
+        nationality: profile?.nationality_code ?? 'V',
+        id_number: profile?.id_number_raw ?? '',
+        birth_date: profile?.birth_date_input ?? '',
+        gender: profile?.gender_code ?? '',
         phone: profile?.phone ?? '',
-        personal_email: profile?.personal_email ?? user?.email ?? '',
+        personal_email: profile?.personal_email ?? '',
         address: profile?.address ?? '',
         birth_place: profile?.birth_place ?? '',
         emergency_contact: profile?.emergency_contact ?? '',
@@ -186,6 +201,79 @@ export function MiPerfil({
         type: '',
         document: null,
     });
+
+    const avatarForm = useForm<{
+        avatar: File | null;
+        remove_avatar: boolean;
+    }>({
+        avatar: null,
+        remove_avatar: false,
+    });
+
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const avatarInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        return () => {
+            if (avatarPreview !== null) {
+                URL.revokeObjectURL(avatarPreview);
+            }
+        };
+    }, [avatarPreview]);
+
+    const avatarUrl = avatarPreview ?? photo_url;
+    const showAvatarImage =
+        avatarPreview !== null ||
+        (photo_url !== null && !avatarForm.data.remove_avatar);
+    const avatarPending =
+        avatarForm.data.avatar !== null || avatarForm.data.remove_avatar;
+
+    const selectAvatar = (file: File | null) => {
+        if (avatarPreview !== null) {
+            URL.revokeObjectURL(avatarPreview);
+        }
+
+        if (file === null) {
+            setAvatarPreview(null);
+            return;
+        }
+
+        setAvatarPreview(URL.createObjectURL(file));
+        avatarForm.setData('avatar', file);
+        avatarForm.setData('remove_avatar', false);
+    };
+
+    const clearAvatar = () => {
+        if (avatarPreview !== null) {
+            URL.revokeObjectURL(avatarPreview);
+        }
+
+        setAvatarPreview(null);
+        avatarForm.setData('avatar', null);
+        avatarForm.setData('remove_avatar', photo_url !== null);
+
+        if (avatarInputRef.current) {
+            avatarInputRef.current.value = '';
+        }
+    };
+
+    const submitAvatar = (e: React.FormEvent) => {
+        e.preventDefault();
+        avatarForm.post(updateAvatar.url(), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                if (avatarPreview !== null) {
+                    URL.revokeObjectURL(avatarPreview);
+                }
+                setAvatarPreview(null);
+                avatarForm.reset();
+                if (avatarInputRef.current) {
+                    avatarInputRef.current.value = '';
+                }
+            },
+        });
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -233,10 +321,10 @@ export function MiPerfil({
                 <div className="relative z-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
                     <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                         <div className="relative">
-                            {photo_url ? (
+                            {showAvatarImage ? (
                                 <img
-                                    src={photo_url}
-                                    alt={`Fotografía tipo carnet de ${user?.name ?? 'el estudiante'}`}
+                                    src={avatarUrl ?? undefined}
+                                    alt={`Vista previa del avatar de ${user?.name ?? 'el estudiante'}`}
                                     className="h-24 w-24 rounded-3xl object-cover shadow-lg ring-4 ring-white/20"
                                 />
                             ) : (
@@ -245,11 +333,11 @@ export function MiPerfil({
                                 </div>
                             )}
                             <span
-                                className="absolute -right-2 -bottom-2 inline-flex items-center gap-1 rounded-full bg-upel-navy px-2 py-1 text-[0.55rem] font-bold text-white ring-2 ring-white/40"
-                                title="Información privada"
+                                className="absolute -right-2 -bottom-2 inline-flex items-center gap-1 rounded-full bg-upel-green px-2 py-1 text-[0.55rem] font-bold text-white ring-2 ring-white/40"
+                                title="Información pública"
                             >
-                                <Lock className="size-2.5" aria-hidden="true" />
-                                Privada
+                                <Eye className="size-2.5" aria-hidden="true" />
+                                Pública
                             </span>
                         </div>
                         <div>
@@ -270,7 +358,7 @@ export function MiPerfil({
                                     {profile?.student_code ?? 'E-2024-00121'}
                                 </strong>{' '}
                                 · {profile?.career ?? 'Educación Integral'} ·
-                                Semestre {profile?.current_semester ?? 5}°
+                                Período {profile?.current_period ?? 5}°
                             </p>
                         </div>
                     </div>
@@ -304,13 +392,22 @@ export function MiPerfil({
                 />
                 <p className="text-[0.72rem] leading-relaxed text-muted-foreground">
                     <strong className="text-upel-navy dark:text-foreground">
-                        Información privada.
+                        Datos públicos y privados.
                     </strong>{' '}
-                    Estos datos solo son visibles para ti y para los roles
-                    autorizados con el permiso de consultar información privada
-                    de estudiantes. Del perfil solo son públicos tu nombre,
-                    fotografía, carrera, período de ingreso, semestre actual,
-                    turno y promedio general.
+                    La insignia{' '}
+                    <span className="font-extrabold text-upel-green">
+                        Pública
+                    </span>{' '}
+                    identifica la información que pueden ver otros usuarios de
+                    la página: tu nombre, fotografía, carrera, período de
+                    ingreso, período actual, turno y promedio general. La
+                    insignia{' '}
+                    <span className="font-extrabold text-upel-navy dark:text-foreground">
+                        Privada
+                    </span>{' '}
+                    identifica los datos que solo ves tú y los roles autorizados
+                    con el permiso de consultar información privada de
+                    estudiantes.
                 </p>
             </div>
 
@@ -458,9 +555,14 @@ export function MiPerfil({
                         <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
                             Datos Personales y de Contacto
                         </h3>
-                        <span className="text-xs font-semibold text-muted-foreground">
-                            {isEditing ? 'Modo edición' : 'Solo lectura'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <PrivateChip />
+                            <span className="text-[0.65rem] font-semibold text-muted-foreground">
+                                {isEditing
+                                    ? 'Modo edición'
+                                    : 'Editable por ti'}
+                            </span>
+                        </div>
                     </div>
 
                     {isEditing ? (
@@ -468,6 +570,109 @@ export function MiPerfil({
                             onSubmit={handleSubmit}
                             className="mt-5 space-y-4"
                         >
+                            <div>
+                                <label className="mb-1 block text-xs font-bold text-upel-navy dark:text-foreground">
+                                    Nombre completo
+                                </label>
+                                <input
+                                    type="text"
+                                    value={data.name}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
+                                    className="h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted dark:text-foreground"
+                                />
+                                {errors.name && (
+                                    <p className="mt-1 text-[0.68rem] font-semibold text-red-600">
+                                        {errors.name}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-bold text-upel-navy dark:text-foreground">
+                                    Cédula de identidad
+                                </label>
+                                <div className="flex gap-2">
+                                    <select
+                                        aria-label="Nacionalidad de la cédula"
+                                        value={data.nationality}
+                                        onChange={(e) =>
+                                            setData(
+                                                'nationality',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="h-10 w-20 shrink-0 rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted dark:text-foreground"
+                                    >
+                                        <option value="V">V</option>
+                                        <option value="E">E</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        value={data.id_number}
+                                        onChange={(e) =>
+                                            setData(
+                                                'id_number',
+                                                e.target.value.replace(/\D/g, ''),
+                                            )
+                                        }
+                                        className="h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted dark:text-foreground"
+                                    />
+                                </div>
+                                {(errors.nationality || errors.id_number) && (
+                                    <p className="mt-1 text-[0.68rem] font-semibold text-red-600">
+                                        {errors.nationality ?? errors.id_number}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-bold text-upel-navy dark:text-foreground">
+                                    Fecha de nacimiento
+                                </label>
+                                <input
+                                    type="date"
+                                    value={data.birth_date}
+                                    onChange={(e) =>
+                                        setData('birth_date', e.target.value)
+                                    }
+                                    className="h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted dark:text-foreground"
+                                />
+                                {errors.birth_date && (
+                                    <p className="mt-1 text-[0.68rem] font-semibold text-red-600">
+                                        {errors.birth_date}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-bold text-upel-navy dark:text-foreground">
+                                    Género
+                                </label>
+                                <select
+                                    value={data.gender}
+                                    onChange={(e) =>
+                                        setData('gender', e.target.value)
+                                    }
+                                    className="h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted dark:text-foreground"
+                                >
+                                    <option value="">Prefiero no indicar</option>
+                                    <option value="femenino">Femenino</option>
+                                    <option value="masculino">Masculino</option>
+                                    <option value="otro">Otro</option>
+                                    <option value="prefiero_no_decir">
+                                        Prefiero no decir
+                                    </option>
+                                </select>
+                                {errors.gender && (
+                                    <p className="mt-1 text-[0.68rem] font-semibold text-red-600">
+                                        {errors.gender}
+                                    </p>
+                                )}
+                            </div>
+
                             <div>
                                 <label className="mb-1 block text-xs font-bold text-upel-navy dark:text-foreground">
                                     Teléfono móvil
@@ -569,13 +774,6 @@ export function MiPerfil({
                                 )}
                             </div>
 
-                            <div className="rounded-xl bg-upel-cloud p-3 text-[0.7rem] text-muted-foreground dark:bg-muted">
-                                🔒 Por seguridad, los campos de identidad
-                                (cédula, nombres, fecha de nacimiento y género)
-                                no son editables desde el portal. Contacta a
-                                control de estudios si requieres modificarlos.
-                            </div>
-
                             <div className="flex justify-end gap-3 pt-2">
                                 <button
                                     type="button"
@@ -602,8 +800,8 @@ export function MiPerfil({
                                     Nombre completo:
                                 </dt>
                                 <dd className="text-right font-bold text-upel-navy dark:text-foreground">
-                                    {admission?.full_name ??
-                                        user?.name ??
+                                    {user?.name ??
+                                        admission?.full_name ??
                                         'María Fernández'}
                                 </dd>
                             </div>
@@ -665,14 +863,6 @@ export function MiPerfil({
                             </div>
                             <div className="flex justify-between gap-3 border-b border-border/60 pb-2.5">
                                 <dt className="text-muted-foreground">
-                                    Correo institucional:
-                                </dt>
-                                <dd className="text-right font-bold text-upel-navy dark:text-foreground">
-                                    {user?.email ?? '—'}
-                                </dd>
-                            </div>
-                            <div className="flex justify-between gap-3 border-b border-border/60 pb-2.5">
-                                <dt className="text-muted-foreground">
                                     Dirección:
                                 </dt>
                                 <dd className="max-w-[220px] text-right font-bold text-upel-navy dark:text-foreground">
@@ -696,66 +886,132 @@ export function MiPerfil({
                     <div className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
                             <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
-                                Fotografía Tipo Carnet
+                                Fotografía del perfil
                             </h3>
-                            <PrivateChip />
+                            <PublicChip />
                         </div>
-                        <div className="mt-4 flex items-center gap-4">
-                            {photo_url ? (
+                        <div className="mt-4 flex flex-col items-start gap-4 sm:flex-row">
+                            {showAvatarImage ? (
                                 <img
-                                    src={photo_url}
-                                    alt={`Fotografía tipo carnet de ${user?.name ?? 'el estudiante'}`}
+                                    src={avatarUrl ?? undefined}
+                                    alt={`Vista previa del avatar de ${user?.name ?? 'el estudiante'}`}
                                     className="h-28 w-24 shrink-0 rounded-2xl border border-border object-cover shadow-sm"
                                 />
                             ) : (
-                                <div className="flex h-28 w-24 shrink-0 items-center justify-center rounded-2xl border border-dashed border-border bg-upel-cloud/60 text-center text-[0.62rem] font-bold text-muted-foreground uppercase dark:bg-muted">
-                                    Sin foto
+                                <div className="flex h-28 w-24 shrink-0 items-center justify-center rounded-2xl border border-dashed border-border bg-upel-cloud/60 font-display text-3xl font-extrabold text-upel-navy dark:bg-muted dark:text-foreground">
+                                    {initials}
                                 </div>
                             )}
-                            <div className="min-w-0 space-y-2 text-xs">
+                            <div className="min-w-0 flex-1 space-y-2 text-xs">
                                 <p className="text-muted-foreground">
-                                    {photo_url
-                                        ? 'Imagen cargada en tu expediente de admisión; se usa como avatar del portal estudiantil.'
-                                        : 'Aún no has cargado una fotografía tipo carnet en tu expediente de admisión.'}
+                                    Este es tu avatar público. Elige una imagen
+                                    para verla al instante y guarda cuando estés
+                                    conforme; sin imagen se muestran tus
+                                    iniciales. No requiere aprobación.
                                 </p>
-                                {photoDocument && (
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <ToneBadge
-                                            tone={
-                                                photoDocument.status_tone as Tone
+                                <form
+                                    onSubmit={submitAvatar}
+                                    className="flex flex-wrap items-center gap-2"
+                                >
+                                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 text-[0.68rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted">
+                                        <Upload className="h-3.5 w-3.5" />
+                                        {showAvatarImage
+                                            ? 'Cambiar imagen'
+                                            : 'Elegir imagen'}
+                                        <input
+                                            ref={avatarInputRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="sr-only"
+                                            onChange={(e) =>
+                                                selectAvatar(
+                                                    e.target.files?.[0] ?? null,
+                                                )
                                             }
+                                        />
+                                    </label>
+                                    {showAvatarImage && (
+                                        <button
+                                            type="button"
+                                            onClick={clearAvatar}
+                                            disabled={avatarForm.processing}
+                                            className="rounded-xl border border-border px-3 py-2 text-[0.68rem] font-bold text-upel-navy hover:bg-upel-cloud disabled:opacity-40 dark:text-foreground dark:hover:bg-muted"
                                         >
-                                            {photoDocument.status_label}
-                                        </ToneBadge>
-                                        {photoDocument.uploaded_at && (
-                                            <span className="text-[0.68rem] font-semibold text-muted-foreground">
-                                                Cargada el{' '}
-                                                {photoDocument.uploaded_at}
-                                            </span>
-                                        )}
-                                    </div>
+                                            Quitar imagen
+                                        </button>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            avatarForm.processing ||
+                                            !avatarPending
+                                        }
+                                        className="rounded-xl bg-upel-navy px-3 py-2 text-[0.68rem] font-bold text-white disabled:opacity-40"
+                                    >
+                                        Guardar avatar
+                                    </button>
+                                </form>
+                                {avatarPending && (
+                                    <p className="text-[0.68rem] font-semibold text-upel-blue">
+                                        Vista previa activa. Pulsa «Guardar
+                                        avatar» para aplicar el cambio.
+                                        {avatarForm.data.remove_avatar &&
+                                            ' Se mostrarán tus iniciales.'}
+                                    </p>
                                 )}
-                                <p className="text-[0.68rem] text-muted-foreground">
-                                    Puedes actualizarla desde la sección
-                                    «Documentos del Expediente».
-                                </p>
+                                {avatarForm.errors.avatar && (
+                                    <p className="text-[0.68rem] font-semibold text-red-600">
+                                        {avatarForm.errors.avatar}
+                                    </p>
+                                )}
+                                {avatarForm.data.avatar && (
+                                    <p className="text-[0.68rem] font-semibold text-muted-foreground">
+                                        {avatarForm.data.avatar.name}
+                                    </p>
+                                )}
                             </div>
+                        </div>
+                        <div className="mt-4 border-t border-border/60 pt-3">
+                            <p className="text-[0.68rem] font-bold text-upel-navy dark:text-foreground">
+                                Foto del expediente
+                            </p>
+                            {photoDocument && (
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                    <ToneBadge
+                                        tone={photoDocument.status_tone as Tone}
+                                    >
+                                        {photoDocument.status_label}
+                                    </ToneBadge>
+                                    {photoDocument.uploaded_at && (
+                                        <span className="text-[0.68rem] font-semibold text-muted-foreground">
+                                            Cargada el {photoDocument.uploaded_at}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                            <p className="mt-2 text-[0.68rem] text-muted-foreground">
+                                Esta fotografía forma parte de tu expediente y
+                                la valida el personal autorizado; es requisito
+                                para completar tu expediente de graduación. Se
+                                gestiona en «Documentos del Expediente» y no
+                                cambia con tu avatar.
+                            </p>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
-                        <h3 className="border-b border-border pb-4 font-display text-base font-bold text-upel-navy dark:text-foreground">
-                            Información Académica
-                        </h3>
+                    <div className="rounded-2xl border border-upel-green/25 bg-white p-6 shadow-sm dark:bg-card">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+                            <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
+                                Información Académica Pública
+                            </h3>
+                            <PublicChip />
+                        </div>
+                        <p className="mt-3 text-[0.68rem] leading-relaxed text-muted-foreground">
+                            Estos datos forman parte de tu perfil público y
+                            pueden ser consultados por otros usuarios de la
+                            página.
+                        </p>
                         <dl className="mt-4 space-y-3.5 text-xs">
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-muted-foreground">
-                                    Expediente:
-                                </dt>
-                                <dd className="font-bold text-upel-navy dark:text-foreground">
-                                    {profile?.student_code ?? 'E-2024-00121'}
-                                </dd>
-                            </div>
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">
                                     Carrera:
@@ -776,10 +1032,10 @@ export function MiPerfil({
                             </div>
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">
-                                    Semestre actual:
+                                    Período actual:
                                 </dt>
                                 <dd className="font-bold text-upel-navy dark:text-foreground">
-                                    {profile?.current_semester ?? '—'}°
+                                    {profile?.current_period ?? '—'}°
                                 </dd>
                             </div>
                             <div className="flex justify-between gap-3">
@@ -788,6 +1044,37 @@ export function MiPerfil({
                                 </dt>
                                 <dd className="font-bold text-upel-navy dark:text-foreground">
                                     {profile?.shift ?? '—'}
+                                </dd>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                                <dt className="text-muted-foreground">
+                                    Promedio general:
+                                </dt>
+                                <dd className="font-bold text-upel-navy dark:text-foreground">
+                                    {summary.average !== null
+                                        ? summary.average
+                                              .toFixed(1)
+                                              .replace('.', ',')
+                                        : '—'}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    <div className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+                            <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
+                                Información Académica Privada
+                            </h3>
+                            <PrivateChip />
+                        </div>
+                        <dl className="mt-4 space-y-3.5 text-xs">
+                            <div className="flex justify-between gap-3">
+                                <dt className="text-muted-foreground">
+                                    Expediente:
+                                </dt>
+                                <dd className="font-bold text-upel-navy dark:text-foreground">
+                                    {profile?.student_code ?? 'E-2024-00121'}
                                 </dd>
                             </div>
                             <div className="flex justify-between gap-3">
@@ -843,9 +1130,12 @@ export function MiPerfil({
                     </div>
 
                     <div className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
-                        <h3 className="border-b border-border pb-4 font-display text-base font-bold text-upel-navy dark:text-foreground">
-                            Datos de Preinscripción
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+                            <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
+                                Datos de Preinscripción
+                            </h3>
+                            <PrivateChip />
+                        </div>
                         <dl className="mt-4 space-y-3.5 text-xs">
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">
@@ -908,18 +1198,13 @@ export function MiPerfil({
                     </div>
 
                     <div className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
-                        <h3 className="border-b border-border pb-4 font-display text-base font-bold text-upel-navy dark:text-foreground">
-                            Seguridad de la Cuenta
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+                            <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
+                                Seguridad de la Cuenta
+                            </h3>
+                            <PrivateChip />
+                        </div>
                         <div className="mt-4 space-y-3 text-xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-muted-foreground">
-                                    Correo institucional:
-                                </span>
-                                <span className="font-bold text-upel-navy dark:text-foreground">
-                                    {user?.email}
-                                </span>
-                            </div>
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">
                                     Rol de acceso:
@@ -932,10 +1217,16 @@ export function MiPerfil({
                                 <span className="text-muted-foreground">
                                     Estado de verificación:
                                 </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-emerald-600">
-                                    <ShieldCheck className="h-4 w-4" /> 2FA
-                                    Activado
-                                </span>
+                                <Link
+                                    href={studentRoutes.seguridad.url()}
+                                    className="inline-flex items-center gap-1 font-bold text-upel-blue transition-colors hover:text-upel-navy"
+                                >
+                                    <ShieldCheck
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                    Administrar seguridad
+                                </Link>
                             </div>
                         </div>
                     </div>

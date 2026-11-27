@@ -25,7 +25,7 @@ class NotifyMatchingStudents
             ->whereHas('roles', static fn (Builder $query) => $query->where('name', Role::Estudiante->value))
             ->whereHas('studentProfile', static fn (Builder $query) => $query
                 ->where('career_id', $schedule->career_id)
-                ->where('current_semester', $schedule->period)
+                ->where('current_period', $schedule->period)
                 ->where('status', 'activo'))
             ->whereHas('admission', static fn (Builder $query) => $query
                 ->where('career_id', $schedule->career_id)

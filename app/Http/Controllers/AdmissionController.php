@@ -64,7 +64,7 @@ class AdmissionController extends Controller
                     'code' => $career->code,
                     'modality' => $career->modality,
                     'modality_label' => $career->modalityLabel(),
-                    'duration_semesters' => $career->duration_semesters,
+                    'duration_periods' => $career->duration_periods,
                     'offerings' => $career->offerings
                         ->map(static fn (CareerOffering $offering): array => [
                             'modality' => $offering->modality,

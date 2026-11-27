@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Menu } from 'lucide-react';
 import { read } from '@/routes/student/notifications';
+import { useInitials } from '@/hooks/use-initials';
 import type { Auth } from '@/types';
 import { studentTabHrefs, type StudentTab } from './Sidebar';
 import type { StudentNotificationsData } from '@/types/student';
@@ -21,6 +22,7 @@ const tabTitles: Record<StudentTab, string> = {
     pensum: 'Mi Carrera y Pénsum',
     horario: 'Mi Horario',
     perfil: 'Mi Perfil',
+    seguridad: 'Seguridad de la Cuenta',
     tramites: 'Mis Trámites y Constancias',
 };
 
@@ -34,14 +36,8 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
     const notificationsRef = useRef<HTMLDivElement>(null);
     const user = auth.user;
     const unreadCount = studentNotifications.unread_count;
-    const initials = user?.name
-        ? user.name
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase()
-        : 'UP';
+    const getInitials = useInitials();
+    const initials = getInitials(user?.name ?? '') || 'UP';
 
     useEffect(() => {
         if (!notificationsOpen) {
@@ -183,7 +179,7 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
                     {photo_url ? (
                         <img
                             src={photo_url}
-                            alt={`Fotografía tipo carnet de ${user?.name ?? 'el estudiante'}`}
+                            alt={`Avatar de ${user?.name ?? 'el estudiante'}`}
                             className="h-9 w-9 rounded-xl object-cover shadow-sm"
                         />
                     ) : (

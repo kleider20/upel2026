@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Program;
 use App\Models\User;
@@ -166,7 +167,7 @@ class DashboardController extends Controller
                     'id' => $enrollment->id,
                     'subject' => $enrollment->subject?->name,
                     'code' => $enrollment->subject?->code,
-                    'semester' => $enrollment->subject?->semester,
+                    'pensum_period' => $enrollment->subject?->period,
                     'credits' => $enrollment->subject?->credits,
                     'career' => $enrollment->subject?->career?->name,
                     'period' => $enrollment->academicPeriod?->name,
@@ -179,6 +180,25 @@ class DashboardController extends Controller
                 ],
             )->values(),
             'programs' => $programs,
+            'courses' => $profile?->status === 'egresado' ? Course::query()
+                ->where('is_active', true)
+                ->whereIn('audience', ['docente', 'postgrado'])
+                ->latest()
+                ->orderByDesc('id')
+                ->get()
+                ->map(static fn (Course $course): array => [
+                    'id' => $course->id,
+                    'name' => $course->name,
+                    'description' => $course->description,
+                    'modality' => $course->modalityLabel(),
+                    'duration' => $course->duration_weeks.' semanas',
+                    'hours' => $course->workload_hours,
+                    'price' => $course->price,
+                    'audience_label' => $course->audienceLabel(),
+                    'image_url' => $course->imageUrl(),
+                    'gradient' => $course->gradient(),
+                ])
+                ->all() : [],
         ];
     }
 }

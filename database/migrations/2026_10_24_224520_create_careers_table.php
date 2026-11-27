@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('code')->unique();
             $table->text('description')->nullable();
             $table->string('modality')->default('mixta');
-            $table->unsignedTinyInteger('duration_semesters')->default(8);
+            $table->unsignedTinyInteger('duration_periods')->default(8);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

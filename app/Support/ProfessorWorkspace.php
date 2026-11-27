@@ -115,7 +115,7 @@ final class ProfessorWorkspace
                             'id' => $subject->id,
                             'name' => $subject->name,
                             'code' => $subject->code,
-                            'semester' => $subject->semester,
+                            'period' => $subject->period,
                             'cohort' => $schedule->cohort,
                             'schedule_id' => $schedule->id,
                             'schedule_label' => AcademicOptions::scheduleLabel($schedule->study_schedule),

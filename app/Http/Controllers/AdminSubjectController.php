@@ -24,7 +24,7 @@ class AdminSubjectController extends Controller
 
         $search = trim($request->string('search')->toString());
         $careerId = $request->integer('career_id') ?: null;
-        $semester = $request->integer('semester') ?: null;
+        $period = $request->integer('period') ?: null;
         $modality = $request->string('modality')->toString();
 
         $subjects = Subject::query()
@@ -39,10 +39,10 @@ class AdminSubjectController extends Controller
                 ),
             )
             ->when($careerId, static fn ($query) => $query->where('career_id', $careerId))
-            ->when($semester, static fn ($query) => $query->where('semester', $semester))
+            ->when($period, static fn ($query) => $query->where('period', $period))
             ->when($modality !== '', static fn ($query) => $query->where('modality', $modality))
             ->orderBy('career_id')
-            ->orderBy('semester')
+            ->orderBy('period')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString()
@@ -52,7 +52,7 @@ class AdminSubjectController extends Controller
                 'name' => $subject->name,
                 'career' => $subject->career->name,
                 'career_code' => $subject->career->code,
-                'semester' => $subject->semester,
+                'period' => $subject->period,
                 'modality' => $subject->modality,
                 'modality_label' => $subject->modalityLabel(),
                 'credits' => $subject->credits,
@@ -73,15 +73,15 @@ class AdminSubjectController extends Controller
             'filters' => [
                 'search' => $search !== '' ? $search : null,
                 'career_id' => $careerId,
-                'semester' => $semester,
+                'period' => $period,
                 'modality' => $modality !== '' ? $modality : null,
             ],
             'careers' => $this->careers(),
             'modalities' => AcademicOptions::modalityOptions(),
-            'semesters' => Subject::query()
+            'periods' => Subject::query()
                 ->distinct()
-                ->orderBy('semester')
-                ->pluck('semester'),
+                ->orderBy('period')
+                ->pluck('period'),
             'stats' => [
                 ['label' => 'Materias', 'value' => (string) Subject::query()->count(), 'tone' => 'blue'],
                 ['label' => 'Activas', 'value' => (string) Subject::query()->where('is_active', true)->count(), 'tone' => 'green'],
@@ -102,7 +102,7 @@ class AdminSubjectController extends Controller
         return Inertia::render('admin/subjects/form', [
             'subject' => null,
             'defaultCareerId' => $request->integer('career_id') ?: null,
-            'defaultSemester' => $request->integer('semester') ?: null,
+            'defaultPeriod' => $request->integer('period') ?: null,
             'returnTo' => $this->returnTo($request),
             ...$this->formOptions(),
         ]);
@@ -135,7 +135,7 @@ class AdminSubjectController extends Controller
                 'career_id' => $subject->career_id,
                 'code' => $subject->code,
                 'name' => $subject->name,
-                'semester' => $subject->semester,
+                'period' => $subject->period,
                 'modality' => $subject->modality,
                 'component' => $subject->component,
                 'type' => $subject->type,
@@ -259,15 +259,15 @@ class AdminSubjectController extends Controller
         return [
             'careers' => $this->careers(),
             'subjects' => Subject::query()
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name')
-                ->get(['id', 'career_id', 'code', 'name', 'semester'])
+                ->get(['id', 'career_id', 'code', 'name', 'period'])
                 ->map(static fn (Subject $subject): array => [
                     'id' => $subject->id,
                     'career_id' => $subject->career_id,
                     'code' => $subject->code,
                     'name' => $subject->name,
-                    'semester' => $subject->semester,
+                    'period' => $subject->period,
                 ])
                 ->all(),
             'modalities' => AcademicOptions::modalityOptions(),

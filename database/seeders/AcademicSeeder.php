@@ -170,7 +170,7 @@ class AcademicSeeder extends Seeder
                 'degree' => 'Licenciatura',
                 'icon' => '📚',
                 'modality' => 'mixta',
-                'duration_semesters' => 8,
+                'duration_periods' => 8,
                 'is_active' => true,
             ],
             [
@@ -180,7 +180,7 @@ class AcademicSeeder extends Seeder
                 'degree' => 'Licenciatura',
                 'icon' => '🤝',
                 'modality' => 'online',
-                'duration_semesters' => 8,
+                'duration_periods' => 8,
                 'is_active' => true,
             ],
             [
@@ -190,7 +190,7 @@ class AcademicSeeder extends Seeder
                 'degree' => 'Licenciatura',
                 'icon' => '🌎',
                 'modality' => 'mixta',
-                'duration_semesters' => 8,
+                'duration_periods' => 8,
                 'is_active' => true,
             ],
             [
@@ -200,7 +200,7 @@ class AcademicSeeder extends Seeder
                 'degree' => 'Licenciatura',
                 'icon' => '📖',
                 'modality' => 'online',
-                'duration_semesters' => 8,
+                'duration_periods' => 8,
                 'is_active' => true,
             ],
         ];

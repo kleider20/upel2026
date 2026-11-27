@@ -42,7 +42,7 @@ test('academic managers can list subjects with filters and stats', function () {
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'CAR-001',
-        'semester' => 3,
+        'period' => 3,
         'modality' => 'online',
     ]);
     Subject::factory()->create(['name' => 'Otra materia', 'modality' => 'presencial']);
@@ -57,7 +57,7 @@ test('academic managers can list subjects with filters and stats', function () {
             ->component('admin/subjects/index')
             ->has('subjects.data', 1)
             ->where('subjects.data.0.name', 'Didáctica General')
-            ->where('subjects.data.0.semester', 3)
+            ->where('subjects.data.0.period', 3)
             ->where('subjects.data.0.modality', 'online')
             ->where('filters.search', 'Didáctica')
             ->has('careers', $careers)
@@ -85,7 +85,7 @@ test('academic managers can create a subject', function () {
             'career_id' => $career->id,
             'code' => 'car-010',
             'name' => 'Evaluación del Aprendizaje',
-            'semester' => 5,
+            'period' => 5,
             'modality' => 'online',
             'component' => 'CFD',
             'type' => 'UNCO',
@@ -104,7 +104,7 @@ test('academic managers can create a subject', function () {
     expect($subject)->not->toBeNull()
         ->and($subject->career_id)->toBe($career->id)
         ->and($subject->code)->toBe('CAR-010')
-        ->and($subject->semester)->toBe(5)
+        ->and($subject->period)->toBe(5)
         ->and($subject->modality)->toBe('online')
         ->and($subject->is_active)->toBeTrue();
 });
@@ -117,7 +117,7 @@ test('academic managers can create a subject without code and it is generated', 
             'career_id' => $career->id,
             'code' => '',
             'name' => 'Aprendizaje Matemático 1',
-            'semester' => 2,
+            'period' => 2,
             'modality' => 'online',
             'credits' => 4,
             'theory_hours' => 4,
@@ -138,7 +138,7 @@ test('elective subjects get the UNCLE suffix when the code is generated', functi
             'career_id' => $career->id,
             'code' => '',
             'name' => 'Desarrollo Socio Afectivo y Sexualidad',
-            'semester' => 2,
+            'period' => 2,
             'modality' => 'online',
             'component' => 'CFPE',
             'type' => 'UNCLE',
@@ -165,7 +165,7 @@ test('mixed-case subject codes are preserved', function () {
             'career_id' => $career->id,
             'code' => 'ApreMateI-PA1PRE',
             'name' => 'Aprendizaje Matemático 1',
-            'semester' => 1,
+            'period' => 1,
             'modality' => 'presencial',
             'credits' => 4,
             'theory_hours' => 4,
@@ -187,7 +187,7 @@ test('subject codes must be unique within a career', function () {
             'career_id' => $career->id,
             'code' => 'CAR-001',
             'name' => 'Materia duplicada',
-            'semester' => 1,
+            'period' => 1,
             'modality' => 'presencial',
             'credits' => 4,
             'theory_hours' => 4,
@@ -203,7 +203,7 @@ test('the create form lists subjects that can be used as prerequisites', functio
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'CAR-001',
-        'semester' => 1,
+        'period' => 1,
     ]);
 
     $this->actingAs(academicManager())
@@ -213,12 +213,12 @@ test('the create form lists subjects that can be used as prerequisites', functio
             ->component('admin/subjects/form')
             ->has('subjects', 1)
             ->where('subjects.0.name', 'Didáctica General')
-            ->where('subjects.0.semester', 1)
+            ->where('subjects.0.period', 1)
             ->where('subjects.0.career_id', $career->id)
         );
 });
 
-test('first semester subjects ignore prerequisites', function () {
+test('first period subjects ignore prerequisites', function () {
     $career = Career::factory()->create();
 
     $this->actingAs(academicManager())
@@ -226,7 +226,7 @@ test('first semester subjects ignore prerequisites', function () {
             'career_id' => $career->id,
             'code' => 'CAR-020',
             'name' => 'Introducción a la Pedagogía',
-            'semester' => 1,
+            'period' => 1,
             'modality' => 'presencial',
             'credits' => 4,
             'theory_hours' => 4,
@@ -240,11 +240,11 @@ test('first semester subjects ignore prerequisites', function () {
         ->toBeNull();
 });
 
-test('subjects from the second semester keep their prerequisite', function () {
+test('subjects from the second period keep their prerequisite', function () {
     $career = Career::factory()->create();
     Subject::factory()->for($career)->create([
         'name' => 'Introducción a la Pedagogía',
-        'semester' => 1,
+        'period' => 1,
     ]);
 
     $this->actingAs(academicManager())
@@ -252,7 +252,7 @@ test('subjects from the second semester keep their prerequisite', function () {
             'career_id' => $career->id,
             'code' => 'CAR-021',
             'name' => 'Didáctica General',
-            'semester' => 2,
+            'period' => 2,
             'modality' => 'presencial',
             'credits' => 4,
             'theory_hours' => 4,
@@ -269,7 +269,7 @@ test('subjects from the second semester keep their prerequisite', function () {
 test('academic managers can update a subject', function () {
     $subject = Subject::factory()->create([
         'name' => 'Nombre anterior',
-        'semester' => 2,
+        'period' => 2,
     ]);
 
     $this->actingAs(academicManager())
@@ -277,7 +277,7 @@ test('academic managers can update a subject', function () {
             'career_id' => $subject->career_id,
             'code' => $subject->code,
             'name' => 'Nombre actualizado',
-            'semester' => 6,
+            'period' => 6,
             'modality' => 'mixta',
             'component' => 'CFPE',
             'type' => 'UNCO',
@@ -292,7 +292,7 @@ test('academic managers can update a subject', function () {
     $subject->refresh();
 
     expect($subject->name)->toBe('Nombre actualizado')
-        ->and($subject->semester)->toBe(6)
+        ->and($subject->period)->toBe(6)
         ->and($subject->modality)->toBe('mixta')
         ->and($subject->credits)->toBe(3)
         ->and($subject->is_active)->toBeFalse();
@@ -307,7 +307,7 @@ test('subjects saved from the pensum return to that pensum', function () {
             'career_id' => $career->id,
             'code' => 'EDPRI-099',
             'name' => 'Materia desde el pensum',
-            'semester' => 1,
+            'period' => 1,
             'modality' => 'presencial',
             'credits' => 3,
             'theory_hours' => 2,
@@ -322,7 +322,7 @@ test('subjects saved from the pensum return to that pensum', function () {
             'career_id' => $career->id,
             'code' => $subject->code,
             'name' => 'Materia actualizada',
-            'semester' => 2,
+            'period' => 2,
             'modality' => 'presencial',
             'credits' => 3,
             'theory_hours' => 2,

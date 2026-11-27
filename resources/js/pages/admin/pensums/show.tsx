@@ -65,7 +65,7 @@ export default function AdminPensumShow({ career, pensum, can_manage }: Props) {
                 <PageHeader
                     eyebrow="Pensum de la carrera"
                     title={career.name}
-                    description={`${career.code} · ${career.degree} · ${career.duration_semesters} períodos académicos.`}
+                    description={`${career.code} · ${career.degree} · ${career.duration_periods} períodos académicos.`}
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             {can_manage ? (
@@ -243,7 +243,7 @@ export default function AdminPensumShow({ career, pensum, can_manage }: Props) {
                     <div className="space-y-5">
                         {pensum.map((period) => (
                             <section
-                                key={period.semester}
+                                key={period.period}
                                 className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card"
                             >
                                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-upel-cloud/60 px-5 py-3.5 dark:bg-muted/30">
@@ -268,7 +268,7 @@ export default function AdminPensumShow({ career, pensum, can_manage }: Props) {
                                             href={subjectsCreate.url({
                                                 query: {
                                                     career_id: career.id,
-                                                    semester: period.semester,
+                                                    period: period.period,
                                                     return_to: 'pensum',
                                                 },
                                             })}

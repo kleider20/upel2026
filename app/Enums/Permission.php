@@ -44,6 +44,9 @@ enum Permission: string
     case ProgramsView = 'programs.view';
     case ProgramsManage = 'programs.manage';
 
+    case CoursesView = 'courses.view';
+    case CoursesManage = 'courses.manage';
+
     case BannersView = 'banners.view';
     case BannersManage = 'banners.manage';
 
@@ -91,6 +94,8 @@ enum Permission: string
             self::FinanceManage => 'Gestionar finanzas',
             self::ProgramsView => 'Ver postgrados y cursos',
             self::ProgramsManage => 'Gestionar postgrados y cursos',
+            self::CoursesView => 'Ver los cursos y talleres de la landing',
+            self::CoursesManage => 'Gestionar los cursos y talleres de la landing',
             self::BannersView => 'Ver las publicaciones del baner',
             self::BannersManage => 'Gestionar las publicaciones del baner',
             self::NewsView => 'Ver las noticias de la landing',

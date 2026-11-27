@@ -65,7 +65,7 @@ test('academic managers can search professors and review their assigned subjects
     $subject = Subject::factory()->for($career)->create([
         'name' => 'Aprendizaje Matemático 1',
         'code' => 'AMI-PA1',
-        'semester' => 1,
+        'period' => 1,
     ]);
     $professor = ProfessorProfile::factory()->create([
         'employee_code' => 'PROF-101',
@@ -103,7 +103,7 @@ test('professors with view permission can open a professor profile', function ()
     $subject = Subject::factory()->for($career)->create([
         'name' => 'Aprendizaje Matemático 1',
         'code' => 'AMI-PA1',
-        'semester' => 1,
+        'period' => 1,
     ]);
     $professor = ProfessorProfile::factory()->create([
         'employee_code' => 'PROF-150',
@@ -123,7 +123,7 @@ test('professors with view permission can open a professor profile', function ()
             ->where('professor.subjects_count', 1)
             ->where('professor.subjects.0.name', 'Aprendizaje Matemático 1')
             ->where('professor.subjects.0.career', 'Educación Primaria')
-            ->where('professor.subjects.0.semester', 1)
+            ->where('professor.subjects.0.period', 1)
             ->where('professor.edit_url', null)
             ->where('professor.delete_url', null)
         );

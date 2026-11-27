@@ -142,11 +142,11 @@ vendor/bin/pint --dirty --format agent
 
 El administrador y el decano definen por separado el rango de cada ventana: las
 preinscripciones se gestionan en **Inscripciones → Habilitar Preinscripciones**
-(`/admin/preinscripciones`) y las inscripciones formales en
-**Inscripciones → Habilitar Inscripciones** (`/admin/inscripciones`). Al terminar la fecha
+(`/admin/dashboard/preinscripciones`) y las inscripciones formales en
+**Inscripciones → Habilitar Inscripciones** (`/admin/dashboard/inscripciones`). Al terminar la fecha
 de cierre el formulario correspondiente y los botones de la landing se deshabilitan
 automáticamente; el modo manual tiene prioridad sobre el rango.
-`ADMISSIONS_FORCE_OPEN=true` solo fuerza la inscripción formal (`canEnroll`) en desarrollo.
+El panel es la única fuente de verdad para ambas ventanas.
 
 ## 6. Roles y permisos
 
@@ -192,7 +192,7 @@ académico y administrador, y puede asignarse a un docente encargado.
 | Graduado                | `graduado@upel.edu.ve`       | `Graduado12345!`       |
 
 > El estudiante de demostración es **María Fernanda Pérez** (Educación Primaria, 5.º
-> semestre). El profesor es **Dra. Carmen Alicia Rojas**. El graduado es **Pedro José
+> período). El profesor es **Dra. Carmen Alicia Rojas**. El graduado es **Pedro José
 > González** (Lengua y Literatura).
 
 ### Docentes de demostración (horario de Educación Primaria)
@@ -221,7 +221,7 @@ sesión (`must_change_password`).
 | `users`                                   | Cuentas de todos los portales (`must_change_password` marca la contraseña inicial)         |
 | `careers`                                 | Oferta de pregrado (14 registros sembrados)                                                |
 | `academic_periods`                        | Períodos lectivos (`2025-II`, `2026-I`, `2026-II`, …)                                      |
-| `subjects`                                | Unidades curriculares por carrera y semestre (155 registros)                               |
+| `subjects`                                | Unidades curriculares por carrera y período (155 registros)                               |
 | `schedules`                               | Horarios por carrera, período, cohorte, tipo y rango de clases                             |
 | `schedule_subjects`                       | Materia, docente, aula, fechas y hora elegidos para cada franja de un horario (`position`) |
 | `classrooms`                              | Catálogo de aulas (código, nombre, capacidad y estado) para asignar en los horarios        |
@@ -236,6 +236,7 @@ sesión (`must_change_password`).
 | `high_schools`                            | Catálogo de planteles de bachillerato (15 registros sembrados)                             |
 | `admission_documents`                     | Expediente de documentos por aspirante y su revisión                                       |
 | `admission_status_histories`              | Historial de cambios de estado de cada solicitud                                           |
+| `courses`                                 | Cursos y talleres de formación continua mostrados en la landing                            |
 | `newsletter_subscribers`                  | Suscripciones del sitio público                                                            |
 | `roles`, `permissions`, `model_has_roles` | Spatie                                                                                     |
 
@@ -252,60 +253,65 @@ Todas las páginas de los portales viven bajo `/dashboard`: `/dashboard` es el i
 según el rol y los módulos se agrupan en `/dashboard/estudiante/*`,
 `/dashboard/profesor/*` y `/dashboard/graduado/*`. Las definiciones están separadas en
 `routes/estudiantes.php`, `routes/profesores.php` y `routes/graduados.php`, cargadas
-desde `routes/web.php`.
+desde `routes/web.php`. El portal administrativo vive bajo `/admin/dashboard` y sus
+rutas están todas en `routes/admin.php` (`prefix('admin')` → `prefix('dashboard')`),
+cargado desde `routes/web.php`.
 
-| Método | URI                                                      | Nombre                                | Acceso                              |
-| ------ | -------------------------------------------------------- | ------------------------------------- | ----------------------------------- |
-| GET    | `/`                                                      | `landing`                             | Público                             |
-| POST   | `/newsletter`                                            | `newsletter.store`                    | Público (throttle 6/min)            |
-| GET    | `/preinscripcion`                                        | `admissions.create`                   | Público (ventana de admisión)       |
-| POST   | `/preinscripcion`                                        | `admissions.store`                    | Público (throttle 10/min)           |
-| GET    | `/preinscripcion/estado`                                 | `admissions.lookup`                   | Público                             |
-| POST   | `/preinscripcion/estado`                                 | `admissions.lookup.submit`            | Público (throttle 8/min)            |
-| GET    | `/preinscripcion/solicitud/{code}`                       | `admissions.show`                     | Enlace firmado                      |
-| POST   | `/preinscripcion/solicitud/{code}/documentos`            | `admissions.documents.store`          | Enlace firmado (throttle 12/min)    |
-| DELETE | `/preinscripcion/solicitud/{code}/documentos/{document}` | `admissions.documents.destroy`        | Enlace firmado                      |
-| GET    | `/login`                                                 | `login`                               | Invitados                           |
-| GET    | `/definir-contrasena`                                    | `password.define`                     | Autenticados con contraseña inicial |
-| PUT    | `/definir-contrasena`                                    | `password.define.update`              | Autenticados con contraseña inicial |
-| GET    | `/admin`                                                 | `admin.entry`                         | Público (redirige al portal)        |
-| GET    | `/admin/login`                                           | `admin.login`                         | Invitados                           |
-| GET    | `/admin/dashboard`                                       | `admin.dashboard`                     | Admin + `EnsureAdminPortal`         |
-| GET    | `/admin/admissions`                                      | `admin.admissions.index`              | `admissions.view`                   |
-| GET    | `/admin/admissions/{code}`                               | `admin.admissions.show`               | `admissions.view`                   |
-| PATCH  | `/admin/admissions/{code}/status`                        | `admin.admissions.status`             | `admissions.manage`                 |
-| POST   | `/admin/admissions/{code}/convert`                       | `admin.admissions.convert`            | `admissions.manage`                 |
-| PATCH  | `/admin/admissions/{code}/documents/{document}`          | `admin.admissions.documents.review`   | `admissions.manage`                 |
-| GET    | `/admin/admissions/{code}/documents/{document}`          | `admin.admissions.documents.download` | `admissions.view`                   |
-| GET    | `/admin/admissions/{code}/documents/{document}/ver`      | `admin.admissions.documents.preview`  | `admissions.view`                   |
-| PUT    | `/admin/inscripciones`                                   | `admin.inscripciones.update`          | `admissions.window`                 |
-| GET    | `/admin/{module}`                                        | `admin.module`                        | Permiso del módulo                  |
-| GET    | `/admin/students/{student}`                              | `admin.students.show`                 | Solo administrador                  |
-| GET    | `/admin/students/{student}/edit`                         | `admin.students.edit`                 | Solo administrador                  |
-| PUT    | `/admin/students/{student}`                              | `admin.students.update`               | Solo administrador                  |
-| DELETE | `/admin/students/{student}`                              | `admin.students.destroy`              | Solo administrador                  |
-| GET    | `/dashboard`                                             | `dashboard`                           | Autenticados y verificados          |
-| PUT    | `/dashboard/profesor/notas/{enrollment}`                 | `professor.grades.update`             | Rol profesor                        |
-| GET    | `/dashboard/profesor/estudiantes`                        | `professor.students`                  | Rol profesor                        |
-| GET    | `/dashboard/profesor/cargar-notas`                       | `professor.grades.index`              | Rol profesor                        |
-| GET    | `/dashboard/profesor/mis-carreras`                       | `professor.careers`                   | Rol profesor                        |
-| GET    | `/dashboard/profesor/perfil`                             | `professor.profile.edit`              | Rol profesor                        |
-| GET    | `/dashboard/profesor/planes-evaluacion`                  | `professor.plans.index`               | Rol profesor                        |
-| GET    | `/dashboard/graduado/record`                             | `graduate.record`                     | Rol graduado                        |
-| GET    | `/dashboard/graduado/programas`                          | `graduate.programs`                   | Rol graduado                        |
-| GET    | `/dashboard/estudiante/solicitud`                        | `student.solicitud`                   | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/materias`                         | `student.materias`                    | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/calificaciones`                   | `student.calificaciones`              | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/profesores`                       | `student.profesores`                  | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/pensum`                           | `student.pensum`                      | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/horario`                          | `student.horario`                     | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/perfil`                           | `student.perfil`                      | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/tramites`                         | `student.tramites`                    | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/profesores/{professor}`           | `student.professors.show`             | Rol estudiante                      |
-| GET    | `/dashboard/estudiante/horario/pdf`                      | `student.schedule.pdf`                | Rol estudiante                      |
-| PUT    | `/dashboard/estudiante/perfil`                           | `student.profile.update`              | Rol estudiante                      |
-| POST   | `/dashboard/estudiante/tramites`                         | `student.tramites.store`              | Rol estudiante                      |
-| —      | `/settings/*`                                            | `profile.*`, `security.*`             | Autenticados                        |
+| Método | URI                                                      | Nombre                                | Acceso                                         |
+| ------ | -------------------------------------------------------- | ------------------------------------- | ---------------------------------------------- |
+| GET    | `/`                                                      | `landing`                             | Público                                        |
+| GET    | `/carreras/{code}`                                       | `careers.show`                        | Público                                        |
+| GET    | `/noticias`                                              | `news.index`                          | Público (20 por página, filtros mes/año)       |
+| GET    | `/noticias/{slug}`                                       | `news.show`                           | Público (publicadas; privadas solo con sesión) |
+| POST   | `/newsletter`                                            | `newsletter.store`                    | Público (throttle 6/min)                       |
+| GET    | `/preinscripcion`                                        | `admissions.create`                   | Público (ventana de admisión)                  |
+| POST   | `/preinscripcion`                                        | `admissions.store`                    | Público (throttle 10/min)                      |
+| GET    | `/preinscripcion/estado`                                 | `admissions.lookup`                   | Público                                        |
+| POST   | `/preinscripcion/estado`                                 | `admissions.lookup.submit`            | Público (throttle 8/min)                       |
+| GET    | `/preinscripcion/solicitud/{code}`                       | `admissions.show`                     | Enlace firmado                                 |
+| POST   | `/preinscripcion/solicitud/{code}/documentos`            | `admissions.documents.store`          | Enlace firmado (throttle 12/min)               |
+| DELETE | `/preinscripcion/solicitud/{code}/documentos/{document}` | `admissions.documents.destroy`        | Enlace firmado                                 |
+| GET    | `/login`                                                 | `login`                               | Invitados                                      |
+| GET    | `/definir-contrasena`                                    | `password.define`                     | Autenticados con contraseña inicial            |
+| PUT    | `/definir-contrasena`                                    | `password.define.update`              | Autenticados con contraseña inicial            |
+| GET    | `/admin`                                                 | `admin.entry`                         | Público (redirige al portal)                   |
+| GET    | `/admin/login`                                           | `admin.login`                         | Invitados                                      |
+| GET    | `/admin/dashboard`                                       | `admin.dashboard`                     | Admin + `EnsureAdminPortal`                    |
+| GET    | `/admin/dashboard/admissions`                                      | `admin.admissions.index`              | `admissions.view`                              |
+| GET    | `/admin/dashboard/admissions/{code}`                               | `admin.admissions.show`               | `admissions.view`                              |
+| PATCH  | `/admin/dashboard/admissions/{code}/status`                        | `admin.admissions.status`             | `admissions.manage`                            |
+| POST   | `/admin/dashboard/admissions/{code}/convert`                       | `admin.admissions.convert`            | `admissions.manage`                            |
+| PATCH  | `/admin/dashboard/admissions/{code}/documents/{document}`          | `admin.admissions.documents.review`   | `admissions.manage`                            |
+| GET    | `/admin/dashboard/admissions/{code}/documents/{document}`          | `admin.admissions.documents.download` | `admissions.view`                              |
+| GET    | `/admin/dashboard/admissions/{code}/documents/{document}/ver`      | `admin.admissions.documents.preview`  | `admissions.view`                              |
+| PUT    | `/admin/dashboard/inscripciones`                                   | `admin.inscripciones.update`          | `admissions.window`                            |
+| GET    | `/admin/dashboard/{module}`                                        | `admin.module`                        | Permiso del módulo                             |
+| GET    | `/admin/dashboard/students/{student}`                              | `admin.students.show`                 | Solo administrador                             |
+| GET    | `/admin/dashboard/students/{student}/edit`                         | `admin.students.edit`                 | Solo administrador                             |
+| PUT    | `/admin/dashboard/students/{student}`                              | `admin.students.update`               | Solo administrador                             |
+| DELETE | `/admin/dashboard/students/{student}`                              | `admin.students.destroy`              | Solo administrador                             |
+| GET    | `/dashboard`                                             | `dashboard`                           | Autenticados y verificados                     |
+| PUT    | `/dashboard/profesor/notas/{enrollment}`                 | `professor.grades.update`             | Rol profesor                                   |
+| GET    | `/dashboard/profesor/estudiantes`                        | `professor.students`                  | Rol profesor                                   |
+| GET    | `/dashboard/profesor/cargar-notas`                       | `professor.grades.index`              | Rol profesor                                   |
+| GET    | `/dashboard/profesor/mis-carreras`                       | `professor.careers`                   | Rol profesor                                   |
+| GET    | `/dashboard/profesor/perfil`                             | `professor.profile.edit`              | Rol profesor                                   |
+| GET    | `/dashboard/profesor/planes-evaluacion`                  | `professor.plans.index`               | Rol profesor                                   |
+| GET    | `/dashboard/graduado/record`                             | `graduate.record`                     | Rol graduado                                   |
+| GET    | `/dashboard/graduado/programas`                          | `graduate.programs`                   | Rol graduado                                   |
+| GET    | `/dashboard/estudiante/solicitud`                        | `student.solicitud`                   | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/materias`                         | `student.materias`                    | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/calificaciones`                   | `student.calificaciones`              | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/profesores`                       | `student.profesores`                  | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/pensum`                           | `student.pensum`                      | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/horario`                          | `student.horario`                     | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/perfil`                           | `student.perfil`                      | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/tramites`                         | `student.tramites`                    | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/profesores/{professor}`           | `student.professors.show`             | Rol estudiante                                 |
+| GET    | `/dashboard/estudiante/horario/pdf`                      | `student.schedule.pdf`                | Rol estudiante                                 |
+| PUT    | `/dashboard/estudiante/perfil`                           | `student.profile.update`              | Rol estudiante                                 |
+| POST   | `/dashboard/estudiante/tramites`                         | `student.tramites.store`              | Rol estudiante                                 |
+| —      | `/settings/*`                                            | `profile.*`, `security.*`             | Autenticados                                   |
 
 ## 10. Convenciones del proyecto
 

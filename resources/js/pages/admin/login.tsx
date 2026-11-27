@@ -1,8 +1,10 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Building2,
+    Eye,
+    EyeOff,
     Loader2,
     LockKeyhole,
     Mail,
@@ -20,6 +22,7 @@ type Props = {
  * Acceso exclusivo del personal administrativo de la UPEL.
  */
 export default function AdminLogin({ status }: Props) {
+    const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -178,7 +181,9 @@ export default function AdminLogin({ status }: Props) {
                                         <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                         <input
                                             id="admin-password"
-                                            type="password"
+                                            type={
+                                                showPassword ? 'text' : 'password'
+                                            }
                                             name="password"
                                             required
                                             autoComplete="current-password"
@@ -193,8 +198,34 @@ export default function AdminLogin({ status }: Props) {
                                             aria-invalid={Boolean(
                                                 errors.password,
                                             )}
-                                            className="h-11 w-full rounded-xl border border-border bg-upel-cloud/50 pr-3 pl-9 text-sm font-medium text-upel-navy placeholder:text-muted-foreground/60 focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-background"
+                                            className="h-11 w-full rounded-xl border border-border bg-upel-cloud/50 pr-10 pl-9 text-sm font-medium text-upel-navy placeholder:text-muted-foreground/60 focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-background"
                                         />
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setShowPassword(
+                                                    (previous) => !previous,
+                                                )
+                                            }
+                                            aria-label={
+                                                showPassword
+                                                    ? 'Ocultar contraseña'
+                                                    : 'Mostrar contraseña'
+                                            }
+                                            className="absolute inset-y-0 right-0 z-10 flex items-center px-3 text-muted-foreground transition-colors hover:text-upel-navy focus-visible:text-upel-navy focus-visible:outline-none dark:hover:text-foreground dark:focus-visible:text-foreground"
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff
+                                                    className="h-4 w-4"
+                                                    aria-hidden="true"
+                                                />
+                                            ) : (
+                                                <Eye
+                                                    className="h-4 w-4"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                        </button>
                                     </div>
                                     {errors.password ? (
                                         <p className="mt-1 text-[0.68rem] font-semibold text-red-600">

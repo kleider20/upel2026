@@ -147,8 +147,8 @@ export default function ProfessorGradesPage({
                                                 {subject.name}
                                             </p>
                                             <p className="mt-0.5 text-[0.65rem] font-semibold text-muted-foreground">
-                                                {subject.code} · Semestre{' '}
-                                                {subject.semester}
+                                                {subject.code} · Período{' '}
+                                                {subject.period}
                                                 {subject.cohort
                                                     ? ` · Cohorte ${subject.cohort}`
                                                     : ''}

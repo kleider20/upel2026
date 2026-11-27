@@ -14,19 +14,24 @@ import { OnlineMode } from '@/components/landing/online-mode';
 import { StatsBand } from '@/components/landing/stats-band';
 import { Teachers } from '@/components/landing/teachers';
 import type { LandingCareer } from '@/data/careers';
+import type { Course } from '@/data/courses';
 import type { NewsItem } from '@/data/news';
+import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import type { LandingTeacher } from '@/data/teachers';
 
 type LandingProps = {
     canRegister: boolean;
     canEnroll: boolean;
     preEnrollmentOpensAt: string;
+    preEnrollmentClosesAt: string;
+    preEnrollmentStatus: PreEnrollmentStatus;
     enrollmentOpensAt: string;
     graduationDate: string;
     careers: LandingCareer[];
     teachers: LandingTeacher[];
     heroSlides: HeroSlide[];
     newsPosts: NewsItem[];
+    courses: Course[];
 };
 
 /**
@@ -36,11 +41,14 @@ type LandingProps = {
 export default function LandingIndex({
     canRegister,
     preEnrollmentOpensAt,
+    preEnrollmentClosesAt,
+    preEnrollmentStatus,
     graduationDate,
     careers,
     teachers,
     heroSlides,
     newsPosts,
+    courses,
 }: LandingProps) {
     const navigate = (url: string) => router.visit(url);
 
@@ -83,6 +91,8 @@ export default function LandingIndex({
                     onLoginClick={() => router.visit('/login')}
                     canRegister={canRegister}
                     registrationOpensAt={preEnrollmentOpensAt}
+                    registrationClosesAt={preEnrollmentClosesAt}
+                    registrationStatus={preEnrollmentStatus}
                 />
 
                 <LandingErrorBoundary>
@@ -92,13 +102,15 @@ export default function LandingIndex({
                         <About />
                         <Careers careers={careers} />
                         <OnlineMode />
-                        <Courses />
+                        <Courses courses={courses} />
                         <Teachers teachers={teachers} />
                         <News items={newsPosts} />
                         <Graduations graduationDate={graduationDate} />
                         <CTA
                             canRegister={canRegister}
                             registrationOpensAt={preEnrollmentOpensAt}
+                            registrationClosesAt={preEnrollmentClosesAt}
+                            registrationStatus={preEnrollmentStatus}
                             onLoginClick={() => navigate('/login')}
                         />
                     </main>

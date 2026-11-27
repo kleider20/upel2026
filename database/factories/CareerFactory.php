@@ -29,7 +29,7 @@ class CareerFactory extends Factory
             'degree' => 'Licenciatura',
             'icon' => '🎓',
             'modality' => fake()->randomElement(['online', 'mixta', 'presencial']),
-            'duration_semesters' => 8,
+            'duration_periods' => 8,
             'is_active' => true,
         ];
     }

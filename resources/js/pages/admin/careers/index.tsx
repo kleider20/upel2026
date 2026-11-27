@@ -45,7 +45,7 @@ type CareerRow = {
     program_label: string;
     icon: string | null;
     image_url: string | null;
-    duration_semesters: number;
+    duration_periods: number;
     is_active: boolean;
     subjects_count: number;
     students_count: number;
@@ -478,7 +478,7 @@ export default function AdminCareersIndex({
                                                 )}
                                             </td>
                                             <td className="px-5 py-3.5 align-top text-xs font-semibold text-foreground">
-                                                {row.duration_semesters}{' '}
+                                                {row.duration_periods}{' '}
                                                 periodos
                                             </td>
                                             <td className="px-5 py-3.5 align-top text-xs font-medium text-muted-foreground">

@@ -25,7 +25,7 @@ class AdminPensumController extends Controller
 
         $career->load(['subjects' => static fn ($query) => $query
             ->pensumBase()
-            ->orderBy('semester')
+            ->orderBy('period')
             ->orderBy('name')]);
 
         $pdfContent = PensumPdf::make([
@@ -53,12 +53,12 @@ class AdminPensumController extends Controller
         $careers = Career::query()
             ->with(['subjects' => static fn ($query) => $query
                 ->pensumBase()
-                ->select('id', 'career_id', 'semester', 'credits')])
+                ->select('id', 'career_id', 'period', 'credits')])
             ->orderBy('name')
             ->get()
             ->map(static function (Career $career): array {
-                $semesters = $career->subjects
-                    ->pluck('semester')
+                $periods = $career->subjects
+                    ->pluck('period')
                     ->unique()
                     ->sort()
                     ->values();
@@ -69,7 +69,7 @@ class AdminPensumController extends Controller
                     'code' => $career->code,
                     'icon' => $career->icon ?? '🎓',
                     'subjects_count' => $career->subjects->count(),
-                    'semesters_count' => $semesters->count(),
+                    'periods_count' => $periods->count(),
                     'credits_total' => $career->subjects->sum('credits'),
                     'show_url' => route('admin.pensums.show', ['career' => $career->code]),
                 ];
@@ -115,7 +115,7 @@ class AdminPensumController extends Controller
         $career->load([
             'subjects' => static fn ($query) => $query
                 ->pensumBase()
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name'),
         ]);
 
@@ -126,7 +126,7 @@ class AdminPensumController extends Controller
                 'code' => $career->code,
                 'icon' => $career->icon ?? '🎓',
                 'degree' => $career->degree,
-                'duration_semesters' => $career->duration_semesters,
+                'duration_periods' => $career->duration_periods,
                 'subjects_count' => $career->subjects->count(),
                 'credits_total' => $career->subjects->sum('credits'),
             ],
@@ -144,11 +144,11 @@ class AdminPensumController extends Controller
     private function pensum(Collection $subjects): array
     {
         return $subjects
-            ->groupBy('semester')
+            ->groupBy('period')
             ->sortKeys()
-            ->map(static fn (Collection $group, int $semester): array => [
-                'semester' => $semester,
-                'label' => StudentSchedule::roman($semester),
+            ->map(static fn (Collection $group, int $period): array => [
+                'period' => $period,
+                'label' => StudentSchedule::roman($period),
                 'credits' => $group->sum('credits'),
                 'subjects' => $group
                     ->map(static fn (Subject $subject): array => [

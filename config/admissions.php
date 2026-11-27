@@ -22,19 +22,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Apertura forzada (solo desarrollo)
-    |--------------------------------------------------------------------------
-    |
-    | Fuerza la inscripción formal (canEnroll) fuera de fecha. La ventana de
-    | preinscripción la controla el panel administrativo. En producción debe
-    | permanecer en false.
-    |
-    */
-
-    'force_open' => (bool) env('ADMISSIONS_FORCE_OPEN', false),
-
-    /*
-    |--------------------------------------------------------------------------
     | Período académico de la convocatoria
     |--------------------------------------------------------------------------
     */

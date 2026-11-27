@@ -85,7 +85,7 @@ class AdminModuleController extends Controller
                 ['key' => 'student', 'label' => 'Estudiante'],
                 ['key' => 'code', 'label' => 'Código'],
                 ['key' => 'career', 'label' => 'Carrera'],
-                ['key' => 'semester', 'label' => 'Semestre'],
+                ['key' => 'period', 'label' => 'Período'],
                 ['key' => 'status', 'label' => 'Estado'],
                 ['key' => 'average', 'label' => 'Promedio'],
                 ['key' => 'actions', 'label' => 'Acciones'],
@@ -108,7 +108,7 @@ class AdminModuleController extends Controller
                     'student' => $profile->user->name,
                     'code' => $profile->student_code,
                     'career' => data_get($profile->career, 'name') ?? '—',
-                    'semester' => (string) $profile->current_semester,
+                    'period' => (string) $profile->current_period,
                     'status' => $profile->statusLabel(),
                     'average' => $profile->getAttribute('average_grade') !== null
                         ? number_format((float) $profile->getAttribute('average_grade'), 1, ',', '.').' / 10'
@@ -150,7 +150,7 @@ class AdminModuleController extends Controller
                     'career' => $career->name,
                     'code' => $career->code,
                     'modality' => $career->modalityLabel(),
-                    'duration' => $career->duration_semesters.' periodos',
+                    'duration' => $career->duration_periods.' periodos',
                     'subjects' => (string) $career->subjects_count,
                     'students' => (string) $career->student_profiles_count,
                 ],
@@ -173,7 +173,7 @@ class AdminModuleController extends Controller
             ->with('career')
             ->withCount(['professors', 'enrollments'])
             ->orderBy('career_id')
-            ->orderBy('semester')
+            ->orderBy('period')
             ->get();
 
         return [
@@ -181,7 +181,7 @@ class AdminModuleController extends Controller
                 ['key' => 'subject', 'label' => 'Materia'],
                 ['key' => 'code', 'label' => 'Código'],
                 ['key' => 'career', 'label' => 'Carrera'],
-                ['key' => 'semester', 'label' => 'Periodo'],
+                ['key' => 'period', 'label' => 'Periodo'],
                 ['key' => 'credits', 'label' => 'Créditos'],
                 ['key' => 'professors', 'label' => 'Profesores'],
                 ['key' => 'enrollments', 'label' => 'Inscritos'],
@@ -192,7 +192,7 @@ class AdminModuleController extends Controller
                     'subject' => $subject->name,
                     'code' => $subject->code,
                     'career' => $subject->career->name,
-                    'semester' => (string) $subject->semester,
+                    'period' => (string) $subject->period,
                     'credits' => (string) $subject->credits,
                     'professors' => (string) $subject->professors_count,
                     'enrollments' => (string) $subject->enrollments_count,

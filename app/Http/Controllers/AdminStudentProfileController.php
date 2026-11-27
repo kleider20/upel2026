@@ -187,7 +187,7 @@ class AdminStudentProfileController extends Controller
                 'identity_document' => $student->identity_document ?? '',
                 'career_id' => $student->career_id,
                 'cohort' => $student->cohort ?? '',
-                'current_semester' => $student->current_semester,
+                'current_period' => $student->current_period,
                 'status' => $student->status,
                 'phone' => $student->phone ?? '',
                 'personal_email' => $student->personal_email ?? '',

@@ -99,13 +99,13 @@ final class StudentEnrollment
                 'student_code' => $state['profile']?->student_code,
                 'career' => $state['profile']?->career?->name,
                 'career_code' => $state['profile']?->career?->code,
-                'current_semester' => $state['profile'] !== null ? (int) $state['profile']->current_semester : null,
-                'next_semester' => $state['semester'],
+                'current_period' => $state['profile'] !== null ? (int) $state['profile']->current_period : null,
+                'next_period' => $state['pensum_period'],
                 'cohort' => $state['profile']?->cohort,
                 'modality' => $state['admission']?->modalityLabel() ?? $state['profile']?->career?->modalityLabel(),
                 'shift' => $state['profile']?->shift ?? $state['admission']?->shiftLabel(),
             ],
-            'semester' => $state['semester'],
+            'pensum_period' => $state['pensum_period'],
             'credits' => [
                 'budget' => $state['budget'],
                 'required' => $state['required_credits'],
@@ -287,7 +287,7 @@ final class StudentEnrollment
             'code' => (string) $subject->code,
             'name' => $this->subjectLabel($subject),
             'credits' => (int) $subject->credits,
-            'semester' => (int) $subject->semester,
+            'period' => (int) $subject->period,
             'professor' => $enrollment?->professor?->name ?? $subject->professors->first()?->name,
             'kind' => $kind,
             'is_locked' => $kind === self::KIND_FAILED,
@@ -311,13 +311,13 @@ final class StudentEnrollment
         $enrollments = $state['existing']
             ->reject(static fn (Enrollment $enrollment): bool => ($state['subject_conditions'][(int) $enrollment->subject_id]['approved'] ?? false) === true)
             ->sortBy(static fn (Enrollment $enrollment): array => [
-                (int) ($enrollment->subject?->semester ?? 0),
+                (int) ($enrollment->subject?->period ?? 0),
                 (string) ($enrollment->subject?->code ?? ''),
             ])
             ->values();
 
         $rows = $enrollments->map(fn (Enrollment $enrollment): array => [
-            'pa' => (int) ($enrollment->subject?->semester ?? 0),
+            'pa' => (int) ($enrollment->subject?->period ?? 0),
             'name' => $enrollment->subject !== null ? $this->subjectLabel($enrollment->subject) : '',
             'component' => (string) ($enrollment->subject?->component ?? ''),
             'type' => (string) ($enrollment->subject?->type ?? ''),
@@ -470,7 +470,7 @@ final class StudentEnrollment
         [$conditions, $approvedCredits] = $this->conditions($enrollments, $grades);
 
         $period = $this->targetPeriod($enrollments);
-        $semester = $this->nextSemester($profile, $enrollments, $period);
+        $pensumPeriod = $this->nextPeriod($profile, $enrollments, $period);
 
         $careerId = $profile?->career_id;
 
@@ -481,11 +481,11 @@ final class StudentEnrollment
                 ->with('professors:id,name')
                 ->get()
                 ->sortBy('code')
-                ->sortBy('semester')
+                ->sortBy('period')
                 ->values()
             : collect();
 
-        $periodSubjects = $careerSubjects->where('semester', $semester);
+        $periodSubjects = $careerSubjects->where('period', $pensumPeriod);
         $budget = (int) $periodSubjects->sum('credits');
 
         $failed = $careerSubjects
@@ -510,7 +510,7 @@ final class StudentEnrollment
             ->values();
 
         // Materias ya inscritas en el período destino que no forman parte del
-        // pensum del siguiente semestre (reinscripciones de otros períodos).
+        // pensum del siguiente período (reinscripciones de otros períodos).
         $extra = $active
             ->map(static fn (Enrollment $enrollment): ?Subject => $enrollment->subject)
             ->filter()
@@ -521,7 +521,7 @@ final class StudentEnrollment
         $next = $next->concat($extra)
             ->unique('id')
             ->sortBy('code')
-            ->sortBy('semester')
+            ->sortBy('period')
             ->values();
 
         $requiredCredits = (int) $failed->sum('credits');
@@ -547,7 +547,7 @@ final class StudentEnrollment
             'grades' => $grades,
             'subject_conditions' => $conditions,
             'period' => $period,
-            'semester' => $semester,
+            'pensum_period' => $pensumPeriod,
             'budget' => $budget,
             'failed' => $failed,
             'next' => $next,
@@ -647,24 +647,24 @@ final class StudentEnrollment
     }
 
     /**
-     * Semestre del pensum que corresponde inscribir.
+     * Período del pensum que corresponde inscribir.
      *
      * Cuando ya hay materias registradas en el período destino se conserva el
-     * semestre de esas materias para que la página no salte de semestre al
+     * período de esas materias para que la página no salte de período al
      * guardar la inscripción.
      *
      * @param  Collection<int, Enrollment>  $enrollments
      */
-    private function nextSemester(?StudentProfile $profile, Collection $enrollments, ?AcademicPeriod $period): int
+    private function nextPeriod(?StudentProfile $profile, Collection $enrollments, ?AcademicPeriod $period): int
     {
-        $current = max(1, (int) ($profile?->current_semester ?? 1));
-        $duration = (int) ($profile?->career?->duration_semesters ?? 0);
+        $current = max(1, (int) ($profile?->current_period ?? 1));
+        $duration = (int) ($profile?->career?->duration_periods ?? 0);
 
         $inTarget = $period !== null
             ? $enrollments
                 ->where('academic_period_id', $period->id)
-                ->map(static fn (Enrollment $enrollment): int => (int) ($enrollment->subject?->semester ?? 0))
-                ->filter(static fn (int $semester): bool => $semester > 0)
+                ->map(static fn (Enrollment $enrollment): int => (int) ($enrollment->subject?->period ?? 0))
+                ->filter(static fn (int $pensumPeriod): bool => $pensumPeriod > 0)
                 ->max()
             : null;
 
@@ -676,15 +676,15 @@ final class StudentEnrollment
             return $current;
         }
 
-        $semester = $current + 1;
+        $pensumPeriod = $current + 1;
 
-        return $duration > 0 ? min($semester, $duration) : $semester;
+        return $duration > 0 ? min($pensumPeriod, $duration) : $pensumPeriod;
     }
 
     /**
      * Selección inicial: las aplazadas siempre y, si no hay historial en el
      * período destino, se completan las UC con las materias del siguiente
-     * semestre en orden de pensum.
+     * período en orden de pensum.
      *
      * @param  Collection<int, Subject>  $failed
      * @param  Collection<int, Subject>  $next

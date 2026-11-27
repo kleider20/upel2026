@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('career_id')->nullable()->constrained()->nullOnDelete();
             $table->string('student_code')->unique();
-            $table->unsignedTinyInteger('current_semester')->default(1);
+            $table->unsignedTinyInteger('current_period')->default(1);
             $table->string('status')->default('activo');
             $table->unsignedSmallInteger('admission_year')->nullable();
             $table->unsignedSmallInteger('graduation_year')->nullable();

@@ -27,12 +27,16 @@ class NewsPostRequest extends FormRequest
             'date' => trim((string) $this->input('date')),
             'title' => trim((string) $this->input('title')),
             'excerpt' => trim((string) $this->input('excerpt')),
+            'body' => $this->filled('body') ? trim((string) $this->input('body')) : null,
             'icon' => trim((string) $this->input('icon')),
             'link_url' => $this->filled('link_url')
                 ? trim((string) $this->input('link_url'))
                 : null,
             'sort_order' => (int) $this->input('sort_order', 0),
             'is_active' => $this->boolean('is_active'),
+            'visibility' => $this->filled('visibility')
+                ? trim((string) $this->input('visibility'))
+                : NewsPost::VISIBILITY_PUBLIC,
         ]);
     }
 
@@ -46,6 +50,7 @@ class NewsPostRequest extends FormRequest
             'date' => ['required', 'date'],
             'title' => ['required', 'string', 'max:200'],
             'excerpt' => ['required', 'string', 'max:600'],
+            'body' => ['nullable', 'string', 'max:20000'],
             'icon' => ['required', Rule::in(NewsPost::icons())],
             'link_url' => [
                 'nullable',
@@ -55,6 +60,26 @@ class NewsPostRequest extends FormRequest
             ],
             'sort_order' => ['integer', 'min:0', 'max:9999'],
             'is_active' => ['boolean'],
+            'visibility' => ['required', Rule::in(NewsPost::visibilities())],
+            'images' => ['nullable', 'array', 'max:'.NewsPost::MAX_IMAGES],
+            'images.*' => [
+                'file',
+                'mimes:jpg,jpeg,png,webp',
+                'max:'.NewsPost::MAX_FILE_SIZE_KB,
+            ],
+            'new_images' => ['nullable', 'array', 'max:'.NewsPost::MAX_IMAGES],
+            'new_images.*' => [
+                'file',
+                'mimes:jpg,jpeg,png,webp',
+                'max:'.NewsPost::MAX_FILE_SIZE_KB,
+            ],
+            'deleted_images' => ['nullable', 'array'],
+            'deleted_images.*' => [
+                'integer',
+                Rule::exists('news_post_images', 'id')
+                    ->where('news_post_id', $this->route('newsPost')?->id ?? 0),
+            ],
+            'cover_selection' => ['nullable', 'string', 'regex:/^(existing:\d+|new:\d+)$/'],
         ];
     }
 
@@ -72,6 +97,16 @@ class NewsPostRequest extends FormRequest
             'icon.required' => 'Selecciona la ilustración de la noticia.',
             'icon.in' => 'La ilustración seleccionada no es válida.',
             'link_url.regex' => 'El enlace debe empezar con #, /, http:// o https://.',
+            'visibility.required' => 'Indica quién puede ver la noticia.',
+            'visibility.in' => 'La visibilidad seleccionada no es válida.',
+            'images.max' => 'Una noticia puede tener como máximo 10 imágenes.',
+            'images.*.mimes' => 'Las imágenes deben ser JPG, PNG o WEBP.',
+            'images.*.max' => 'Cada imagen puede pesar como máximo 10 MB.',
+            'new_images.max' => 'Una noticia puede tener como máximo 10 imágenes.',
+            'new_images.*.mimes' => 'Las imágenes deben ser JPG, PNG o WEBP.',
+            'new_images.*.max' => 'Cada imagen puede pesar como máximo 10 MB.',
+            'deleted_images.*.exists' => 'Una de las imágenes que intentas borrar no es válida.',
+            'cover_selection.regex' => 'La portada seleccionada no es válida.',
         ];
     }
 }

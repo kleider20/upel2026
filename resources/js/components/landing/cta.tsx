@@ -1,31 +1,32 @@
 import { usePage, router } from '@inertiajs/react';
 import { ArrowRight, LayoutDashboard, LogIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+    preEnrollmentCallToAction,
+    type PreEnrollmentStatus,
+} from '@/lib/pre-enrollment';
 import { Reveal } from '@/components/landing/reveal';
 import { create as admissionCreate } from '@/routes/admissions';
 
-function daysUntil(target: string): number {
-    const difference = new Date(target).getTime() - Date.now();
-
-    return Math.max(0, Math.ceil(difference / 86_400_000));
-}
-
 /**
  * Llamado a la acción final. El estado del botón y el mensaje
- * dependen de la fecha de apertura de preinscripciones.
+ * dependen de la ventana de preinscripción configurada.
  */
 export function CTA({
     canRegister,
     registrationOpensAt,
+    registrationClosesAt,
+    registrationStatus,
     onLoginClick,
 }: {
     canRegister: boolean;
     registrationOpensAt: string;
+    registrationClosesAt: string;
+    registrationStatus: PreEnrollmentStatus;
     onLoginClick: () => void;
 }) {
     const { auth } = usePage<{ auth: { user: any } }>().props;
     const user = auth?.user;
-    const remainingDays = daysUntil(registrationOpensAt);
 
     return (
         <section
@@ -64,7 +65,11 @@ export function CTA({
                                     ? 'Ya has iniciado sesión en el campus virtual. Accede a tu panel para consultar materias, notas y servicios académicos.'
                                     : canRegister
                                       ? 'Las preinscripciones están abiertas. Inicia tu proceso en línea y asegura tu cupo en la universidad de los educadores.'
-                                      : `Las preinscripciones para el período 2027 abren el 2 de noviembre de 2026 a las 8:00 AM (GMT-4). Faltan ${remainingDays} días para comenzar tu camino docente.`}
+                                      : preEnrollmentCallToAction(
+                                            registrationStatus,
+                                            registrationOpensAt,
+                                            registrationClosesAt,
+                                        )}
                             </p>
 
                             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

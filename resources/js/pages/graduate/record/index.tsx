@@ -102,8 +102,8 @@ export default function GraduateRecordPage({
                                         <tr className="bg-upel-cloud/70 dark:bg-muted/50">
                                             {[
                                                 'Materia',
-                                                'Semestre',
-                                                'Período',
+                                                'Período del pensum',
+                                                'Período académico',
                                                 'Créditos',
                                                 'Nota',
                                                 'Estado',
@@ -136,7 +136,7 @@ export default function GraduateRecordPage({
                                                     </p>
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
-                                                    {enrollment.semester ?? '—'}
+                                                    {enrollment.period ?? '—'}
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
                                                     {enrollment.period ?? '—'}

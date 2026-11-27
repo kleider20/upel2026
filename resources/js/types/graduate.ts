@@ -14,7 +14,7 @@ export type GraduateEnrollment = {
     id: number;
     subject: string | null;
     code: string | null;
-    semester: number | null;
+    pensum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;
@@ -36,6 +36,19 @@ export type GraduateProgramGroup = {
     type: string;
     label: string;
     items: GraduateProgram[];
+};
+
+export type GraduateCourse = {
+    id: number;
+    name: string;
+    description: string;
+    modality: string;
+    duration: string;
+    hours: number;
+    price: string;
+    audience_label: string;
+    image_url: string | null;
+    gradient: string;
 };
 
 export type GraduateSummary = {

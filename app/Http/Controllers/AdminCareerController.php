@@ -69,7 +69,7 @@ class AdminCareerController extends Controller
                 'program_label' => $career->programTypeLabel(),
                 'icon' => $career->icon,
                 'image_url' => $career->imageUrl(),
-                'duration_semesters' => $career->duration_semesters,
+                'duration_periods' => $career->duration_periods,
                 'is_active' => $career->is_active,
                 'subjects_count' => $career->subjects_count,
                 'students_count' => $career->student_profiles_count,
@@ -173,7 +173,7 @@ class AdminCareerController extends Controller
                 'program_type' => $career->program_type,
                 'icon' => $career->icon,
                 'image_url' => $career->imageUrl(),
-                'duration_semesters' => $career->duration_semesters,
+                'duration_periods' => $career->duration_periods,
                 'is_active' => $career->is_active,
                 'offerings' => $career->offerings
                     ->map(static fn (CareerOffering $offering): array => [

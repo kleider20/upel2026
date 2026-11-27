@@ -20,7 +20,7 @@ type ProfessorSubject = {
     code: string;
     career: string;
     career_code: string;
-    semester: number;
+    period: number;
     is_active: boolean;
 };
 
@@ -64,8 +64,8 @@ const ROMAN_PERIODS = [
     'XII',
 ];
 
-const periodLabel = (semester: number): string =>
-    ROMAN_PERIODS[semester - 1] ?? String(semester);
+const periodLabel = (period: number): string =>
+    ROMAN_PERIODS[period - 1] ?? String(period);
 
 type CareerGroup = {
     key: string;
@@ -104,7 +104,7 @@ export default function AdminProfessorShow({ professor }: Props) {
                 ...group,
                 subjects: [...group.subjects].sort(
                     (a, b) =>
-                        a.semester - b.semester || a.name.localeCompare(b.name),
+                        a.period - b.period || a.name.localeCompare(b.name),
                 ),
             }))
             .sort((a, b) => a.career.localeCompare(b.career));
@@ -359,7 +359,7 @@ export default function AdminProfessorShow({ professor }: Props) {
                                                     <span>
                                                         Período{' '}
                                                         {periodLabel(
-                                                            subject.semester,
+                                                            subject.period,
                                                         )}
                                                     </span>
                                                     {!subject.is_active ? (

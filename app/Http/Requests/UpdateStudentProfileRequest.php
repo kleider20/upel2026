@@ -43,7 +43,7 @@ class UpdateStudentProfileRequest extends FormRequest
             'career_id' => ['nullable', 'integer', 'exists:careers,id'],
             'identity_document' => ['nullable', 'string', 'max:20'],
             'cohort' => ['nullable', 'string', 'max:10', 'regex:/^\d{4}(-[IVX]{1,4})?$/'],
-            'current_semester' => ['required', 'integer', 'min:1', 'max:255'],
+            'current_period' => ['required', 'integer', 'min:1', 'max:255'],
             'status' => ['required', Rule::in(['activo', 'preinscrito', 'suspendido', 'egresado'])],
             'phone' => ['nullable', 'string', 'max:30'],
             'personal_email' => ['nullable', 'email', 'max:255'],

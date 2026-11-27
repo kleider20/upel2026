@@ -28,15 +28,15 @@ function roomScenario(): array
 {
     $career = Career::factory()->create([
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $first = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'code' => 'EDPRI-001',
     ]);
     $second = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'code' => 'EDPRI-002',
     ]);
 

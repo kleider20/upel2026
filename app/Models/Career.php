@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $icon
  * @property string|null $image_path
  * @property string $modality
- * @property int $duration_semesters
+ * @property int $duration_periods
  * @property bool $is_active
  */
 #[Fillable([
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Storage;
     'icon',
     'image_path',
     'modality',
-    'duration_semesters',
+    'duration_periods',
     'is_active',
 ])]
 class Career extends Model
@@ -47,7 +47,7 @@ class Career extends Model
     protected function casts(): array
     {
         return [
-            'duration_semesters' => 'integer',
+            'duration_periods' => 'integer',
             'is_active' => 'boolean',
         ];
     }

@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\BannerSlide;
 use App\Models\Career;
 use App\Models\CareerOffering;
+use App\Models\Course;
 use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Support\AdmissionWindow;
 use App\Support\StudentSchedule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,20 +28,67 @@ class LandingController extends Controller
      * envían al frontend como cadenas ISO-8601 para que los contadores y los
      * estados de los botones se mantengan sincronizados con el servidor.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('landing/index', [
-            'canRegister' => $this->window->isOpen(),
+            ...$this->admissionWindowContext(),
             'canEnroll' => $this->window->isEnrollmentOpen(),
             'admissionWindow' => $this->window->bannerWindow(),
-            'preEnrollmentOpensAt' => $this->window->opensAt()->toIso8601String(),
             'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
-            'newsPosts' => $this->newsPosts(),
+            'newsPosts' => $this->newsPosts($request),
+            'courses' => $this->courses(),
         ]);
+    }
+
+    /**
+     * Estado de la preinscripción compartido por las páginas públicas.
+     *
+     * @return array{canRegister: bool, preEnrollmentOpensAt: string, preEnrollmentClosesAt: string, preEnrollmentStatus: string}
+     */
+    private function admissionWindowContext(): array
+    {
+        $closure = $this->window->closureContext();
+        $isOpen = $this->window->isOpen();
+
+        return [
+            'canRegister' => $isOpen,
+            'preEnrollmentOpensAt' => $closure['opens_at'],
+            'preEnrollmentClosesAt' => $closure['closes_at'],
+            'preEnrollmentStatus' => $isOpen ? 'open' : $closure['reason'],
+        ];
+    }
+
+    /**
+     * Cursos y talleres de todo público, del más nuevo al más antiguo.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function courses(): array
+    {
+        return Course::query()
+            ->where('is_active', true)
+            ->where('audience', 'publico')
+            ->latest()
+            ->orderByDesc('id')
+            ->get()
+            ->map(static fn (Course $course, int $index): array => [
+                'id' => $course->id,
+                'name' => $course->name,
+                'description' => $course->description,
+                'modality' => $course->modalityLabel(),
+                'duration' => $course->duration_weeks.' semanas',
+                'hours' => $course->workload_hours,
+                'price' => $course->price,
+                'icon' => $course->icon,
+                'number' => $index + 1,
+                'image_url' => $course->imageUrl(),
+                'gradient' => $course->gradient(),
+            ])
+            ->all();
     }
 
     /**
@@ -74,25 +124,119 @@ class LandingController extends Controller
     }
 
     /**
-     * Noticias publicadas, en el orden definido desde el panel.
+     * Noticias publicadas más recientes que se muestran en la landing.
      *
      * @return array<int, array<string, mixed>>
      */
-    private function newsPosts(): array
+    private function newsPosts(Request $request): array
     {
         return NewsPost::query()
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            ->with('images')
+            ->published()
+            ->visibleTo($request->user())
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->limit(6)
             ->get()
-            ->map(static fn (NewsPost $post): array => [
-                'id' => $post->id,
-                'category' => $post->category,
-                'date' => $post->date->toDateString(),
-                'title' => $post->title,
-                'excerpt' => $post->excerpt,
-                'icon' => $post->icon,
-                'link_url' => $post->link_url,
+            ->map(fn (NewsPost $post): array => $this->newsPayload($post))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Página pública con todas las noticias, filtros por mes/año y paginación.
+     */
+    public function news(Request $request): Response
+    {
+        $month = $request->integer('month');
+        $year = $request->integer('year');
+
+        $month = $month >= 1 && $month <= 12 ? $month : null;
+        $year = $year >= 2000 && $year <= 2100 ? $year : null;
+
+        $base = NewsPost::query()
+            ->with('images')
+            ->published()
+            ->visibleTo($request->user());
+
+        $posts = (clone $base)
+            ->when($month !== null, static fn ($query) => $query->whereMonth('date', $month))
+            ->when($year !== null, static fn ($query) => $query->whereYear('date', $year))
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (NewsPost $post): array => $this->newsPayload($post));
+
+        $years = (clone $base)
+            ->pluck('date')
+            ->map(static fn ($date): int => (int) Carbon::parse($date)->year)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
+        return Inertia::render('landing/news/index', [
+            ...$this->admissionWindowContext(),
+            'posts' => $posts,
+            'filters' => [
+                'month' => $month,
+                'year' => $year,
+            ],
+            'months' => $this->monthOptions(),
+            'years' => $years,
+            'shows_private' => $request->user() !== null,
+        ]);
+    }
+
+    /**
+     * Datos de una noticia enviados al frontend.
+     *
+     * @return array<string, mixed>
+     */
+    private function newsPayload(NewsPost $post): array
+    {
+        return [
+            'id' => $post->id,
+            'category' => $post->category,
+            'date' => $post->date->toDateString(),
+            'title' => $post->title,
+            'excerpt' => $post->excerpt,
+            'icon' => $post->icon,
+            'slug' => $post->slug,
+            'show_url' => $post->showUrl(),
+            'link_url' => $post->link_url,
+            'visibility' => $post->visibility,
+            'cover_url' => $post->coverUrl(),
+        ];
+    }
+
+    /**
+     * Meses del año para el filtro del listado de noticias.
+     *
+     * @return array<int, array{value: int, label: string}>
+     */
+    private function monthOptions(): array
+    {
+        $labels = [
+            1 => 'Enero',
+            2 => 'Febrero',
+            3 => 'Marzo',
+            4 => 'Abril',
+            5 => 'Mayo',
+            6 => 'Junio',
+            7 => 'Julio',
+            8 => 'Agosto',
+            9 => 'Septiembre',
+            10 => 'Octubre',
+            11 => 'Noviembre',
+            12 => 'Diciembre',
+        ];
+
+        return collect($labels)
+            ->map(static fn (string $label, int $value): array => [
+                'value' => $value,
+                'label' => $label,
             ])
             ->values()
             ->all();
@@ -137,13 +281,12 @@ class LandingController extends Controller
             'subjects' => static fn ($query) => $query
                 ->pensumBase()
                 ->where('is_active', true)
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name'),
         ]);
 
         return Inertia::render('landing/career', [
-            'canRegister' => $this->window->isOpen(),
-            'preEnrollmentOpensAt' => $this->window->opensAt()->toIso8601String(),
+            ...$this->admissionWindowContext(),
             'career' => [
                 'id' => $career->id,
                 'name' => $career->name,
@@ -156,8 +299,8 @@ class LandingController extends Controller
                     $career->offerings,
                     $career->modality,
                 ),
-                'duration' => $this->durationLabel($career->duration_semesters),
-                'duration_semesters' => $career->duration_semesters,
+                'duration' => $this->durationLabel($career->duration_periods),
+                'duration_periods' => $career->duration_periods,
                 'subjects_count' => $career->subjects->count(),
                 'credits_total' => $career->subjects->sum('credits'),
                 'offerings' => $career->offerings
@@ -174,6 +317,45 @@ class LandingController extends Controller
                     ->all(),
             ],
             'pensum' => $this->pensum($career->subjects),
+        ]);
+    }
+
+    /**
+     * Página pública con el contenido ampliado de una noticia.
+     */
+    public function showNews(Request $request, NewsPost $newsPost): Response
+    {
+        abort_unless($newsPost->isPublished(), 404);
+        abort_if($newsPost->isPrivate() && $request->user() === null, 404);
+
+        $newsPost->load('images');
+
+        $gallery = $newsPost->galleryImages();
+
+        $related = NewsPost::query()
+            ->with('images')
+            ->published()
+            ->visibleTo($request->user())
+            ->whereKeyNot($newsPost->id)
+            ->where('category', $newsPost->category)
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get()
+            ->map(fn (NewsPost $post): array => $this->newsPayload($post))
+            ->values()
+            ->all();
+
+        return Inertia::render('landing/news/show', [
+            ...$this->admissionWindowContext(),
+            'post' => [
+                ...$this->newsPayload($newsPost),
+                'body' => $newsPost->body,
+                'icon_label' => $newsPost->iconLabel(),
+                'visibility_label' => $newsPost->visibilityLabel(),
+            ],
+            'related' => $related,
+            'gallery' => $gallery,
         ]);
     }
 
@@ -205,7 +387,7 @@ class LandingController extends Controller
                     $career->offerings,
                     $career->modality,
                 ),
-                'duration' => $this->durationLabel($career->duration_semesters),
+                'duration' => $this->durationLabel($career->duration_periods),
                 'show_url' => route('careers.show', ['career' => $career->code]),
             ])
             ->values()
@@ -221,11 +403,11 @@ class LandingController extends Controller
     private function pensum(Collection $subjects): array
     {
         return $subjects
-            ->groupBy('semester')
+            ->groupBy('period')
             ->sortKeys()
-            ->map(static fn (Collection $group, int $semester): array => [
-                'semester' => $semester,
-                'label' => StudentSchedule::roman($semester),
+            ->map(static fn (Collection $group, int $period): array => [
+                'period' => $period,
+                'label' => StudentSchedule::roman($period),
                 'credits' => $group->sum('credits'),
                 'subjects' => $group
                     ->map(static function (Subject $subject): array {
@@ -278,9 +460,9 @@ class LandingController extends Controller
     /**
      * Duración legible en años a partir de los períodos de la carrera.
      */
-    private function durationLabel(int $semesters): string
+    private function durationLabel(int $periods): string
     {
-        $years = max(1, (int) ceil($semesters / 2));
+        $years = max(1, (int) ceil($periods / 2));
 
         return $years.' '.($years === 1 ? 'año' : 'años');
     }

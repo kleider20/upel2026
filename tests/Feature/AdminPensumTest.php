@@ -44,9 +44,9 @@ test('academic managers can list careers with their pensum summary', function ()
         'icon' => '📚',
     ]);
 
-    Subject::factory()->for($career)->create(['semester' => 1, 'credits' => 4]);
-    Subject::factory()->for($career)->create(['semester' => 1, 'credits' => 3]);
-    Subject::factory()->for($career)->create(['semester' => 2, 'credits' => 5]);
+    Subject::factory()->for($career)->create(['period' => 1, 'credits' => 4]);
+    Subject::factory()->for($career)->create(['period' => 1, 'credits' => 3]);
+    Subject::factory()->for($career)->create(['period' => 2, 'credits' => 5]);
 
     $this->actingAs(pensumManager())
         ->get(route('admin.pensums.index'))
@@ -58,7 +58,7 @@ test('academic managers can list careers with their pensum summary', function ()
             ->where('careers.0.code', 'EDPRI')
             ->where('careers.0.icon', '📚')
             ->where('careers.0.subjects_count', 3)
-            ->where('careers.0.semesters_count', 2)
+            ->where('careers.0.periods_count', 2)
             ->where('careers.0.credits_total', 12)
             ->where('careers.0.show_url', route('admin.pensums.show', ['career' => 'EDPRI']))
             ->where('can_manage', true)
@@ -66,19 +66,19 @@ test('academic managers can list careers with their pensum summary', function ()
         );
 });
 
-test('academic managers can open a career pensum grouped by semester', function () {
+test('academic managers can open a career pensum grouped by period', function () {
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
         'degree' => 'Licenciatura',
         'icon' => '📚',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'DID-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 4,
         'component' => 'CFPE',
         'type' => 'UNCO',
@@ -89,14 +89,14 @@ test('academic managers can open a career pensum grouped by semester', function 
     Subject::factory()->for($career)->create([
         'name' => 'Psicología del Desarrollo',
         'code' => 'PSI-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 3,
         'is_active' => true,
     ]);
     Subject::factory()->for($career)->create([
         'name' => 'Currículo',
         'code' => 'CUR-201',
-        'semester' => 2,
+        'period' => 2,
         'credits' => 5,
         'is_active' => false,
     ]);
@@ -113,12 +113,12 @@ test('academic managers can open a career pensum grouped by semester', function 
             ->where('career.credits_total', 12)
             ->where('can_manage', true)
             ->has('pensum', 2)
-            ->where('pensum.0.semester', 1)
+            ->where('pensum.0.period', 1)
             ->where('pensum.0.label', 'I')
             ->where('pensum.0.credits', 7)
             ->has('pensum.0.subjects', 2)
             ->where('pensum.0.subjects.0.component', 'CFPE')
-            ->where('pensum.1.semester', 2)
+            ->where('pensum.1.period', 2)
             ->where('pensum.1.subjects.0.is_active', false)
             ->where('pensum.1.subjects.0.edit_url', route('admin.subjects.edit', [
                 'subject' => Subject::query()->where('code', 'CUR-201')->firstOrFail(),
@@ -136,7 +136,7 @@ test('el pensum base incluye los bloques de libre elección y excluye las oferta
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'DID-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 4,
         'component' => 'CFD',
         'type' => 'UNCO',
@@ -144,7 +144,7 @@ test('el pensum base incluye los bloques de libre elección y excluye las oferta
     Subject::factory()->for($career)->create([
         'name' => 'Uncle Del Componente De Formación Contextualizada',
         'code' => 'EDPRI-UNCLE-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 2,
         'component' => 'CFC',
         'type' => 'UNCLE',
@@ -153,7 +153,7 @@ test('el pensum base incluye los bloques de libre elección y excluye las oferta
     Subject::factory()->for($career)->create([
         'name' => 'Educación Alimentaria y Nutrición',
         'code' => 'EAN-PA1ONLINEUNCLE',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 2,
         'component' => 'CFC',
         'type' => 'UNCLE',
@@ -181,7 +181,7 @@ test('academic managers can view and download a career pensum as a PDF', functio
 
     Subject::factory()->for($career)->create([
         'name' => 'Didactica General',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFPE',
         'type' => 'UNCO',
         'credits' => 4,

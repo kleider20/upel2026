@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ClipboardList, Download } from 'lucide-react';
+import { ChevronDown, ClipboardList, Download, History } from 'lucide-react';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import type { StudentDashboardProps, StudentEnrollment } from '@/types/student';
 
@@ -90,6 +90,7 @@ export function MisCalificaciones({
     profile,
     summary,
     enrollments,
+    attempts,
 }: StudentDashboardProps) {
     const grouped = enrollments.reduce<Record<string, StudentEnrollment[]>>(
         (accumulator, enrollment) => {
@@ -109,6 +110,29 @@ export function MisCalificaciones({
         periods[0]?.[0] ?? null,
     );
     const [openSubject, setOpenSubject] = useState<number | null>(null);
+
+    const historyBySubject = enrollments.reduce<
+        Record<string, StudentEnrollment[]>
+    >((accumulator, enrollment) => {
+        const key = String(enrollment.subject_id ?? enrollment.code ?? enrollment.id);
+        (accumulator[key] ??= []).push(enrollment);
+
+        return accumulator;
+    }, {});
+
+    const attemptHistory = Object.values(historyBySubject)
+        .map((rows) =>
+            [...rows].sort(
+                (a, b) =>
+                    (a.attempt ?? 0) - (b.attempt ?? 0) || a.id - b.id,
+            ),
+        )
+        .filter((rows) => rows.length > 1)
+        .sort((a, b) =>
+            (a[0].subject ?? '').localeCompare(b[0].subject ?? ''),
+        );
+
+    const maxAttempts = attempts?.max ?? 3;
 
     const handleDownload = () => {
         alert('Generando constancia de notas en PDF (Demo)...');
@@ -176,6 +200,88 @@ export function MisCalificaciones({
                     </p>
                 </div>
             </div>
+
+            {attemptHistory.length > 0 ? (
+                <section className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card">
+                    <div className="flex items-center gap-2">
+                        <History className="h-4 w-4 text-upel-blue" />
+                        <h3 className="font-display text-base font-bold text-upel-navy dark:text-foreground">
+                            Historial de intentos por materia
+                        </h3>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        Se conservan todas las notas de cada oportunidad: el
+                        resultado anterior sigue visible aunque la materia se
+                        haya aprobado después. Solo se permiten {maxAttempts}{' '}
+                        oportunidades; al agotarlas se bloquea la inscripción y
+                        el caso se remite a control de estudios.
+                    </p>
+
+                    <div className="mt-4 divide-y divide-border">
+                        {attemptHistory.map((rows) => {
+                            const key = String(
+                                rows[0].subject_id ??
+                                    rows[0].code ??
+                                    rows[0].id,
+                            );
+                            const failed =
+                                attempts?.by_subject[key]?.failed ?? 0;
+
+                            return (
+                                <div key={key} className="py-4 first:pt-0 last:pb-0">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-sm font-bold text-upel-navy dark:text-foreground">
+                                            {rows[0].subject}
+                                        </span>
+                                        <span className="flex items-center gap-2 text-[0.68rem] font-bold text-muted-foreground">
+                                            {rows.length} de {maxAttempts}{' '}
+                                            oportunidades
+                                            {failed >= maxAttempts && (
+                                                <ToneBadge tone="red">
+                                                    Bloqueada · control de estudios
+                                                </ToneBadge>
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 space-y-2">
+                                        {rows.map((row) => (
+                                            <div
+                                                key={row.id}
+                                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-upel-cloud/50 px-3 py-2 text-xs dark:bg-muted/30"
+                                            >
+                                                <span className="font-semibold text-muted-foreground">
+                                                    Intento {row.attempt ?? 1} ·{' '}
+                                                    {row.period ?? 'Sin período'}
+                                                    {row.is_latest && (
+                                                        <span className="ml-2 rounded-full bg-upel-blue/10 px-2 py-0.5 text-[0.6rem] font-extrabold text-upel-blue uppercase">
+                                                            Actual
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="flex items-center gap-3">
+                                                    <span className="font-extrabold text-upel-navy dark:text-foreground">
+                                                        {formatScore(
+                                                            row.definitive,
+                                                        )}{' '}
+                                                        / 10
+                                                    </span>
+                                                    <ToneBadge
+                                                        tone={
+                                                            row.status_tone as Tone
+                                                        }
+                                                    >
+                                                        {row.status_label}
+                                                    </ToneBadge>
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            ) : null}
 
             {/* Calificaciones por período, materia y evaluación */}
             <div className="space-y-4">

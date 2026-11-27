@@ -471,18 +471,18 @@ class AdminScheduleController extends Controller
                     ->orderBy('modality')
                     ->orderBy('shift')])
                 ->orderBy('name')
-                ->get(['id', 'name', 'code', 'duration_semesters'])
+                ->get(['id', 'name', 'code', 'duration_periods'])
                 ->map(static fn (Career $career): array => [
                     'id' => $career->id,
                     'name' => $career->name,
                     'code' => $career->code,
-                    'duration_semesters' => $career->duration_semesters,
+                    'duration_periods' => $career->duration_periods,
                     'periods' => array_map(
                         static fn (int $period): array => [
                             'value' => $period,
                             'label' => StudentSchedule::roman($period),
                         ],
-                        range(1, max(1, $career->duration_semesters)),
+                        range(1, max(1, $career->duration_periods)),
                     ),
                     'offerings' => $career->offerings
                         ->map(static fn (CareerOffering $offering): array => [
@@ -532,13 +532,13 @@ class AdminScheduleController extends Controller
                         ->whereHas('professorProfile')
                         ->select('users.id', 'users.name'),
                 ])
-                ->orderBy('semester')
+                ->orderBy('period')
                 ->orderBy('name')
-                ->get(['id', 'career_id', 'semester', 'code', 'name', 'modality'])
+                ->get(['id', 'career_id', 'period', 'code', 'name', 'modality'])
                 ->map(static fn (Subject $subject): array => [
                     'id' => $subject->id,
                     'career_id' => $subject->career_id,
-                    'semester' => $subject->semester,
+                    'period' => $subject->period,
                     'code' => $subject->code,
                     'name' => $subject->name,
                     'modality' => $subject->modality,

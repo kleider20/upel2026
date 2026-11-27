@@ -16,7 +16,7 @@ beforeEach(function () {
 });
 
 /**
- * Escenario base: un estudiante de primer semestre con el período 2025-II
+ * Escenario base: un estudiante de primer período con el período 2025-II
  * cursado y el 2026-II activo como siguiente período.
  *
  * @return array{user: User, career: Career, previous: AcademicPeriod, next: AcademicPeriod, subjects: array<string, Subject>}
@@ -25,7 +25,7 @@ function enrollmentScenario(): array
 {
     $career = Career::factory()->create([
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     $previous = AcademicPeriod::factory()->create([
@@ -49,7 +49,7 @@ function enrollmentScenario(): array
         'user_id' => $user->id,
         'career_id' => $career->id,
         'student_code' => 'EST-2027-010',
-        'current_semester' => 1,
+        'current_period' => 1,
         'cohort' => '2025-II',
     ]);
 
@@ -57,25 +57,25 @@ function enrollmentScenario(): array
         'first' => Subject::factory()->create([
             'career_id' => $career->id,
             'code' => 'EDPRI-001',
-            'semester' => 1,
+            'period' => 1,
             'credits' => 4,
         ]),
         'a' => Subject::factory()->create([
             'career_id' => $career->id,
             'code' => 'EDPRI-007',
-            'semester' => 2,
+            'period' => 2,
             'credits' => 4,
         ]),
         'b' => Subject::factory()->create([
             'career_id' => $career->id,
             'code' => 'EDPRI-008',
-            'semester' => 2,
+            'period' => 2,
             'credits' => 4,
         ]),
         'c' => Subject::factory()->create([
             'career_id' => $career->id,
             'code' => 'EDPRI-009',
-            'semester' => 2,
+            'period' => 2,
             'credits' => 8,
         ]),
     ];
@@ -113,7 +113,7 @@ test('la página de inscripción expone las materias y las UC del siguiente per�
             ->component('student/inscripciones/index')
             ->where('enrollment.window.is_open', true)
             ->where('enrollment.period.name', '2026-II')
-            ->where('enrollment.semester', 2)
+            ->where('enrollment.pensum_period', 2)
             ->where('enrollment.credits.budget', 16)
             ->where('enrollment.credits.required', 0)
             ->where('enrollment.credits.selected', 16)
@@ -339,11 +339,12 @@ test('la ventana cerrada impide registrar la inscripción', function () {
 
     $this->actingAs($user)
         ->get(route('student.enrollment.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('enrollment.window.is_open', false)
-            ->where('enrollment.window.reason', 'manual')
-        );
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'inscripción de materias está cerrada'));
+
+    $this->actingAs($user)
+        ->get(route('student.enrollment.sheet'))
+        ->assertRedirect(route('dashboard'));
 
     $this->actingAs($user)
         ->get(route('dashboard'))
@@ -351,6 +352,82 @@ test('la ventana cerrada impide registrar la inscripción', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('studentEnrollment.is_open', false)
         );
+});
+
+test('el modo abierto muestra el menú y permite acceder a la inscripción de materias', function () {
+    EnrollmentWindowSetting::query()->create([
+        'opens_on' => now()->subMonth()->toDateString(),
+        'closes_on' => now()->addMonth()->toDateString(),
+        'mode' => EnrollmentWindowSetting::MODE_OPEN,
+    ]);
+
+    ['user' => $user] = enrollmentScenario();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('studentEnrollment.is_open', true)
+        );
+
+    $this->actingAs($user)
+        ->get(route('student.enrollment.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('student/inscripciones/index')
+        );
+});
+
+test('el modo automático muestra el menú solo dentro del rango de fechas', function () {
+    $settings = EnrollmentWindowSetting::query()->create([
+        'opens_on' => now()->addDay()->toDateString(),
+        'closes_on' => now()->addDays(10)->toDateString(),
+        'mode' => EnrollmentWindowSetting::MODE_AUTOMATIC,
+    ]);
+
+    ['user' => $user] = enrollmentScenario();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('studentEnrollment.is_open', false)
+        );
+
+    $this->actingAs($user)
+        ->get(route('student.enrollment.index'))
+        ->assertRedirect(route('dashboard'));
+
+    $settings->update([
+        'opens_on' => now()->subDay()->toDateString(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('studentEnrollment.is_open', true)
+        );
+
+    $this->actingAs($user)
+        ->get(route('student.enrollment.index'))
+        ->assertOk();
+
+    $settings->update([
+        'opens_on' => now()->subDays(10)->toDateString(),
+        'closes_on' => now()->subDays(2)->toDateString(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('studentEnrollment.is_open', false)
+        );
+
+    $this->actingAs($user)
+        ->get(route('student.enrollment.index'))
+        ->assertRedirect(route('dashboard'));
 });
 
 test('una materia reprobada dos veces queda registrada y se puede cursar por tercera vez', function () {

@@ -230,14 +230,14 @@ it('notifies only active students matching the published career, period, modalit
         Career $studentCareer,
         string $modality = 'mixta',
         string $studySchedule = 'sabatino',
-        int $semester = 1,
+        int $period = 1,
         string $profileStatus = 'activo',
     ): User {
         $user = User::factory()->create(['must_change_password' => false]);
         $user->assignRole(Role::Estudiante->value);
 
         StudentProfile::factory()->for($studentCareer)->for($user)->create([
-            'current_semester' => $semester,
+            'current_period' => $period,
             'status' => $profileStatus,
         ]);
 
@@ -255,11 +255,11 @@ it('notifies only active students matching the published career, period, modalit
     $matchingStudent = $createStudent($career);
     $wrongModalityStudent = $createStudent($career, 'presencial');
     $wrongStudyScheduleStudent = $createStudent($career, 'mixta', 'lunes_viernes');
-    $wrongSemesterStudent = $createStudent($career, 'mixta', 'sabatino', 2);
+    $wrongPeriodStudent = $createStudent($career, 'mixta', 'sabatino', 2);
     $inactiveStudent = $createStudent($career, 'mixta', 'sabatino', 1, 'suspendido');
     $otherCareerStudent = $createStudent(Career::factory()->create());
 
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload(
@@ -278,7 +278,7 @@ it('notifies only active students matching the published career, period, modalit
 
     expect($wrongModalityStudent->notifications()->count())->toBe(0)
         ->and($wrongStudyScheduleStudent->notifications()->count())->toBe(0)
-        ->and($wrongSemesterStudent->notifications()->count())->toBe(0)
+        ->and($wrongPeriodStudent->notifications()->count())->toBe(0)
         ->and($inactiveStudent->notifications()->count())->toBe(0)
         ->and($otherCareerStudent->notifications()->count())->toBe(0);
 
@@ -297,7 +297,7 @@ it('notifies only active students matching the published career, period, modalit
 
 it('allows publishing the same cohort for a different modality and study schedule', function () {
     $career = Career::factory()->create();
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     $manager = scheduleManager();
     $firstSchedule = schedulePayload($career->id, [
         scheduleSubject(1, $subject->id),
@@ -327,14 +327,14 @@ it('allows publishing the same cohort for a different modality and study schedul
 });
 
 it('rejects a modality that is not offered for the selected study schedule', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
     $career->offerings()->create([
         'modality' => 'mixta',
         'schedule' => 'sabatino',
         'shift' => 'diurno',
         'is_active' => true,
     ]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload(
@@ -353,7 +353,7 @@ test('academic managers can create a schedule with the official template', funct
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
         'modality' => 'mixta',
     ]);
     $career->offerings()->create([
@@ -365,7 +365,7 @@ test('academic managers can create a schedule with the official template', funct
     $professor = User::factory()->create(['name' => 'Ana Pérez']);
     $professorProfile = ProfessorProfile::factory()->for($professor)->create();
     $subjects = Subject::factory()->count(2)->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
     $professorProfile->subjects()->attach($subjects->first());
@@ -434,10 +434,10 @@ test('academic managers can create a schedule with the official template', funct
 });
 
 test('schedule form lists only registered professors assigned to each subject', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
     $subject = Subject::factory()->for($career)->create([
         'name' => 'Desarrollo de Procesos Cognitivos',
-        'semester' => 1,
+        'period' => 1,
     ]);
     $professor = User::factory()->create(['name' => 'Amada Prim']);
     $professorProfile = ProfessorProfile::factory()->for($professor)->create();
@@ -458,9 +458,9 @@ test('schedule form lists only registered professors assigned to each subject', 
 });
 
 test('academic managers can edit a published schedule and its date-specific times', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
     $subject = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
     $schedule = Schedule::factory()->for($career)->create([
@@ -526,8 +526,8 @@ test('academic managers can edit a published schedule and its date-specific time
 });
 
 test('schedule managers cannot update a schedule to another schedules cohort', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     $schedule = Schedule::factory()->for($career)->create([
         'period' => 1,
         'cohort' => '2025-II',
@@ -564,10 +564,10 @@ test('sabatino schedules generate one column per saturday inside the range', fun
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     $subject = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
 
@@ -611,10 +611,10 @@ test('weekday schedules group class dates by week and show the selected days', f
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     $subjects = Subject::factory()->count(2)->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
 
@@ -675,8 +675,8 @@ test('weekday schedules group class dates by week and show the selected days', f
 });
 
 test('schedule class dates must belong to the chosen range and schedule type', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     $manager = scheduleManager();
 
     $this->actingAs($manager)
@@ -704,8 +704,8 @@ test('schedule class dates must belong to the chosen range and schedule type', f
 });
 
 test('schedule class times must be ordered', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload($career->id, [
@@ -721,8 +721,8 @@ test('schedule class times must be ordered', function () {
 });
 
 test('schedule times must be defined for exactly the selected dates', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload($career->id, [
@@ -739,8 +739,8 @@ test('schedule times must be defined for exactly the selected dates', function (
 });
 
 test('schedule validation rejects invalid cohorts and periods outside the career', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $manager = scheduleManager();
 
@@ -764,10 +764,10 @@ test('schedule validation rejects invalid cohorts and periods outside the career
 });
 
 test('schedule subjects must belong to the selected career and period', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $otherCareer = Career::factory()->create(['duration_semesters' => 8]);
-    $otherPeriodSubject = Subject::factory()->for($career)->create(['semester' => 2]);
-    $otherCareerSubject = Subject::factory()->for($otherCareer)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $otherCareer = Career::factory()->create(['duration_periods' => 8]);
+    $otherPeriodSubject = Subject::factory()->for($career)->create(['period' => 2]);
+    $otherCareerSubject = Subject::factory()->for($otherCareer)->create(['period' => 1]);
 
     $manager = scheduleManager();
 
@@ -787,8 +787,8 @@ test('schedule subjects must belong to the selected career and period', function
 });
 
 test('schedule subjects cannot repeat the same subject or position', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subjects = Subject::factory()->count(2)->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subjects = Subject::factory()->count(2)->for($career)->create(['period' => 1]);
     $manager = scheduleManager();
 
     $this->actingAs($manager)
@@ -812,10 +812,10 @@ test('online subjects are published as virtual in both grids', function () {
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     $online = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'online',
     ]);
 
@@ -846,10 +846,10 @@ test('presencial subjects never inherit Virtual from the template slot', functio
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     $subject = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
 
@@ -877,8 +877,8 @@ test('presencial subjects never inherit Virtual from the template slot', functio
 });
 
 test('the selected professor must have an assignment to the subject', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     $professor = User::factory()->create();
 
     $this->actingAs(scheduleManager())
@@ -893,8 +893,8 @@ test('the selected professor must have an assignment to the subject', function (
 });
 
 test('a professor without a profile cannot be selected even when linked to a subject', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     $professor = User::factory()->create();
     $subject->professors()->attach($professor);
 
@@ -913,9 +913,9 @@ test('template teachers can be assigned to a published schedule', function () {
     $career = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload($career->id, [
@@ -943,8 +943,8 @@ test('template teachers can be assigned to a published schedule', function () {
 });
 
 test('the chosen teacher must belong to the official template', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
 
     $this->actingAs(scheduleManager())
         ->post(route('admin.schedules.store'), schedulePayload($career->id, [
@@ -958,8 +958,8 @@ test('the chosen teacher must belong to the official template', function () {
 });
 
 test('the same career, period and cohort cannot be published twice', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
-    $subject = Subject::factory()->for($career)->create(['semester' => 1]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
+    $subject = Subject::factory()->for($career)->create(['period' => 1]);
     Schedule::factory()->for($career)->create([
         'period' => 1,
         'cohort' => '2025-II',
@@ -977,13 +977,13 @@ test('the same career, period and cohort cannot be published twice', function ()
 });
 
 test('the published schedule pdf excludes dates without assigned hours except range boundaries', function () {
-    $career = Career::factory()->create(['duration_semesters' => 8]);
+    $career = Career::factory()->create(['duration_periods' => 8]);
     $subject = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'presencial',
     ]);
     $onlineSubject = Subject::factory()->for($career)->create([
-        'semester' => 1,
+        'period' => 1,
         'modality' => 'online',
     ]);
     $dates = saturdayRange('2025-11-29', '2026-01-10');
@@ -1066,7 +1066,7 @@ test('the student schedule prefers the schedule published by the administration'
     $career = Career::factory()->create([
         'code' => 'EDPRI',
         'name' => 'Educación Primaria',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
     Schedule::factory()->for($career)->create([
         'period' => 1,
@@ -1081,7 +1081,7 @@ test('the student schedule prefers the schedule published by the administration'
     StudentProfile::factory()->create([
         'user_id' => $user->id,
         'career_id' => $career->id,
-        'current_semester' => 1,
+        'current_period' => 1,
     ]);
 
     Admission::factory()->create([

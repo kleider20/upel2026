@@ -21,7 +21,7 @@ trait ManagesStudentProfiles
         User $user,
         Career $career,
         string $studentCode,
-        int $semester,
+        int $period,
         string $status = 'activo',
         ?int $admissionYear = null,
         ?int $graduationYear = null,
@@ -33,7 +33,7 @@ trait ManagesStudentProfiles
             [
                 'career_id' => $career->id,
                 'student_code' => $studentCode,
-                'current_semester' => $semester,
+                'current_period' => $period,
                 'status' => $status,
                 'admission_year' => $admissionYear,
                 'graduation_year' => $graduationYear,

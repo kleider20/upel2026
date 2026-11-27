@@ -15,6 +15,7 @@ import { Navbar } from '@/components/landing/navbar';
 import { Reveal } from '@/components/landing/reveal';
 import { PensumTable } from '@/components/pensum/pensum-table';
 import { cn } from '@/lib/utils';
+import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import { create as admissionCreate } from '@/routes/admissions';
 import {
     modalityLabels,
@@ -43,7 +44,7 @@ type CareerDetail = {
     image_url: string | null;
     modality: CareerModality;
     duration: string;
-    duration_semesters: number;
+    duration_periods: number;
     subjects_count: number;
     credits_total: number;
     offerings: CareerOffering[];
@@ -52,6 +53,8 @@ type CareerDetail = {
 type Props = {
     canRegister: boolean;
     preEnrollmentOpensAt: string;
+    preEnrollmentClosesAt: string;
+    preEnrollmentStatus: PreEnrollmentStatus;
     career: CareerDetail;
     pensum: LandingPensumPeriod[];
 };
@@ -62,6 +65,8 @@ type Props = {
 export default function LandingCareer({
     canRegister,
     preEnrollmentOpensAt,
+    preEnrollmentClosesAt,
+    preEnrollmentStatus,
     career,
     pensum,
 }: Props) {
@@ -88,6 +93,8 @@ export default function LandingCareer({
                     onLoginClick={() => router.visit('/login')}
                     canRegister={canRegister}
                     registrationOpensAt={preEnrollmentOpensAt}
+                    registrationClosesAt={preEnrollmentClosesAt}
+                    registrationStatus={preEnrollmentStatus}
                 />
 
                 <LandingErrorBoundary>
@@ -171,7 +178,7 @@ export default function LandingCareer({
                                                 Períodos
                                             </dt>
                                             <dd className="mt-1 text-sm font-bold">
-                                                {career.duration_semesters}
+                                                {career.duration_periods}
                                             </dd>
                                         </div>
                                     </dl>

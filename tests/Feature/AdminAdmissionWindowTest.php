@@ -163,7 +163,7 @@ test('el apartado de inscripciones muestra la ventana de inscripción formal', f
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/inscripciones/index')
             ->where('variant', 'inscripcion')
-            ->where('update_url', '/admin/inscripciones')
+            ->where('update_url', '/admin/dashboard/inscripciones')
             ->where('admission_window.can_manage', true)
             ->where('admission_window.opens_on', '2027-01-12')
             ->where('admission_window.closes_on', '2027-02-28')
@@ -188,7 +188,7 @@ test('el apartado de preinscripciones muestra su propia ventana y sus textos', f
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/inscripciones/index')
             ->where('variant', 'preinscripcion')
-            ->where('update_url', '/admin/preinscripciones')
+            ->where('update_url', '/admin/dashboard/preinscripciones')
             ->where('admission_window.can_manage', true)
             ->where('admission_window.opens_on', '2026-11-20')
             ->where('admission_window.closes_on', '2026-12-15')

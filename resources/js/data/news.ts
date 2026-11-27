@@ -10,16 +10,23 @@ export type NewsIcon =
     | 'handshake'
     | 'calendar';
 
+export type NewsVisibility = 'public' | 'private' | 'both';
+
 export type NewsItem = {
     id: number;
     category: string;
     date: string;
     title: string;
     excerpt: string;
+    body?: string | null;
     icon: NewsIcon;
     /** Gradiente propio; si no viene, se deriva del icono. */
     gradient?: string;
+    slug?: string;
+    show_url?: string;
     link_url?: string | null;
+    visibility?: NewsVisibility;
+    cover_url?: string | null;
 };
 
 export const news: NewsItem[] = [

@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             AcademicSeeder::class,
             BannerSlideSeeder::class,
             NewsPostSeeder::class,
+            CourseSeeder::class,
             ClassroomSeeder::class,
             AdminSeeder::class,
             EstudiantesDemoSeeder::class,

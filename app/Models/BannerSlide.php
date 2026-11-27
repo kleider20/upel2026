@@ -57,6 +57,8 @@ class BannerSlide extends Model
 
     public const VISUAL_COUNTDOWN = 'countdown';
 
+    public const VISUAL_IMAGEN_COUNTDOWN = 'imagen_countdown';
+
     /**
      * Tarjetas decorativas disponibles, con su etiqueta para el formulario.
      *
@@ -67,6 +69,7 @@ class BannerSlide extends Model
         return [
             self::VISUAL_IMAGEN => 'Imagen del banner',
             self::VISUAL_COUNTDOWN => 'Cuenta regresiva',
+            self::VISUAL_IMAGEN_COUNTDOWN => 'Imagen y cuenta regresiva',
         ];
     }
 

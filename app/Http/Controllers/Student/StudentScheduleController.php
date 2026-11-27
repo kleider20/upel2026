@@ -31,7 +31,7 @@ class StudentScheduleController extends Controller
 
         $schedule = StudentSchedule::forStudent(
             $profile?->career?->code,
-            $profile !== null ? $profile->current_semester : 1,
+            $profile !== null ? $profile->current_period : 1,
             $admission?->schedule,
         );
 

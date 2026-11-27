@@ -43,7 +43,7 @@ class PensumSeeder extends Seeder
 
                 [
                     $name,
-                    $semester,
+                    $period,
                     $component,
                     $type,
                     $credits,
@@ -58,7 +58,7 @@ class PensumSeeder extends Seeder
                 ]);
 
                 $subject->fill([
-                    'semester' => $semester,
+                    'period' => $period,
                     'modality' => match (true) {
                         str_contains($name, 'TIC') => 'online',
                         $component === 'ECU' => 'presencial',
@@ -69,8 +69,8 @@ class PensumSeeder extends Seeder
                     'type' => $type ?? 'UNCO',
                     'area' => $component ?? 'CFPE',
                     'level' => match (true) {
-                        $semester <= 2 => 'FUND',
-                        $semester <= 4 => 'INTEG',
+                        $period <= 2 => 'FUND',
+                        $period <= 4 => 'INTEG',
                         default => 'PROF',
                     },
                     'credits' => $credits ?? 4,
@@ -108,14 +108,14 @@ class PensumSeeder extends Seeder
                 ]);
 
                 $subject->fill([
-                    'semester' => $data['semester'],
+                    'period' => $data['period'],
                     'modality' => $data['modality'],
                     'component' => $data['component'],
                     'type' => SubjectCode::ELECTIVE_TYPE,
                     'area' => $data['component'],
                     'level' => match (true) {
-                        $data['semester'] <= 2 => 'FUND',
-                        $data['semester'] <= 4 => 'INTEG',
+                        $data['period'] <= 2 => 'FUND',
+                        $data['period'] <= 4 => 'INTEG',
                         default => 'PROF',
                     },
                     'credits' => $data['credits'],
@@ -128,7 +128,7 @@ class PensumSeeder extends Seeder
                 if (! $subject->exists) {
                     $subject->code = SubjectCode::generate(
                         $data['name'],
-                        $data['semester'],
+                        $data['period'],
                         $data['modality'],
                         SubjectCode::ELECTIVE_TYPE,
                     );
@@ -189,7 +189,7 @@ class PensumSeeder extends Seeder
 
     /**
      * Estructura de cada materia:
-     * [nombre, semestre, componente, tipo, créditos, HAD, HLE, prerrequisito].
+     * [nombre, período, componente, tipo, créditos, HAD, HLE, prerrequisito].
      *
      * @return array<string, array<int, array<int, mixed>>>
      */
@@ -369,7 +369,7 @@ class PensumSeeder extends Seeder
      * Se siembran aparte del pensum base y su código se genera con la misma
      * regla del formulario, por lo que termina en el sufijo UNCLE.
      *
-     * @return array<string, array<int, array{name: string, semester: int, component: string, modality: string, credits: int, theory_hours: int, practice_hours: int}>>
+     * @return array<string, array<int, array{name: string, period: int, component: string, modality: string, credits: int, theory_hours: int, practice_hours: int}>>
      */
     private function electives(): array
     {
@@ -377,7 +377,7 @@ class PensumSeeder extends Seeder
             'EDPRI' => [
                 [
                     'name' => 'Desarrollo Socio Afectivo y Sexualidad',
-                    'semester' => 2,
+                    'period' => 2,
                     'component' => 'CFPE',
                     'modality' => 'online',
                     'credits' => 2,
@@ -386,7 +386,7 @@ class PensumSeeder extends Seeder
                 ],
                 [
                     'name' => 'Educación Alimentaria y Nutrición',
-                    'semester' => 1,
+                    'period' => 1,
                     'component' => 'CFC',
                     'modality' => 'online',
                     'credits' => 2,

@@ -32,11 +32,11 @@ export function MiCarreraPensum({
     summary,
     pensum,
 }: StudentDashboardProps) {
-    const durationSemesters = profile?.duration_semesters ?? pensum.length;
-    const durationYears = durationSemesters / 2;
+    const durationPeriods = profile?.duration_periods ?? pensum.length;
+    const durationYears = durationPeriods / 2;
     const durationLabel = `${durationYears % 1 === 0 ? durationYears : durationYears.toFixed(1)} ${
         durationYears === 1 ? 'año' : 'años'
-    } (${durationSemesters} ${durationSemesters === 1 ? 'período' : 'períodos'})`;
+    } (${durationPeriods} ${durationPeriods === 1 ? 'período' : 'períodos'})`;
 
     return (
         <div className="space-y-6">
@@ -79,7 +79,7 @@ export function MiCarreraPensum({
                 </div>
             </div>
 
-            {/* Mapa curricular por semestre */}
+            {/* Mapa curricular por período */}
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <h3 className="font-display text-lg font-bold text-upel-navy dark:text-foreground">
@@ -115,12 +115,12 @@ export function MiCarreraPensum({
                 ) : (
                     pensum.map((group) => (
                         <div
-                            key={group.semester}
+                            key={group.period}
                             className="rounded-2xl border border-border/80 bg-white p-6 shadow-sm dark:bg-card"
                         >
                             <h4 className="flex items-center gap-2 border-b border-border pb-3 text-xs font-extrabold tracking-wider text-upel-navy uppercase dark:text-foreground">
                                 <GraduationCap className="h-4 w-4 text-upel-gold" />
-                                Período {group.semester}
+                                Período {group.period}
                             </h4>
 
                             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

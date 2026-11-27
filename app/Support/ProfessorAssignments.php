@@ -62,7 +62,7 @@ final class ProfessorAssignments
             ->with('career')
             ->whereKey($subjectIds)
             ->orderBy('career_id')
-            ->orderBy('semester')
+            ->orderBy('period')
             ->orderBy('name')
             ->get();
     }

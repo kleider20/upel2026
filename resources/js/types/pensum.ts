@@ -4,7 +4,7 @@ export type PensumCareer = {
     code: string;
     icon: string;
     degree: string;
-    duration_semesters: number;
+    duration_periods: number;
     subjects_count: number;
     credits_total: number;
 };
@@ -30,7 +30,7 @@ export type PensumSubject = {
 };
 
 export type PensumPeriod = {
-    semester: number;
+    period: number;
     label: string;
     credits: number;
     subjects: PensumSubject[];

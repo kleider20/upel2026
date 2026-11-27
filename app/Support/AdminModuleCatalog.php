@@ -26,7 +26,7 @@ final class AdminModuleCatalog
             ],
             'students' => [
                 'title' => 'Estudiantes',
-                'description' => 'Consulta expedientes, carrera, semestre y promedio general.',
+                'description' => 'Consulta expedientes, carrera, período y promedio general.',
                 'permission' => Permission::StudentsView->value,
                 'icon' => 'users',
             ],
@@ -66,17 +66,17 @@ final class AdminModuleCatalog
                 'permission' => Permission::GradesView->value,
                 'icon' => 'clipboard-list',
             ],
+            'courses' => [
+                'title' => 'Cursos y talleres',
+                'description' => 'Oferta académica de formación continua según el grado de instrucción del destinatario.',
+                'permission' => Permission::CoursesView->value,
+                'icon' => 'graduation-cap',
+            ],
             'finance' => [
                 'title' => 'Finanzas',
                 'description' => 'Controla pagos, cobranza y estado financiero de los estudiantes.',
                 'permission' => Permission::FinanceView->value,
                 'icon' => 'wallet',
-            ],
-            'programs' => [
-                'title' => 'Postgrados y cursos',
-                'description' => 'Gestiona especializaciones, maestrías, doctorados y talleres.',
-                'permission' => Permission::ProgramsView->value,
-                'icon' => 'award',
             ],
             'banners' => [
                 'title' => 'Publicaciones de banner',

@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $identity_document
  * @property int|null $career_id
  * @property string $student_code
- * @property int $current_semester
+ * @property int $current_period
  * @property string $status
  * @property string|null $phone
  * @property string|null $personal_email
@@ -38,7 +38,7 @@ use Illuminate\Support\Carbon;
     'identity_document',
     'career_id',
     'student_code',
-    'current_semester',
+    'current_period',
     'status',
     'phone',
     'personal_email',
@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
     'birth_date',
     'birth_place',
     'emergency_contact',
+    'avatar_path',
     'shift',
     'advisor',
     'admission_year',
@@ -63,11 +64,22 @@ class StudentProfile extends Model
     protected function casts(): array
     {
         return [
-            'current_semester' => 'integer',
+            'current_period' => 'integer',
             'birth_date' => 'date',
             'admission_year' => 'integer',
             'graduation_year' => 'integer',
         ];
+    }
+
+    /**
+     * URL pública del avatar elegido por el estudiante, independiente de la
+     * fotografía del expediente (que sí requiere revisión administrativa).
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path !== null
+            ? '/storage/'.ltrim($this->avatar_path, '/')
+            : null;
     }
 
     /**

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import {
@@ -54,6 +54,7 @@ export default function ProfessorProfilePage({
 }) {
     const getInitials = useInitials();
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+    const photoInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<ProfileFormData>({
         position: record.position ?? '',
@@ -78,6 +79,20 @@ export default function ProfessorProfilePage({
 
         return () => URL.revokeObjectURL(url);
     }, [form.data.photo]);
+
+    const clearPhoto = () => {
+        if (form.data.photo !== null) {
+            form.setData('photo', null);
+
+            if (photoInputRef.current) {
+                photoInputRef.current.value = '';
+            }
+
+            return;
+        }
+
+        form.setData('remove_photo', true);
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -126,9 +141,11 @@ export default function ProfessorProfilePage({
                                 </h2>
                             </div>
                             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                                Sube una foto tipo carnet (JPG, PNG o WEBP,
-                                máximo 2 MB). Se usará como tu avatar en la
-                                landing y en la cabecera del portal.
+                                Elige una imagen (JPG, PNG o WEBP, máximo 2 MB)
+                                y se mostrará al instante en la vista previa.
+                                Puedes cambiarla o quitarla cuando quieras;
+                                sin imagen se usarán tus iniciales. Se publica
+                                en la landing y en la cabecera del portal.
                             </p>
 
                             <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -154,10 +171,11 @@ export default function ProfessorProfilePage({
                                     >
                                         <ImageUp className="size-3.5" />
                                         {avatarUrl
-                                            ? 'Cambiar fotografía'
-                                            : 'Subir fotografía'}
+                                            ? 'Cambiar imagen'
+                                            : 'Elegir imagen'}
                                     </label>
                                     <input
+                                        ref={photoInputRef}
                                         id="photo"
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
@@ -172,8 +190,10 @@ export default function ProfessorProfilePage({
                                     />
                                     <p className="mt-2 text-[0.68rem] text-muted-foreground">
                                         {form.data.photo
-                                            ? form.data.photo.name
-                                            : 'La foto se recorta en círculo dentro de la tarjeta.'}
+                                            ? `${form.data.photo.name} · vista previa activa`
+                                            : form.data.remove_photo
+                                              ? 'Se mostrarán tus iniciales al guardar.'
+                                              : 'La foto se recorta en círculo dentro de la tarjeta.'}
                                     </p>
                                     <InputError
                                         message={form.errors.photo}
@@ -182,23 +202,14 @@ export default function ProfessorProfilePage({
                                 </div>
                             </div>
 
-                            {record.photo_url && !form.data.remove_photo ? (
+                            {avatarUrl && !form.data.remove_photo ? (
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        if (form.data.photo) {
-                                            form.setData('photo', null);
-                                            form.setData('remove_photo', false);
-
-                                            return;
-                                        }
-
-                                        form.setData('remove_photo', true);
-                                    }}
+                                    onClick={clearPhoto}
                                     className="mt-4 inline-flex items-center gap-1.5 text-[0.68rem] font-bold text-red-700 transition-colors hover:text-red-800 dark:text-red-400"
                                 >
                                     <Trash2 className="size-3.5" />
-                                    Quitar fotografía
+                                    Quitar imagen
                                 </button>
                             ) : form.data.remove_photo ? (
                                 <button

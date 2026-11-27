@@ -29,7 +29,7 @@ type SubjectOption = {
     career_id: number;
     code: string;
     name: string;
-    semester: number;
+    period: number;
 };
 
 type SubjectRecord = {
@@ -37,7 +37,7 @@ type SubjectRecord = {
     career_id: number;
     code: string;
     name: string;
-    semester: number;
+    period: number;
     modality: string;
     component: string | null;
     type: string | null;
@@ -54,7 +54,7 @@ type SubjectFormData = {
     career_id: string;
     code: string;
     name: string;
-    semester: string;
+    period: string;
     modality: string;
     component: string;
     type: string;
@@ -71,7 +71,7 @@ type SubjectFormData = {
 type Props = {
     subject: SubjectRecord | null;
     defaultCareerId?: number | null;
-    defaultSemester?: number | null;
+    defaultPeriod?: number | null;
     returnTo?: string | null;
     careers: CareerOption[];
     subjects: SubjectOption[];
@@ -93,7 +93,7 @@ const inputClass =
 export default function AdminSubjectForm({
     subject,
     defaultCareerId,
-    defaultSemester,
+    defaultPeriod,
     returnTo,
     careers,
     subjects,
@@ -112,10 +112,10 @@ export default function AdminSubjectForm({
               : '',
         code: subject?.code ?? '',
         name: subject?.name ?? '',
-        semester: subject
-            ? String(subject.semester)
-            : defaultSemester
-              ? String(defaultSemester)
+        period: subject
+            ? String(subject.period)
+            : defaultPeriod
+              ? String(defaultPeriod)
               : '',
         modality: subject?.modality ?? '',
         component: subject?.component ?? 'CFPE',
@@ -134,7 +134,7 @@ export default function AdminSubjectForm({
 
     const suggestedCode = generateSubjectCode({
         name: form.data.name,
-        period: form.data.semester,
+        period: form.data.period,
         modality: form.data.modality,
         type: form.data.type,
     });
@@ -143,8 +143,8 @@ export default function AdminSubjectForm({
         !isEditing && suggestedCode !== '' && suggestedCode !== form.data.code;
 
     const selectedCareerId = Number(form.data.career_id);
-    const selectedSemester = Number(form.data.semester);
-    const showPrerequisites = selectedSemester > 1;
+    const selectedPeriod = Number(form.data.period);
+    const showPrerequisites = selectedPeriod > 1;
 
     const selectedCareerCode =
         careers.find((career) => career.id === selectedCareerId)?.code ?? null;
@@ -162,7 +162,7 @@ export default function AdminSubjectForm({
               .filter(
                   (option) =>
                       option.career_id === selectedCareerId &&
-                      option.semester === selectedSemester - 1,
+                      option.period === selectedPeriod - 1,
               )
               .sort((first, second) =>
                   first.name.localeCompare(second.name, 'es'),
@@ -191,24 +191,24 @@ export default function AdminSubjectForm({
      */
     const updateIdentification = (
         changes: Partial<
-            Pick<SubjectFormData, 'name' | 'semester' | 'modality' | 'type'>
+            Pick<SubjectFormData, 'name' | 'period' | 'modality' | 'type'>
         >,
     ) => {
         form.setData((current) => {
             const next = { ...current, ...changes };
-            const semester = Number(next.semester);
+            const period = Number(next.period);
             const careerId = Number(next.career_id);
             const keepsPrerequisite =
-                semester > 1 &&
+                period > 1 &&
                 next.prerequisites !== '' &&
                 subjects.some(
                     (option) =>
                         option.career_id === careerId &&
-                        option.semester === semester - 1 &&
+                        option.period === period - 1 &&
                         option.name === next.prerequisites,
                 );
 
-            if ('semester' in changes && !keepsPrerequisite) {
+            if ('period' in changes && !keepsPrerequisite) {
                 next.prerequisites = '';
             }
 
@@ -220,7 +220,7 @@ export default function AdminSubjectForm({
                 ...next,
                 code: generateSubjectCode({
                     name: next.name,
-                    period: next.semester,
+                    period: next.period,
                     modality: next.modality,
                     type: next.type,
                 }),
@@ -382,20 +382,20 @@ export default function AdminSubjectForm({
 
                             <div>
                                 <label
-                                    htmlFor="semester"
+                                    htmlFor="period"
                                     className={labelClass}
                                 >
                                     Periodo
                                 </label>
                                 <select
-                                    id="semester"
-                                    value={form.data.semester}
+                                    id="period"
+                                    value={form.data.period}
                                     onChange={(event) =>
                                         updateIdentification({
-                                            semester: event.target.value,
+                                            period: event.target.value,
                                         })
                                     }
-                                    aria-invalid={Boolean(form.errors.semester)}
+                                    aria-invalid={Boolean(form.errors.period)}
                                     className={inputClass}
                                 >
                                     <option value="">
@@ -411,7 +411,7 @@ export default function AdminSubjectForm({
                                     ))}
                                 </select>
                                 <InputError
-                                    message={form.errors.semester}
+                                    message={form.errors.period}
                                     className="mt-1 text-xs"
                                 />
                             </div>
@@ -761,8 +761,8 @@ export default function AdminSubjectForm({
                                         {selectedCareerId === 0
                                             ? 'Selecciona una carrera para ver sus materias del periodo anterior.'
                                             : prerequisiteOptions.length > 0
-                                              ? `Materias del periodo ${selectedSemester - 1} de la carrera seleccionada.`
-                                              : `La carrera no tiene materias registradas en el periodo ${selectedSemester - 1}.`}
+                                              ? `Materias del periodo ${selectedPeriod - 1} de la carrera seleccionada.`
+                                              : `La carrera no tiene materias registradas en el periodo ${selectedPeriod - 1}.`}
                                     </p>
                                     <InputError
                                         message={form.errors.prerequisites}

@@ -153,8 +153,8 @@ export default function ProfessorStudentsPage({
                                                 {subject.name}
                                             </p>
                                             <p className="mt-0.5 text-[0.65rem] font-semibold text-muted-foreground">
-                                                {subject.code} · Semestre{' '}
-                                                {subject.semester}
+                                                {subject.code} · Período{' '}
+                                                {subject.period}
                                                 {subject.cohort
                                                     ? ` · Cohorte ${subject.cohort}`
                                                     : ''}
@@ -236,9 +236,19 @@ export default function ProfessorStudentsPage({
                                                                 className="transition-colors hover:bg-upel-cloud/50 dark:hover:bg-muted/30"
                                                             >
                                                                 <td className="px-5 py-3.5 text-xs font-bold text-upel-navy dark:text-foreground">
-                                                                    {
+                                                                    {student.student_code ? (
+                                                                        <Link
+                                                                            href={professorRoutes.students.show.url(
+                                                                                student.student_code,
+                                                                            )}
+                                                                            title="Ver perfil público del estudiante"
+                                                                            className="text-upel-blue transition-colors hover:text-upel-navy hover:underline dark:hover:text-foreground"
+                                                                        >
+                                                                            {student.student_name}
+                                                                        </Link>
+                                                                    ) : (
                                                                         student.student_name
-                                                                    }
+                                                                    )}
                                                                 </td>
                                                                 <td className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">
                                                                     {student.student_code ??

@@ -2,9 +2,7 @@
 
 namespace App\Support;
 
-use App\Enums\AdmissionDocumentType;
 use App\Models\Admission;
-use App\Models\AdmissionDocument;
 use App\Models\StudentProfile;
 
 /**
@@ -16,7 +14,7 @@ final class StudentProfilePrivacy
     /**
      * Datos visibles para cualquier usuario con acceso al perfil.
      *
-     * @return array{name: string, photo_url: string|null, career: string|null, period_year: int|null, semester: int, shift: string|null, average: float|null}
+     * @return array{name: string, photo_url: string|null, career: string|null, period_year: int|null, period: int, shift: string|null, average: float|null}
      */
     public static function publicData(
         StudentProfile $profile,
@@ -28,24 +26,19 @@ final class StudentProfilePrivacy
             'photo_url' => self::photoUrl($profile, $admission),
             'career' => $profile->career?->name,
             'period_year' => $admission !== null ? $admission->period_year : $profile->admission_year,
-            'semester' => (int) $profile->current_semester,
+            'period' => (int) $profile->current_period,
             'shift' => $profile->shift ?? $admission?->shiftLabel(),
             'average' => $average !== null ? round($average, 1) : null,
         ];
     }
 
     /**
-     * URL pública de la fotografía tipo carnet del expediente.
+     * URL pública del avatar elegido por el estudiante. La fotografía del
+     * expediente es privada y solo se muestra al personal autorizado.
      */
     public static function photoUrl(StudentProfile $profile, ?Admission $admission): ?string
     {
-        $hasPhoto = $admission?->documents->contains(
-            static fn (AdmissionDocument $document): bool => $document->type === AdmissionDocumentType::Foto->value,
-        ) === true;
-
-        return $hasPhoto
-            ? route('admin.students.photo', ['student' => $profile->student_code])
-            : null;
+        return $profile->avatarUrl();
     }
 
     /**

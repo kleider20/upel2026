@@ -10,7 +10,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { courses, type CourseIcon } from '@/data/courses';
+import type { Course, CourseIcon } from '@/data/courses';
 import { Reveal } from '@/components/landing/reveal';
 import { SectionHeading } from '@/components/landing/ui/section-heading';
 
@@ -26,7 +26,7 @@ const courseIcons: Record<CourseIcon, LucideIcon> = {
 /**
  * Cursos y talleres de extensión académica.
  */
-export function Courses() {
+export function Courses({ courses }: { courses: Course[] }) {
     return (
         <section
             id="cursos"
@@ -51,7 +51,11 @@ export function Courses() {
                                     <div
                                         className="relative flex h-36 items-center justify-between overflow-hidden px-6"
                                         style={{
-                                            backgroundImage: course.gradient,
+                                            backgroundImage: course.image_url
+                                                ? `linear-gradient(180deg, rgba(10,37,64,0.25), rgba(10,37,64,0.65)), url(${course.image_url})`
+                                                : course.gradient,
+                                            backgroundSize: 'cover',
+                                            backgroundPosition: 'center',
                                         }}
                                     >
                                         <div
@@ -66,7 +70,7 @@ export function Courses() {
                                             {course.modality}
                                         </span>
                                         <span className="relative z-10 font-display text-4xl font-bold text-white/20">
-                                            {String(index + 1).padStart(2, '0')}
+                                            {String(course.number ?? index + 1).padStart(2, '0')}
                                         </span>
                                         <span className="absolute right-5 bottom-4 flex size-12 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
                                             <Icon

@@ -11,11 +11,11 @@ import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import type { StudentDashboardProps } from '@/types/student';
 
 export function MisMaterias({ subjects }: StudentDashboardProps) {
-    const [semesterFilter, setSemesterFilter] = useState<string>('todos');
+    const [periodFilter, setPeriodFilter] = useState<string>('todos');
     const [search, setSearch] = useState('');
 
-    const semesters = Array.from(
-        new Set(subjects.map((item) => item.semester).filter(Boolean)),
+    const periods = Array.from(
+        new Set(subjects.map((item) => item.pensum_period).filter(Boolean)),
     ).sort((a, b) => (a as number) - (b as number));
 
     const suspendedSubjects = subjects.filter(
@@ -23,9 +23,9 @@ export function MisMaterias({ subjects }: StudentDashboardProps) {
     );
 
     const filtered = subjects.filter((item) => {
-        const matchesSemester =
-            semesterFilter === 'todos' ||
-            String(item.semester) === semesterFilter;
+        const matchesPeriod =
+            periodFilter === 'todos' ||
+            String(item.pensum_period) === periodFilter;
         const matchesSearch =
             !search ||
             (item.subject?.toLowerCase() || '').includes(
@@ -36,7 +36,7 @@ export function MisMaterias({ subjects }: StudentDashboardProps) {
                 search.toLowerCase(),
             );
 
-        return matchesSemester && matchesSearch;
+        return matchesPeriod && matchesSearch;
     });
 
     return (
@@ -89,14 +89,14 @@ export function MisMaterias({ subjects }: StudentDashboardProps) {
                     </div>
 
                     <select
-                        value={semesterFilter}
-                        onChange={(e) => setSemesterFilter(e.target.value)}
+                        value={periodFilter}
+                        onChange={(e) => setPeriodFilter(e.target.value)}
                         className="h-10 rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-bold text-upel-navy focus:border-upel-blue focus:outline-none dark:bg-muted/50 dark:text-foreground"
                     >
-                        <option value="todos">Todos los semestres</option>
-                        {semesters.map((sem) => (
-                            <option key={sem} value={String(sem)}>
-                                Semestre {sem}
+                        <option value="todos">Todos los períodos</option>
+                        {periods.map((period) => (
+                            <option key={period} value={String(period)}>
+                                Período {period}
                             </option>
                         ))}
                     </select>
@@ -144,9 +144,9 @@ export function MisMaterias({ subjects }: StudentDashboardProps) {
 
                                 <div className="mt-3 space-y-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
                                     <div className="flex items-center justify-between">
-                                        <span>Semestre:</span>
+                                        <span>Período del pénsum:</span>
                                         <span className="font-bold text-upel-navy dark:text-foreground">
-                                            {item.semester}°
+                                            {item.pensum_period}°
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
@@ -162,7 +162,7 @@ export function MisMaterias({ subjects }: StudentDashboardProps) {
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span>Período:</span>
+                                        <span>Período académico:</span>
                                         <span className="font-bold text-upel-navy dark:text-foreground">
                                             {item.period ?? '2026-II'}
                                         </span>

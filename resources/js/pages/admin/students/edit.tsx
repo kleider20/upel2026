@@ -11,7 +11,7 @@ type StudentFormData = {
     identity_document: string;
     career_id: number | null;
     cohort: string;
-    current_semester: number;
+    current_period: number;
     status: string;
     phone: string;
     personal_email: string;
@@ -302,14 +302,14 @@ export default function AdminStudentEdit({
                                 }
                             />
                             <TextField
-                                id="current_semester"
-                                label="Semestre actual"
+                                id="current_period"
+                                label="Período actual"
                                 type="number"
-                                value={form.data.current_semester}
-                                error={form.errors.current_semester}
+                                value={form.data.current_period}
+                                error={form.errors.current_period}
                                 onChange={(value) =>
                                     form.setData(
-                                        'current_semester',
+                                        'current_period',
                                         Number(value),
                                     )
                                 }

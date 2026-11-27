@@ -135,7 +135,7 @@ test('academic managers can create a career with several offerings', function ()
             'name' => 'Educación Integral',
             'code' => 'edint',
             'description' => 'Formación integral para la etapa primaria.',
-            'duration_semesters' => 10,
+            'duration_periods' => 10,
             'is_active' => true,
             'offerings' => offeringsPayload(),
         ])
@@ -145,7 +145,7 @@ test('academic managers can create a career with several offerings', function ()
 
     expect($career)->not->toBeNull()
         ->and($career->name)->toBe('Educación Integral')
-        ->and($career->duration_semesters)->toBe(10)
+        ->and($career->duration_periods)->toBe(10)
         ->and($career->degree)->toBe('Licenciatura')
         ->and($career->modality)->toBe('mixta')
         ->and($career->offerings)->toHaveCount(2);
@@ -162,7 +162,7 @@ test('academic managers can create a career with landing details and an image', 
             'degree' => 'Licenciatura en Educación',
             'icon' => '📚',
             'image' => UploadedFile::fake()->image('primaria.jpg'),
-            'duration_semesters' => 8,
+            'duration_periods' => 8,
             'is_active' => true,
             'offerings' => offeringsPayload(),
         ])
@@ -191,7 +191,7 @@ test('academic managers can replace and remove a career image', function () {
             'code' => $career->code,
             'description' => null,
             'degree' => 'Licenciatura',
-            'duration_semesters' => 8,
+            'duration_periods' => 8,
             'is_active' => true,
             'image' => UploadedFile::fake()->image('nueva.png'),
             'offerings' => offeringsPayload(),
@@ -211,7 +211,7 @@ test('academic managers can replace and remove a career image', function () {
             'code' => $career->code,
             'description' => null,
             'degree' => 'Licenciatura',
-            'duration_semesters' => 8,
+            'duration_periods' => 8,
             'is_active' => true,
             'remove_image' => true,
             'offerings' => offeringsPayload(),
@@ -229,7 +229,7 @@ test('duplicate offering combinations are rejected', function () {
         ->post(route('admin.careers.store'), [
             'name' => 'Carrera duplicada',
             'code' => 'DUP',
-            'duration_semesters' => 8,
+            'duration_periods' => 8,
             'is_active' => true,
             'offerings' => [$offerings[0], $offerings[0]],
         ])
@@ -255,7 +255,7 @@ test('academic managers can update a career and replace its offerings', function
             'name' => 'Nombre actualizado',
             'code' => $career->code,
             'description' => null,
-            'duration_semesters' => 9,
+            'duration_periods' => 9,
             'is_active' => false,
             'offerings' => [
                 [
@@ -271,7 +271,7 @@ test('academic managers can update a career and replace its offerings', function
     $career->refresh();
 
     expect($career->name)->toBe('Nombre actualizado')
-        ->and($career->duration_semesters)->toBe(9)
+        ->and($career->duration_periods)->toBe(9)
         ->and($career->modality)->toBe('online')
         ->and($career->is_active)->toBeFalse()
         ->and($career->offerings)->toHaveCount(1)

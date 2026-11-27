@@ -59,9 +59,11 @@ class HandleInertiaRequests extends Middleware
                     'permissions' => $user->getAllPermissions()->pluck('name')->values(),
                     'portal_role' => $user->portalRole()?->value,
                     'portal_role_label' => $user->portalRole()?->label(),
-                    'avatar_url' => $user->isProfessor()
-                        ? $user->professorProfile?->photoUrl()
-                        : null,
+                    'avatar_url' => match (true) {
+                        $user->isProfessor() => $user->professorProfile?->photoUrl(),
+                        $user->isStudent() => $user->studentProfile?->avatarUrl(),
+                        default => null,
+                    },
                 ] : null,
             ],
             'flash' => [

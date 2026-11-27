@@ -62,14 +62,14 @@ function describe(professor: StudentTeacher): string {
     return parts.length > 0 ? `${parts.join('. ')}.` : 'Docente de la UPEL.';
 }
 
-function semesterLabel(semesters: number[]): string | null {
-    if (semesters.length === 0) {
+function periodLabel(periods: number[]): string | null {
+    if (periods.length === 0) {
         return null;
     }
 
-    return semesters.length === 1
-        ? `Semestre ${semesters[0]}°`
-        : `Semestres ${semesters.join(' · ')}`;
+    return periods.length === 1
+        ? `Período ${periods[0]}°`
+        : `Períodos ${periods.join(' · ')}`;
 }
 
 /** Cantidad de docentes distintos, aunque dicten en varios períodos. */
@@ -142,8 +142,8 @@ export function MisProfesores({ teachers }: StudentDashboardProps) {
 
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             {group.teachers.map((professor) => {
-                                const semesters = semesterLabel(
-                                    professor.semesters,
+                                const periods = periodLabel(
+                                    professor.periods,
                                 );
 
                                 return (
@@ -161,9 +161,9 @@ export function MisProfesores({ teachers }: StudentDashboardProps) {
                                         <p className="mt-1 text-[0.65rem] font-extrabold tracking-wide text-upel-gold uppercase">
                                             {professor.department}
                                         </p>
-                                        {semesters !== null ? (
+                                        {periods !== null ? (
                                             <p className="mt-1 text-[0.65rem] font-bold text-muted-foreground">
-                                                {semesters}
+                                                {periods}
                                             </p>
                                         ) : null}
                                         <p className="mt-2 flex-1 text-[0.72rem] leading-relaxed text-upel-slate dark:text-muted-foreground">

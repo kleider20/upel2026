@@ -36,7 +36,7 @@ export type LandingCareerSubject = {
 };
 
 export type LandingPensumPeriod = {
-    semester: number;
+    period: number;
     label: string;
     credits: number;
     subjects: LandingCareerSubject[];

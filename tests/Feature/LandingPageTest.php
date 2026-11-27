@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AdmissionWindowSetting;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\ProfessorProfile;
@@ -38,6 +39,34 @@ test('la landing habilita las preinscripciones desde el 2 de noviembre', functio
         );
 });
 
+test('la landing informa de la fecha de cierre cuando la preinscripción ya terminó', function () {
+    $this->travelTo(Carbon::parse('2027-01-13T10:00:00-04:00'));
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('canRegister', false)
+            ->where('preEnrollmentStatus', 'after')
+            ->where('preEnrollmentClosesAt', '2027-01-12T23:59:59-04:00')
+        );
+});
+
+test('la landing refleja el cierre manual de las preinscripciones', function () {
+    AdmissionWindowSetting::current()->update([
+        'mode' => AdmissionWindowSetting::MODE_CLOSED,
+    ]);
+
+    $this->travelTo(Carbon::parse('2026-11-10T10:00:00-04:00'));
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canRegister', false)
+            ->where('preEnrollmentStatus', 'manual')
+        );
+});
+
 test('la landing habilita la inscripción regular desde enero de 2027', function () {
     $this->travelTo(Carbon::parse('2027-01-12T08:00:00-04:00'));
 
@@ -59,7 +88,7 @@ test('la landing solo lista carreras con ofertas académicas activas', function 
         'description' => 'Formación para acompañar el desarrollo integral de niños y niñas en la etapa primaria, con herramientas didácticas innovadoras.',
         'degree' => 'Licenciatura',
         'icon' => '📚',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     CareerOffering::factory()->for($offered)->create([
@@ -135,7 +164,7 @@ test('la página pública de una carrera muestra su pensum agrupado por período
         'degree' => 'Licenciatura',
         'icon' => '📚',
         'modality' => 'presencial',
-        'duration_semesters' => 8,
+        'duration_periods' => 8,
     ]);
 
     CareerOffering::factory()->for($career)->create([
@@ -148,28 +177,28 @@ test('la página pública de una carrera muestra su pensum agrupado por período
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'DID-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 4,
         'is_active' => true,
     ]);
     Subject::factory()->for($career)->create([
         'name' => 'Psicología del Desarrollo',
         'code' => 'PSI-101',
-        'semester' => 1,
+        'period' => 1,
         'credits' => 3,
         'is_active' => true,
     ]);
     Subject::factory()->for($career)->create([
         'name' => 'Currículo',
         'code' => 'CUR-201',
-        'semester' => 2,
+        'period' => 2,
         'credits' => 5,
         'is_active' => true,
     ]);
     Subject::factory()->for($career)->create([
         'name' => 'Materia inactiva',
         'code' => 'INA-101',
-        'semester' => 3,
+        'period' => 3,
         'credits' => 2,
         'is_active' => false,
     ]);
@@ -189,11 +218,11 @@ test('la página pública de una carrera muestra su pensum agrupado por período
             ->where('career.offerings.0.modality_label', 'Online')
             ->where('career.offerings.0.schedule_label', 'Lunes a viernes')
             ->has('pensum', 2)
-            ->where('pensum.0.semester', 1)
+            ->where('pensum.0.period', 1)
             ->where('pensum.0.label', 'I')
             ->where('pensum.0.credits', 7)
             ->has('pensum.0.subjects', 2)
-            ->where('pensum.1.semester', 2)
+            ->where('pensum.1.period', 2)
             ->where('pensum.1.credits', 5)
         );
 });
@@ -207,7 +236,7 @@ test('la página pública de una carrera muestra los bloques de libre elección 
     Subject::factory()->for($career)->create([
         'name' => 'Didáctica General',
         'code' => 'DID-101',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFD',
         'type' => 'UNCO',
         'is_active' => true,
@@ -215,7 +244,7 @@ test('la página pública de una carrera muestra los bloques de libre elección 
     Subject::factory()->for($career)->create([
         'name' => 'Uncle Del Componente De Formación Contextualizada',
         'code' => 'EDPRI-UNCLE-101',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'is_elective_slot' => true,
@@ -227,7 +256,7 @@ test('la página pública de una carrera muestra los bloques de libre elección 
     Subject::factory()->for($career)->create([
         'name' => 'Educación Alimentaria y Nutrición',
         'code' => 'EAN-PA1ONLINEUNCLE',
-        'semester' => 1,
+        'period' => 1,
         'component' => 'CFC',
         'type' => 'UNCLE',
         'credits' => 2,
