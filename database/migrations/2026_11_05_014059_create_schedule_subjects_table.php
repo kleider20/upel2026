@@ -25,6 +25,8 @@ return new class extends Migration
 
             $table->unique(['schedule_id', 'position']);
             $table->unique(['schedule_id', 'subject_id']);
+            $table->json('date_times')->nullable()->after('dates');
+            $table->foreignId('classroom_id')->nullable()->after('professor_id')->constrained('classrooms')->nullOnDelete();
         });
     }
 

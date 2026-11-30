@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,9 +19,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon $due_date
  * @property Carbon|null $paid_at
  */
-#[Fillable(['student_id', 'concept', 'amount', 'status', 'due_date', 'paid_at'])]
+#[Fillable([
+    'nucleo_id', 'student_id', 'concept', 'amount', 'status', 'due_date', 'paid_at'])]
 class Payment extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<PaymentFactory> */
     use HasFactory;
 

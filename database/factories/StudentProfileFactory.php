@@ -18,6 +18,7 @@ class StudentProfileFactory extends Factory
     public function definition(): array
     {
         return [
+            'nucleo_id' => 1,
             'user_id' => User::factory(),
             'career_id' => Career::factory(),
             'student_code' => strtoupper(fake()->unique()->bothify('EST-####-###')),

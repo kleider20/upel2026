@@ -12,6 +12,7 @@ import { create as admissionCreate } from '@/routes/admissions';
 
 const navLinks = [
     { label: 'Inicio', href: '/#inicio' },
+    { label: 'Núcleos', href: '/nucleos' },
     { label: 'Nosotros', href: '/#nosotros' },
     { label: 'Carreras', href: '/#carreras' },
     { label: 'Online', href: '/#online' },

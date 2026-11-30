@@ -65,6 +65,12 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'database' => [
+            'driver' => 'database',
+            'table' => 'system_logs',
+            'level' => env('LOG_LEVEL', 'debug'),
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

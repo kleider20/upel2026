@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProgramType;
+use App\Models\Concerns\BelongsToNucleo;
 use App\Support\AcademicOptions;
 use Database\Factories\CareerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Storage;
  * @property bool $is_active
  */
 #[Fillable([
+    'nucleo_id',
     'name',
     'code',
     'program_type',
@@ -38,6 +40,8 @@ use Illuminate\Support\Facades\Storage;
 ])]
 class Career extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<CareerFactory> */
     use HasFactory;
 

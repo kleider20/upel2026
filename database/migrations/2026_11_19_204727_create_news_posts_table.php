@@ -22,6 +22,10 @@ return new class extends Migration
             $table->unsignedInteger('sort_order')->default(0);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+            $table->string('slug')->nullable()->after('title');
+            $table->longText('body')->nullable()->after('excerpt');
+            $table->string('visibility', 20)->default('public')->after('is_active');
+            $table->index('date');
         });
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\NucleoService;
+
 /**
  * Genera el PDF del horario de actividades presenciales del estudiante.
  *
@@ -79,6 +81,8 @@ final class StudentSchedulePdf
             );
         }
 
+        $this->textAt(52, 540, 'Código de verificación: '.app(NucleoService::class)->verificationCode(), 6.5, false, self::BLACK);
+
         return $this->assemble($this->content);
     }
 
@@ -93,9 +97,9 @@ final class StudentSchedulePdf
         $this->image('impm-logo.jpg', 538.38, 61.77, 50.31, 35.37);
 
         $this->centeredAt($center, 74, 'Universidad Pedagógica Experimental Libertador', 8, false, self::BLACK);
-        $this->centeredAt($center, 86, 'Instituto de Mejoramiento Profesional del Magisterio', 8, true, self::BLACK);
+        $this->centeredAt($center, 86, app(NucleoService::class)->getCurrentNucleoNombreCompleto() ?? 'EA La Guaira', 8, true, self::BLACK);
         $this->centeredAt($center, 97, 'Coordinación de Docencia', 8, false, self::BLACK);
-        $this->centeredAt($center, 108, 'Extensión Académica La Guaira', 8, false, self::BLACK);
+        $this->centeredAt($center, 108, 'Extensión Académica '.(app(NucleoService::class)->getCurrentNucleoNombre() ?? 'La Guaira'), 8, false, self::BLACK);
         $this->centeredAt($center, 121, (string) $schedule['title'], 9, true, self::BLACK);
 
         $this->line(52, 134, 782, 134, 1.2);

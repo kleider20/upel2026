@@ -321,7 +321,6 @@ class AdmissionController extends Controller
             'career' => $admission->career?->name,
             'period_year' => $admission->period_year,
             'converted_at' => $admission->converted_at?->format('d/m/Y h:i A'),
-            'initial_password' => $user->needsPasswordChange() ? $admission->id_number : null,
             'login_url' => route('login'),
         ];
     }

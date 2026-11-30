@@ -21,6 +21,17 @@ return new class extends Migration
             $table->unsignedSmallInteger('admission_year')->nullable();
             $table->unsignedSmallInteger('graduation_year')->nullable();
             $table->timestamps();
+            $table->string('phone', 30)->nullable()->after('status');
+            $table->string('personal_email')->nullable()->after('phone');
+            $table->string('address', 500)->nullable()->after('personal_email');
+            $table->date('birth_date')->nullable()->after('address');
+            $table->string('birth_place')->nullable()->after('birth_date');
+            $table->string('emergency_contact')->nullable()->after('birth_place');
+            $table->string('shift', 30)->nullable()->after('emergency_contact');
+            $table->string('advisor')->nullable()->after('shift');
+            $table->string('identity_document', 20)->nullable()->after('user_id')->index();
+            $table->string('cohort', 10)->nullable()->after('admission_year');
+            $table->string('avatar_path')->nullable()->after('emergency_contact');
         });
     }
 

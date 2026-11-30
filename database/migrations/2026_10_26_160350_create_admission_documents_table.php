@@ -26,6 +26,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['admission_id', 'type']);
+            $table->timestamp('review_requested_at')->nullable()->index();
         });
     }
 

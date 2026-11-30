@@ -943,10 +943,10 @@ test('un aspirante aprobado se convierte en estudiante con su perfil', function 
         ->and($user->studentProfile->student_code)->toBe('EST-2027-001')
         ->and($user->studentProfile->career_id)->toBe($admission->career_id)
         ->and($user->studentProfile->admission_year)->toBe(2027)
-        ->and(Hash::check($admission->id_number, $user->password))->toBeTrue()
+        ->and(Hash::check($admission->id_number, $user->password))->toBeFalse()
         ->and($user->needsPasswordChange())->toBeTrue();
 
-    expect(Storage::disk('local')->directoryExists('admissions/'.$admission->id_number))
+    expect(Storage::disk('local')->directoryExists('admissions/'.$admission->nucleo_id.'/'.$admission->id_number))
         ->toBeTrue();
 
     $admission->refresh();
@@ -955,7 +955,56 @@ test('un aspirante aprobado se convierte en estudiante con su perfil', function 
         ->and($admission->converted_user_id)->toBe($user->id)
         ->and($admission->converted_at)->not->toBeNull();
 
-    Mail::assertQueued(AdmissionConverted::class);
+    Mail::assertQueued(AdmissionConverted::class, static fn (AdmissionConverted $mail): bool => $mail->password !== null
+        && Hash::check($mail->password, $user->password));
+});
+
+test('la contraseña inicial se revela una sola vez al administrador', function () {
+    Mail::fake();
+    Storage::fake('local');
+
+    $admin = adminUserWithRole(Role::Admin->value);
+    $admission = Admission::factory()->approved()->create();
+    attachCompleteAdmissionDocuments($admission);
+
+    $response = $this->actingAs($admin)
+        ->post(route('admin.admissions.convert', ['admission' => $admission->code]));
+
+    $token = $response->getSession()->get('initial_password_token');
+    expect($token)->toBeString();
+
+    $first = $this->actingAs($admin)->get(route('admin.admissions.credentials', [
+        'admission' => $admission->code,
+        'token' => $token,
+    ]))->assertOk()->json();
+
+    $user = User::query()->where('email', $admission->email)->firstOrFail();
+
+    expect($first['email'])->toBe($user->email)
+        ->and(Hash::check($first['password'], $user->password))->toBeTrue();
+
+    $this->actingAs($admin)->get(route('admin.admissions.credentials', [
+        'admission' => $admission->code,
+        'token' => $token,
+    ]))->assertNotFound();
+});
+
+test('el administrador puede generar una nueva contraseña temporal', function () {
+    Mail::fake();
+    Storage::fake('local');
+
+    $admin = adminUserWithRole(Role::Admin->value);
+    $admission = Admission::factory()->approved()->create();
+    attachCompleteAdmissionDocuments($admission);
+
+    $this->actingAs($admin)
+        ->post(route('admin.admissions.convert', ['admission' => $admission->code]));
+
+    $response = $this->actingAs($admin)
+        ->post(route('admin.admissions.regenerate-password', ['admission' => $admission->code]));
+
+    expect($response->getSession()->get('initial_password_token'))->toBeString();
+    Mail::assertQueuedTimes(AdmissionConverted::class, 2);
 });
 
 test('la conversión asigna al estudiante la cohorte del período académico activo', function () {

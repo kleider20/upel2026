@@ -59,7 +59,7 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
             document.removeEventListener('pointerdown', closeOnOutsideClick);
     }, [notificationsOpen]);
 
-    const openNotification = (notificationId: string) => {
+    const openNotification = (notificationId: string, destination?: string | null) => {
         router.patch(
             read.url(notificationId),
             {},
@@ -67,7 +67,11 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
                 preserveScroll: true,
                 onSuccess: () => {
                     setNotificationsOpen(false);
-                    router.visit(studentTabHrefs.horario);
+                    const tab = destination !== null && destination !== undefined
+                        && destination in studentTabHrefs
+                        ? (destination as StudentTab)
+                        : 'horario';
+                    router.visit(studentTabHrefs[tab]);
                 },
             },
         );
@@ -140,6 +144,7 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
                                                     onClick={() =>
                                                         openNotification(
                                                             notification.id,
+                                                            notification.destination,
                                                         )
                                                     }
                                                     className="flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-upel-cloud/70 dark:hover:bg-muted/70"

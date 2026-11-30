@@ -17,12 +17,16 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RolePermissionSeeder::class,
+            NucleoSeeder::class,
+            SystemSettingSeeder::class,
+            DatabaseConnectionSeeder::class,
             AcademicSeeder::class,
             BannerSlideSeeder::class,
             NewsPostSeeder::class,
             CourseSeeder::class,
             ClassroomSeeder::class,
             AdminSeeder::class,
+            SuperAdminSeeder::class,
             EstudiantesDemoSeeder::class,
             AmadaPrimSeeder::class,
             PensumSeeder::class,

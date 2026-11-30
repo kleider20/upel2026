@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use Database\Factories\CourseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * Curso, taller o diplomado de formación continua publicado en la landing.
  */
 #[Fillable([
+    'nucleo_id',
     'name',
     'description',
     'modality',
@@ -25,6 +27,8 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class Course extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<CourseFactory> */
     use HasFactory;
 
@@ -118,6 +122,12 @@ class Course extends Model
     public function audienceLabel(): string
     {
         return self::audiences()[$this->audience] ?? 'Todo público';
+    }
+
+    /** Los cursos con núcleo nulo pertenecen al núcleo principal. */
+    public function inheritsPrincipalNucleo(): bool
+    {
+        return true;
     }
 
     public function modalityLabel(): string

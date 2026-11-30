@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -740,6 +741,7 @@ export default function AdminAdmissionsShow({
                     </aside>
                 </div>
             </div>
+            <InitialPasswordModal />
         </>
     );
 }

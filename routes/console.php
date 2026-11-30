@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('news:prune')->dailyAt('02:00');
+Schedule::command('db:health-check')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('db:backup')->hourly()->withoutOverlapping();

@@ -36,7 +36,7 @@ test('deans can manage ordinary roles and users without changing protected acces
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/roles/index')
             ->where('is_admin', false)
-            ->has('roles', 7)
+            ->has('roles', count(RoleEnum::cases()))
             ->has('permissions')
             ->has('users')
         );

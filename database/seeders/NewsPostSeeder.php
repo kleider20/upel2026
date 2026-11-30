@@ -72,7 +72,7 @@ class NewsPostSeeder extends Seeder
         foreach ($this->posts() as $post) {
             NewsPost::query()->firstOrCreate(
                 ['title' => $post['title']],
-                $post,
+                [...$post, 'slug' => NewsPost::uniqueSlug($post['title'])],
             );
         }
     }

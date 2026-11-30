@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use App\Support\AcademicOptions;
 use App\Support\EvaluationPlanGrading;
 use Database\Factories\EvaluationPlanFactory;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property-read AcademicPeriod $academicPeriod
  */
 #[Fillable([
+    'nucleo_id',
     'professor_id',
     'schedule_id',
     'subject_id',
@@ -39,6 +41,8 @@ use Illuminate\Support\Carbon;
 ])]
 class EvaluationPlan extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<EvaluationPlanFactory> */
     use HasFactory;
 

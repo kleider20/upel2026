@@ -13,13 +13,31 @@ Universidad Pedagógica Experimental Libertador (UPEL).
 | [`04-correcciones-pendientes.md`](./04-correcciones-pendientes.md)   | Errores, deudas técnicas e inconsistencias detectadas y aún abiertas.              |
 | [`05-correcciones-realizadas.md`](./05-correcciones-realizadas.md)   | Historial de correcciones ya aplicadas y verificadas.                              |
 | [`06-auditoria.md`](./06-auditoria.md)                               | Auditoría de seguridad, funcionalidad, CRUD, infraestructura y documentación.       |
+| [`07-plan-multinucleo.md`](./07-plan-multinucleo.md)                 | Brief, decisiones y fases del aislamiento por núcleo y del superadministrador.       |
+
+## Respaldos y multi-núcleo
+
+La base principal es `database/upel2026.db`. Los otros archivos son copias en frío;
+**no se cambia la conexión dentro de un request**.
+
+```bash
+php artisan db:backup                 # VACUUM INTO a database/upel2026backup.db
+php artisan db:backup --target=ruta   # respaldo en otra ruta (otro disco)
+php artisan db:health-check           # PRAGMA de integridad de las 3 conexiones
+php artisan db:restore ruta.db        # restaurar en modo mantenimiento
+php artisan setup:reset --force       # volver a mostrar el asistente de configuración
+```
+
+El scheduler ejecuta `db:health-check` cada 5 minutos y `db:backup` cada hora.
+El panel **Sistema → Bases de Datos** permite crear respaldos y descargar una copia
+ZIP protegida; el correo de la contraseña es opcional.
 
 ## Estado verificado
 
-- `php artisan test --compact` → **432 pruebas aprobadas, 4337 aserciones**.
+- `php artisan test --compact` → **521 pruebas aprobadas, 5213 aserciones**.
 - `npm run types:check` → sin errores.
 - `vendor/bin/pint --dirty --format agent` → sin cambios pendientes.
-- Última verificación: **19 de noviembre de 2026**.
+- Última verificación: **29 de noviembre de 2026**.
 
 ## Cómo mantener esta documentación
 

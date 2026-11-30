@@ -17,6 +17,7 @@ class SubjectFactory extends Factory
     public function definition(): array
     {
         return [
+            'nucleo_id' => 1,
             'career_id' => Career::factory(),
             'code' => strtoupper(fake()->unique()->bothify('SUB-###')),
             'name' => fake()->unique()->sentence(4),

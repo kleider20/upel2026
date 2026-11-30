@@ -68,7 +68,6 @@ type StudentAccess = {
     career: string | null;
     period_year: number;
     converted_at: string | null;
-    initial_password: string | null;
     login_url: string;
 };
 
@@ -525,11 +524,9 @@ function AdmissionDetailView({
                                     Contraseña inicial
                                 </dt>
                                 <dd className={valueClass}>
-                                    {admission.student.initial_password ?? (
-                                        <span className="text-emerald-700">
-                                            Ya definida
-                                        </span>
-                                    )}
+                                    <span className="text-emerald-700">
+                                        Enviada por correo
+                                    </span>
                                 </dd>
                             </div>
                             <div>

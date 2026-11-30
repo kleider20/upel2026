@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\NucleoContextResolver;
+use Database\Seeders\NucleoSeeder;
+use Database\Seeders\SystemSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,6 +20,12 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+pest()->beforeEach(function () {
+    $this->seed(NucleoSeeder::class);
+    $this->seed(SystemSettingSeeder::class);
+    app(NucleoContextResolver::class)->useNucleo(1);
+})->in('Feature');
 
 /*
 |--------------------------------------------------------------------------

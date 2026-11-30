@@ -8,6 +8,7 @@ import {
     FileSearch,
     FileText,
     GraduationCap,
+    ShieldAlert,
     Sparkles,
     TrendingUp,
 } from 'lucide-react';
@@ -102,8 +103,34 @@ export function Inicio({
                 </div>
             </div>
 
+            {studentEnrollment.is_suspended ? (
+                <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 dark:border-red-500/25 dark:bg-red-500/10">
+                    <div className="flex items-start gap-3">
+                        <ShieldAlert
+                            className="mt-0.5 h-5 w-5 shrink-0 text-red-600"
+                            aria-hidden="true"
+                        />
+                        <div>
+                            <p className="text-sm font-extrabold text-red-800 dark:text-red-200">
+                                Inscripciones suspendidas
+                            </p>
+                            <p className="mt-1 text-xs font-semibold text-red-700 dark:text-red-200">
+                                {studentEnrollment.suspension_message ??
+                                    'Has reprobado una materia por tercera vez. Debes dirigirte a control de estudios.'}
+                            </p>
+                            {studentEnrollment.suspension_resolution ? (
+                                <p className="mt-1 text-[0.68rem] font-semibold text-red-600/90 dark:text-red-300">
+                                    Estado: {studentEnrollment.suspension_resolution}
+                                </p>
+                            ) : null}
+                        </div>
+                    </div>
+                </section>
+            ) : null}
+
             {/* Ventana de inscripción de materias */}
-            {studentEnrollment.is_open || studentEnrollment.submitted ? (
+            {!studentEnrollment.is_suspended &&
+            (studentEnrollment.is_open || studentEnrollment.submitted) ? (
                 <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[linear-gradient(120deg,#0a2540_0%,#164b7d_100%)] p-5 text-white shadow-sm">
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-upel-gold-light">

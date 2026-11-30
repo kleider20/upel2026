@@ -1146,3 +1146,85 @@ más `store`, `update` y `destroy`
   administrador por migración.
 - **Pruebas:** `tests/Feature/AdminCourseTest.php` cubre permisos, listado, alta, edición,
   baja, validación, público objetivo, imagen/color y publicación dinámica en la landing.
+
+## 18. Plataforma multi-núcleo (28 de noviembre de 2026)
+
+**Rutas:** `/nucleos`, `/nucleos/{slug}`, `/admin/dashboard/system-settings`,
+`/admin/dashboard/database-manager`, `/setup/step1` a `/setup/step3`
+**Servicios:** `NucleoService`, `NucleoContextResolver`, `DatabaseManagerService`,
+`SetupStatusService`
+**Trait:** `BelongsToNucleo` aplicado a 15 modelos
+
+- Cada registro puede pertenecer a un núcleo; el contexto se resuelve por URL pública,
+  sesión del usuario o bandera `sees_all_nucleos` del admin matriz.
+- La landing matriz muestra todos los núcleos y el menú **Núcleos** abre el directorio
+  por ciudad/estado; cada landing de núcleo filtra carreras, profesores y noticias.
+- El administrador cambia el núcleo activo desde **Sistema → Configuración**, sin `.env`.
+- **Sistema → Bases de Datos** muestra las tres conexiones, el chequeo de salud y crea respaldos.
+- Los PDF de planilla y horario imprimen la Entidad Académica del núcleo activo y un
+  código de verificación `{codigo}-{YmdHis}-{6 hex}`.
+- Se aplanaron las migraciones `add_*`/`grant_*` y los grants viven en `RolePermissionSeeder`.
+- **Pruebas:** `tests/Feature/MultiNucleoTest.php` cubre aislamiento, admin global,
+  cambio de núcleo y código de verificación.
+
+## 19. Superadministrador y rescate de contraseñas (29 de noviembre de 2026)
+
+**Rutas:** `POST /admin/dashboard/users/{user}/reset-password`,
+`GET /admin/dashboard/users/{user}/password-credentials` y
+`POST /admin/dashboard/users/{user}/regenerate-password`
+**Controlador:** `AdminUserPasswordController`
+**Comando:** `php artisan users:reset-password {email} [--force]`
+**Seeder:** `SuperAdminSeeder` · **Servicios:** `InitialPasswordService`, `AuditLogger`
+**Permiso:** `users.password.reset` · **Rol:** `superadmin`
+
+- El permiso `users.password.reset` lo tienen administrador, decano, coordinador
+  académico y superadministrador. Personal administrativo y roles de portal no lo tienen.
+- El botón **Restablecer contraseña** aparece en el perfil de estudiante, en el
+  listado y perfil de profesores y en admisiones. Genera una contraseña aleatoria,
+  envía un correo en cola y fuerza `must_change_password = true` para el próximo ingreso.
+- El modal `initial-password-modal.tsx` se generalizó: recibe las URL de revelación y
+  regeneración desde el flash del servidor, consume un token de un solo uso y sirve
+  tanto para la conversión de admisiones como para los rescates.
+- El superadministrador tiene todos los permisos y `sees_all_nucleos = true`; su
+  contraseña se genera con `Str::password(32)`, se imprime **una sola vez** en consola
+  al sembrar y no se envía por correo. Un `db:seed` posterior no la sobrescribe.
+- El panel **nunca** puede restablecer al superadministrador ni asignar su rol: solo se
+  rescata con `php artisan users:reset-password superadmin@upel.edu.ve --force`, que
+  pide confirmación (omitida con `--force`), imprime la contraseña y deja auditoría.
+- Admin, decano y coordinador solo pueden socorrer a **estudiantes y profesores de su
+  propio núcleo**, aunque tengan `sees_all_nucleos`. El superadministrador es la única
+  excepción y también puede ayudar a admin, decano y coordinador.
+- La auditoría se escribe en `system_logs` mediante `AuditLogger`, porque Laravel 13
+  eliminó el driver `database` de logging (el canal configurado caía en `StreamHandler`).
+- `AdminSeeder` asigna el núcleo principal (`LG`) al administrador si no tenía uno, para
+  que el límite por núcleo sea operativo.
+- **Pruebas:** `tests/Feature/AdminPasswordResetTest.php` cubre matriz de permisos,
+  seeder, rescate por núcleo y rol, revelación única, comando Artisan, auditoría y
+  protección del rol superadministrador.
+
+## 20. Suspensión por tercer reprobazo y control de estudios (30 de noviembre de 2026)
+
+**Rutas:** `/admin/dashboard/suspensions`,
+`PUT /admin/dashboard/suspensions/{suspension}` y
+`POST /admin/dashboard/students/{student}/inscripcion-manual`
+**Modelo:** `StudentSuspension` · **Enum:** `SuspensionResolution`
+**Servicios:** `StudentSuspensionService`, `AuditLogger`
+**Permisos:** `students.suspension.manage`, `enrollments.manage`
+
+- La regla que bloquea la inscripción sigue siendo `StudentEnrollment::conditions()`
+  (`MAX_FAILED_ATTEMPTS = 3`, contador que se reinicia al aprobar). El nuevo registro
+  **no sustituye** ese cálculo: guarda el aviso, la decisión y la auditoría.
+- Al detectarse el tercer reprobazo se crea un caso `pendiente`, se notifica al
+  estudiante una sola vez por canal `database` y se oculta **Inscripción de Materias**
+  en el menú y en el resumen del portal (`studentEnrollment.is_suspended`).
+- Control de estudios puede dejar la inactividad **indefinida**, fijar una **fecha de
+  fin** o marcar el caso como **levantado**. La decisión se muestra en la planilla del
+  estudiante (`enrollment.suspension.detail`) y la campana abre el aviso en Inscripciones.
+- Coordinador académico y decano gestionan los casos de su núcleo; admin y
+  superadministrador tienen todos los permisos. El superadministrador no está limitado
+  por núcleo. Personal administrativo no participa.
+- La **inscripción manual** está fuera de ventana, prerrequisitos y créditos, y exige
+  un motivo; toda operación queda en `system_logs` mediante `AuditLogger`.
+- **Pruebas:** `tests/Feature/StudentSuspensionTest.php` cubre permisos, detección y
+  notificación única, ocultamiento del menú, decisiones, validación de fecha,
+  aislamiento por núcleo, inscripción manual y auditoría.

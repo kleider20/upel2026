@@ -22,7 +22,10 @@ import { index as newsIndex } from '@/routes/admin/news';
 import { index as inscripcionesIndex } from '@/routes/admin/inscripciones';
 import { index as preinscripcionesIndex } from '@/routes/admin/preinscripciones';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
+import { index as systemSettingsIndex } from '@/routes/admin/system-settings';
+import { index as databaseManagerIndex } from '@/routes/admin/database-manager';
 import { index as coursesIndex } from '@/routes/admin/courses';
+import { index as documentDirectoryIndex } from '@/routes/admin/document-directory';
 import {
     create as careersCreate,
     index as careersIndex,
@@ -32,6 +35,7 @@ import {
     index as schedulesIndex,
 } from '@/routes/admin/schedules';
 import { index as pensumsIndex } from '@/routes/admin/pensums';
+import { index as suspensionsIndex } from '@/routes/admin/suspensions';
 import {
     create as subjectsCreate,
     index as subjectsIndex,
@@ -201,6 +205,18 @@ const navigation: AdminNavGroup[] = [
                 permission: 'finance.view',
                 iconName: 'wallet',
             },
+            {
+                title: 'Suspensiones',
+                href: suspensionsIndex(),
+                permission: 'students.suspension.manage',
+                iconName: 'shield-alert',
+            },
+            {
+                title: 'Directorio documental',
+                href: documentDirectoryIndex(),
+                permission: 'documents.directory.manage',
+                iconName: 'folder-open',
+            },
         ],
     },
     {
@@ -217,6 +233,18 @@ const navigation: AdminNavGroup[] = [
                 href: adminModule('roles'),
                 permission: 'roles.manage',
                 iconName: 'shield-check',
+            },
+            {
+                title: 'Configuración',
+                href: systemSettingsIndex(),
+                permission: 'settings.manage',
+                iconName: 'settings',
+            },
+            {
+                title: 'Bases de Datos',
+                href: databaseManagerIndex(),
+                permission: 'settings.manage',
+                iconName: 'database',
             },
         ],
     },

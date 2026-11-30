@@ -47,6 +47,8 @@ return new class extends Migration
 
             $table->unique(['id_number', 'period_year']);
             $table->index(['status', 'created_at']);
+            $table->string('schedule', 30)->nullable()->after('modality');
+            $table->string('marital_status')->nullable()->after('gender');
         });
     }
 

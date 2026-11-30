@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentEnrollmentRequest;
 use App\Models\User;
+use App\Services\StudentSuspensionService;
 use App\Support\AdmissionWindow;
 use App\Support\StudentEnrollment;
 use App\Support\StudentEnrollmentSheetPdf;
@@ -17,6 +18,8 @@ use Inertia\Response as InertiaResponse;
 
 class StudentEnrollmentController extends Controller
 {
+    public function __construct(private readonly StudentSuspensionService $suspensions) {}
+
     /**
      * Página de inscripción de materias del siguiente período.
      */
@@ -37,8 +40,14 @@ class StudentEnrollmentController extends Controller
             );
         }
 
+        $enrollment = StudentEnrollment::for($user)->payload();
+        $enrollment['suspension'] = $this->suspensions->present(
+            $this->suspensions->forStudent($user),
+            $enrollment['suspension'],
+        );
+
         return Inertia::render('student/inscripciones/index', [
-            'enrollment' => StudentEnrollment::for($user)->payload(),
+            'enrollment' => $enrollment,
         ]);
     }
 

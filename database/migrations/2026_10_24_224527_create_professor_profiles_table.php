@@ -18,6 +18,10 @@ return new class extends Migration
             $table->string('department')->nullable();
             $table->string('academic_title')->nullable();
             $table->timestamps();
+            $table->string('identity_document', 20)->nullable()->after('employee_code');
+            $table->string('position')->nullable()->after('academic_title');
+            $table->text('bio')->nullable()->after('position');
+            $table->string('photo_path')->nullable()->after('bio');
         });
     }
 

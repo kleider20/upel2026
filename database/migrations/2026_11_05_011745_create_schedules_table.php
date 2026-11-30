@@ -23,6 +23,7 @@ return new class extends Migration
 
             $table->unique(['career_id', 'period', 'cohort']);
             $table->index(['career_id', 'period']);
+            $table->string('modality', 20)->nullable()->after('study_schedule');
         });
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use Database\Factories\ClassroomFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,9 +16,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int|null $capacity
  * @property bool $is_active
  */
-#[Fillable(['code', 'name', 'capacity', 'is_active'])]
+#[Fillable([
+    'nucleo_id', 'code', 'name', 'capacity', 'is_active'])]
 class Classroom extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<ClassroomFactory> */
     use HasFactory;
 

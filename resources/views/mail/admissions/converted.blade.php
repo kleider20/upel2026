@@ -7,13 +7,13 @@ Tu solicitud **{{ $admission->code }}** fue aprobada y ya creamos tu cuenta de
 estudiante en el campus virtual.
 
 **Correo de acceso:** {{ $user->email }}<br>
-**Contraseña inicial:** {{ $admission->id_number }} (tu cédula, sin la letra V ni puntos)<br>
+**Contraseña inicial:** {{ $password ?? '—' }}<br>
 **Carrera:** {{ $admission->career?->name ?? '—' }}<br>
 **Código de estudiante:** {{ $user->studentProfile?->student_code ?? '—' }}<br>
 **Período de ingreso:** {{ $admission->period_year }}
 
-Ingresa al portal de estudiantes con tu correo y tu cédula como contraseña. La
-primera vez te pediremos **definir una contraseña personal**; desde ese momento
+Ingresa al portal de estudiantes con tu correo y la contraseña inicial indicada.
+La primera vez te pediremos **definir una contraseña personal**; desde ese momento
 usarás esa nueva contraseña.
 
 <x-mail::button :url="route('login')">

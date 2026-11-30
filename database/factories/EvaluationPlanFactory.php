@@ -20,6 +20,7 @@ class EvaluationPlanFactory extends Factory
     public function definition(): array
     {
         return [
+            'nucleo_id' => 1,
             'professor_id' => User::factory(),
             'schedule_id' => Schedule::factory(),
             'subject_id' => Subject::factory(),

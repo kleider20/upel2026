@@ -17,6 +17,7 @@ class ProfessorProfileFactory extends Factory
     public function definition(): array
     {
         return [
+            'nucleo_id' => 1,
             'user_id' => User::factory(),
             'employee_code' => strtoupper(fake()->unique()->bothify('PROF-####')),
             'identity_document' => sprintf(

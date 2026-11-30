@@ -46,6 +46,7 @@ class AdminStudentProfileController extends Controller
         $canUpdateStatus = $canViewPrivate && $canReviewRequests;
         $canReviewDocuments = $canViewDocuments && $canReviewRequests;
         $canManage = $user->hasRole(Role::Admin->value);
+        $canResetPassword = $user->can(Permission::PasswordReset->value);
 
         $student->load([
             'career',
@@ -70,6 +71,10 @@ class AdminStudentProfileController extends Controller
                 : null,
             'can_view_private' => $canViewPrivate,
             'can_manage' => $canManage,
+            'can_reset_password' => $canResetPassword,
+            'reset_password_url' => $canResetPassword
+                ? route('admin.users.password.reset', ['user' => $student->user_id])
+                : null,
             'can_view_documents' => $canViewDocuments,
             'can_update_status' => $canUpdateStatus,
             'can_review_documents' => $canReviewDocuments,

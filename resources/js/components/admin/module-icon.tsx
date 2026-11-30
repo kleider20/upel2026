@@ -4,6 +4,9 @@ import {
     BookOpen,
     CalendarDays,
     ClipboardList,
+    Database,
+    FolderOpen,
+    Settings,
     GraduationCap,
     Images,
     Inbox,
@@ -12,6 +15,7 @@ import {
     LayoutGrid,
     Library,
     PlusCircle,
+    ShieldAlert,
     ShieldCheck,
     UserCog,
     Users,
@@ -30,11 +34,15 @@ const icons: Record<string, LucideIcon> = {
     award: Award,
     'user-cog': UserCog,
     'shield-check': ShieldCheck,
+    'shield-alert': ShieldAlert,
     dashboard: LayoutGrid,
     inbox: Inbox,
     layers: Layers,
     images: Images,
     newspaper: Newspaper,
+    database: Database,
+    'folder-open': FolderOpen,
+    settings: Settings,
 };
 
 /**

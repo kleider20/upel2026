@@ -31,8 +31,6 @@ cinco frentes:
 
 | ID | Hallazgo | Evidencia | Corrección |
 | -- | -------- | --------- | ---------- |
-| A1 | **Proxy ilimitado → evasión del límite de intentos de login.** Al confiar en todos los proxies, un atacante puede rotar `X-Forwarded-For` y obtener una clave de throttling distinta en cada intento, burlando el límite de 5/minuto. | `bootstrap/app.php:22` (`trustProxies(at: '*')`); `app/Providers/FortifyServiceProvider.php:146-150` | Restringir `trustProxies(at: IP_del_balanceador)` o eliminarlo si no hay proxy; incluir hash de sesión en la clave del limitador. |
-| M1 | **Contraseña inicial predecible y expuesta 60 días.** La contraseña inicial es la cédula, aparece en la página de seguimiento y se envía por correo; si el enlace firmado se filtra, da acceso directo. | `AdminAdmissionController.php:361-366`, `AdmissionController.php:324`, `config/admissions.php:49` | Generar contraseña aleatoria de un solo uso, enviarla solo por correo y quitar `initial_password` del payload Inertia. |
 | P-03 / P-07 | **Trámites ficticios mezclados con reales y solicitudes que se pierden.** Si no hay sesión se inyectan dos trámites inventados; lo que envía el estudiante se guarda en `session('student_tramites')`, se pierde al cerrar sesión y nunca llega al administrador. | `Student\DashboardController.php:308-327`, `TramiteController.php:33,45` | Tabla `tramites` con estado, fechas, responsable y observaciones; flujo recibido → en proceso → listo → entregado; eliminar los ejemplos. |
 | P-16 (ampliado) | **Tres botones que solo muestran `alert()` «Demo»:** constancia de estudios, constancia de notas y descarga de PDF de trámite. | `MiPerfil.tsx:230`, `MisCalificaciones.tsx:114`, `MisTramites.tsx:136` | Implementar endpoints de generación de PDF o retirar los botones. |
 | Módulo 3 | **Finanzas no operativas.** El módulo solo calcula totales sobre pagos sembrados: no hay alta/edición, recibos ni marcado automático de vencidos (el estado `vencido` solo existe en seeders). | `AdminModuleController.php:261-297`, `Payment.php:50-68` | CRUD de pagos, conceptos y vencimientos por período, job diario que marque vencidos, recibos y estados de cuenta en PDF. |
@@ -223,7 +221,7 @@ cinco frentes:
 
 ## Orden recomendado de ejecución
 
-1. Proxy confiable y credenciales (A1, M1, M2, M3, M4).
+1. Credenciales (M2, M3, M4).
 2. Persistencia de trámites y retirada de los botones demo (P-03, P-07, P-16).
 3. Worker de colas y cron en producción (infra).
 4. Módulo financiero operativo (módulo 3).

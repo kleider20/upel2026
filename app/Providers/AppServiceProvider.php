@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Services\DatabaseManagerService;
+use App\Services\NucleoContextResolver;
+use App\Services\NucleoService;
+use App\Services\SetupStatusService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(NucleoService::class);
+        $this->app->singleton(NucleoContextResolver::class);
+        $this->app->singleton(SetupStatusService::class);
+        $this->app->singleton(DatabaseManagerService::class);
     }
 
     /**
@@ -26,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        if (str_ends_with(request()->getHost(), '.trycloudflare.com')) {
+        if (app()->isProduction() || str_ends_with(request()->getHost(), '.trycloudflare.com')) {
             URL::forceScheme('https');
         }
     }

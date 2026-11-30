@@ -26,6 +26,7 @@ class AdminProfessorController extends Controller
         $search = trim($request->string('search')->toString());
         $canManage = $request->user()?->can(Permission::ProfessorsManage->value) ?? false;
         $canDelete = $request->user()?->can(Permission::ProfessorsDelete->value) ?? false;
+        $canResetPassword = $request->user()?->can(Permission::PasswordReset->value) ?? false;
         $professors = ProfessorProfile::query()
             ->with(['user:id,name,email', 'subjects.career:id,name,code'])
             ->withCount('subjects')
@@ -70,6 +71,9 @@ class AdminProfessorController extends Controller
                 'edit_url' => $canManage ? route('admin.professors.edit', $professor) : null,
                 'show_url' => route('admin.professors.show', $professor),
                 'delete_url' => $canDelete ? route('admin.professors.destroy', $professor) : null,
+                'reset_password_url' => $canResetPassword
+                    ? route('admin.users.password.reset', ['user' => $professor->user_id])
+                    : null,
             ]);
 
         return Inertia::render('admin/professors/index', [
@@ -85,6 +89,7 @@ class AdminProfessorController extends Controller
             ],
             'can_manage' => $canManage,
             'can_delete' => $canDelete,
+            'can_reset_password' => $canResetPassword,
         ]);
     }
 
@@ -97,6 +102,7 @@ class AdminProfessorController extends Controller
 
         $canManage = $request->user()?->can(Permission::ProfessorsManage->value) ?? false;
         $canDelete = $request->user()?->can(Permission::ProfessorsDelete->value) ?? false;
+        $canResetPassword = $request->user()?->can(Permission::PasswordReset->value) ?? false;
 
         $professor->load([
             'user:id,name,email,email_verified_at,must_change_password,created_at',
@@ -141,7 +147,11 @@ class AdminProfessorController extends Controller
                     ->all(),
                 'edit_url' => $canManage ? route('admin.professors.edit', $professor) : null,
                 'delete_url' => $canDelete ? route('admin.professors.destroy', $professor) : null,
+                'reset_password_url' => $canResetPassword
+                    ? route('admin.users.password.reset', ['user' => $professor->user_id])
+                    : null,
             ],
+            'can_reset_password' => $canResetPassword,
         ]);
     }
 

@@ -75,6 +75,17 @@ el esfuerzo de resolución.
 - **Solución:** agregar pruebas de creación de trámites cuando se persistan en base de
   datos (ver P-07).
 
+### P-19 · Canal de logging `database` inactivo en Laravel 13
+
+- **Archivo:** `config/logging.php`
+- **Problema:** el canal `database` declara el driver `database`, que Laravel 13 ya no
+  incluye; `Log::channel('database')` cae silenciosamente en un `StreamHandler`, así que
+  los eventos de `DatabaseManagerService`, `SetupController` y `SystemSettingsController`
+  no llegan a `system_logs`.
+- **Solución:** migrar esos llamados a `App\Services\AuditLogger` (que ya escribe en
+  `system_logs`) o convertir el canal en uno `custom` con un handler propio.
+- **Nota:** los flujos nuevos de reseteo ya usan `AuditLogger` y no dependen del canal.
+
 ## Baja
 
 ### P-11 · Páginas legacy sin uso

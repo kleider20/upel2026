@@ -9,6 +9,7 @@ use App\Models\EvaluationPlanScore;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\NucleoService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -45,6 +46,13 @@ final class StudentEnrollment
      */
     public const ENTITY = 'EA La Guaira';
 
+    /** Entidad Académica del núcleo activo, con respaldo para instalaciones antiguas. */
+    public static function entity(): string
+    {
+        return app(NucleoService::class)->getCurrentNucleoNombreCompleto()
+            ?? self::ENTITY;
+    }
+
     /**
      * Estado calculado una sola vez por solicitud.
      *
@@ -60,6 +68,16 @@ final class StudentEnrollment
     public static function for(User $student): self
     {
         return new self($student);
+    }
+
+    /**
+     * Materias con tres reprobazos consecutivos, calculadas desde las notas.
+     *
+     * @return Collection<int, Subject>
+     */
+    public function suspendedSubjects(): Collection
+    {
+        return $this->state()['suspended'];
     }
 
     /**
@@ -334,7 +352,7 @@ final class StudentEnrollment
                 'period' => $state['period']?->name,
                 'cohort' => $state['profile']?->cohort,
                 'specialty' => $this->uppercase($state['profile']?->career?->name),
-                'entity' => self::ENTITY,
+                'entity' => self::entity(),
                 'first_surname' => $names['first_surname'],
                 'second_surname' => $names['second_surname'],
                 'first_name' => $names['first_name'],

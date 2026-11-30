@@ -176,11 +176,17 @@ export function MisInscripciones({ enrollment }: MisInscripcionesProps) {
                                     {suspension.message ??
                                         'Has reprobado una materia tres veces. Debes dirigirte a control de estudios.'}
                                 </p>
-                                <p className="mt-2 text-[0.68rem] font-semibold text-red-600/90 dark:text-red-300">
-                                    Una materia reprobada puede cursarse un
-                                    máximo de tres veces. La coordinación debe
-                                    habilitar tu inscripción nuevamente.
-                                </p>
+                                {suspension.detail ? (
+                                    <p className="mt-2 text-[0.68rem] font-semibold text-red-600/90 dark:text-red-300">
+                                        {suspension.detail}
+                                    </p>
+                                ) : (
+                                    <p className="mt-2 text-[0.68rem] font-semibold text-red-600/90 dark:text-red-300">
+                                        Una materia reprobada puede cursarse un
+                                        máximo de tres veces. La coordinación
+                                        debe habilitar tu inscripción nuevamente.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -13,6 +13,8 @@ enum Permission: string
     case StudentsView = 'students.view';
     case StudentsViewPrivate = 'students.private.view';
     case StudentsManage = 'students.manage';
+    case StudentsSuspensionManage = 'students.suspension.manage';
+    case EnrollmentsManage = 'enrollments.manage';
 
     case ProfessorsView = 'professors.view';
     case ProfessorsManage = 'professors.manage';
@@ -37,6 +39,7 @@ enum Permission: string
     case AdmissionsDelete = 'admissions.delete';
     case AdmissionsReview = 'admissions.review';
     case AdmissionsWindow = 'admissions.window';
+    case DocumentsDirectoryManage = 'documents.directory.manage';
 
     case FinanceView = 'finance.view';
     case FinanceManage = 'finance.manage';
@@ -55,6 +58,7 @@ enum Permission: string
 
     case UsersView = 'users.view';
     case UsersManage = 'users.manage';
+    case PasswordReset = 'users.password.reset';
 
     case RolesManage = 'roles.manage';
     case SettingsManage = 'settings.manage';
@@ -72,6 +76,8 @@ enum Permission: string
             self::StudentsView => 'Ver estudiantes',
             self::StudentsViewPrivate => 'Ver información privada de estudiantes',
             self::StudentsManage => 'Gestionar estudiantes',
+            self::StudentsSuspensionManage => 'Gestionar suspensiones de estudiantes',
+            self::EnrollmentsManage => 'Inscribir estudiantes manualmente',
             self::ProfessorsView => 'Ver profesores',
             self::ProfessorsManage => 'Gestionar profesores',
             self::ProfessorsDelete => 'Eliminar profesores',
@@ -90,6 +96,7 @@ enum Permission: string
             self::AdmissionsDelete => 'Eliminar solicitudes de admisión',
             self::AdmissionsReview => 'Revisar solicitudes de admisión',
             self::AdmissionsWindow => 'Habilitar o deshabilitar las inscripciones',
+            self::DocumentsDirectoryManage => 'Gestionar el directorio documental de admisiones',
             self::FinanceView => 'Ver finanzas',
             self::FinanceManage => 'Gestionar finanzas',
             self::ProgramsView => 'Ver postgrados y cursos',
@@ -102,6 +109,7 @@ enum Permission: string
             self::NewsManage => 'Gestionar las noticias de la landing',
             self::UsersView => 'Ver usuarios',
             self::UsersManage => 'Gestionar usuarios',
+            self::PasswordReset => 'Restablecer contraseñas de estudiantes y profesores',
             self::RolesManage => 'Gestionar roles y permisos',
             self::SettingsManage => 'Gestionar configuración',
         };
@@ -127,6 +135,9 @@ enum Permission: string
             self::GradesView,
             self::GradesManage,
             self::EvaluationPlansDelete,
+            self::StudentsSuspensionManage,
+            self::EnrollmentsManage,
+            self::DocumentsDirectoryManage,
             self::ProgramsView,
             self::ProgramsManage,
         ];

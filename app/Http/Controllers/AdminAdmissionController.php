@@ -10,7 +10,6 @@ use App\Enums\Role;
 use App\Http\Requests\ReviewAdmissionDocumentRequest;
 use App\Http\Requests\UpdateAdmissionRequest;
 use App\Http\Requests\UpdateAdmissionStatusRequest;
-use App\Mail\AdmissionConverted;
 use App\Mail\AdmissionStatusChanged;
 use App\Models\AcademicPeriod;
 use App\Models\Admission;
@@ -19,14 +18,18 @@ use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\InitialPasswordService;
 use App\Support\AcademicOptions;
 use App\Support\AdmissionTimeline;
 use App\Support\StudentCodeGenerator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -329,6 +332,7 @@ class AdminAdmissionController extends Controller
         Request $request,
         Admission $admission,
         StudentCodeGenerator $codes,
+        InitialPasswordService $initialPasswords,
     ): RedirectResponse {
         abort_unless(
             $request->user()?->can(Permission::AdmissionsManage->value),
@@ -361,7 +365,7 @@ class AdminAdmissionController extends Controller
             $user = User::query()->create([
                 'name' => $admission->fullName(),
                 'email' => $admission->email,
-                'password' => $admission->id_number,
+                'password' => Hash::make(Str::random(32)),
                 'must_change_password' => true,
             ]);
 
@@ -400,14 +404,52 @@ class AdminAdmissionController extends Controller
             return $user;
         });
 
-        Mail::to($user->email)->queue(
-            new AdmissionConverted($admission->refresh(), $user),
-        );
+        $credentials = $initialPasswords->issue($user, $admission->refresh());
 
-        return back()->with(
-            'success',
-            'Estudiante creado con el código '.$user->studentProfile?->student_code.'. Se envió el correo de acceso.',
-        );
+        return back()
+            ->with('success', 'Estudiante creado con el código '.$user->studentProfile?->student_code.'. Se envió el correo de acceso.')
+            ->with($this->passwordFlash($credentials, $user, $admission->code));
+    }
+
+    /**
+     * Revela la contraseña inicial una sola vez al administrador.
+     */
+    public function revealCredentials(
+        Request $request,
+        Admission $admission,
+        InitialPasswordService $initialPasswords,
+    ): JsonResponse {
+        abort_unless($request->user()?->can(Permission::AdmissionsManage->value), 403);
+        abort_unless($admission->converted_user_id !== null, 404);
+
+        $token = (string) $request->query('token', '');
+        $password = $initialPasswords->reveal((int) $admission->converted_user_id, $token);
+
+        abort_if($password === null, 404, 'La contraseña inicial ya fue consultada o expiró.');
+
+        return response()->json([
+            'email' => $admission->email,
+            'password' => $password,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Genera una nueva contraseña temporal y reenvía el correo de acceso.
+     */
+    public function regeneratePassword(
+        Request $request,
+        Admission $admission,
+        InitialPasswordService $initialPasswords,
+    ): RedirectResponse {
+        abort_unless($request->user()?->can(Permission::AdmissionsManage->value), 403);
+        abort_unless($admission->converted_user_id !== null, 404);
+
+        $user = User::query()->findOrFail($admission->converted_user_id);
+        $credentials = $initialPasswords->issue($user, $admission);
+
+        return back()
+            ->with('success', 'Se generó una nueva contraseña temporal y se envió el correo.')
+            ->with($this->passwordFlash($credentials, $user, $admission->code));
     }
 
     /**
@@ -488,6 +530,24 @@ class AdminAdmissionController extends Controller
             'success',
             'El documento "'.$document->typeLabel().'" quedó como '.$status->label().'.',
         );
+    }
+
+    /**
+     * Expone al modal las URL de revelación y regeneración de la contraseña.
+     *
+     * @param  array{token: string, password: string}  $credentials
+     * @return array<string, string>
+     */
+    private function passwordFlash(array $credentials, User $user, string $admissionCode): array
+    {
+        return [
+            'initial_password_token' => $credentials['token'],
+            'initial_password_email' => $user->email,
+            'initial_password_subject' => $user->name,
+            'initial_password_code' => $admissionCode,
+            'initial_password_reveal_url' => route('admin.users.password.credentials', ['user' => $user->id]),
+            'initial_password_regenerate_url' => route('admin.users.password.regenerate', ['user' => $user->id]),
+        ];
     }
 
     /**

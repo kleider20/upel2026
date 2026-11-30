@@ -5,13 +5,17 @@ namespace App\Http\Middleware;
 use App\Enums\Permission;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\StudentSuspensionService;
 use App\Support\AdmissionWindow;
+use App\Support\StudentEnrollment;
 use App\Support\StudentReviewRequests;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(private readonly StudentSuspensionService $suspensions) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -81,6 +85,7 @@ class HandleInertiaRequests extends Middleware
                             'id' => $notification->id,
                             'title' => data_get($notification->data, 'title', 'Notificación'),
                             'message' => data_get($notification->data, 'message', ''),
+                            'destination' => data_get($notification->data, 'destination'),
                             'is_read' => $notification->read_at !== null,
                         ])
                         ->all(),
@@ -95,13 +100,15 @@ class HandleInertiaRequests extends Middleware
     /**
      * Ventana de inscripción que ven los estudiantes en su portal.
      *
-     * @return array{is_open: bool, submitted: bool, url: string, opens_at: string, closes_at: string, reason: string}
+     * @return array{is_open: bool, submitted: bool, is_suspended: bool, suspension_message: string|null, suspension_resolution: string|null, url: string, opens_at: string, closes_at: string, reason: string}
      */
     private function studentEnrollment(?User $user): array
     {
         $empty = [
             'is_open' => false,
             'submitted' => false,
+            'is_suspended' => false,
+            'suspension_message' => null,
             'url' => '',
             'opens_at' => '',
             'closes_at' => '',
@@ -113,13 +120,21 @@ class HandleInertiaRequests extends Middleware
         }
 
         $window = new AdmissionWindow;
+        $enrollment = StudentEnrollment::for($user);
+        $suspended = $enrollment->suspendedSubjects();
+        $suspension = $this->suspensions->sync($user);
 
         return [
-            'is_open' => $window->isEnrollmentOpen(),
+            'is_open' => $window->isEnrollmentOpen() && $suspended->isEmpty(),
             'submitted' => Enrollment::query()
                 ->where('student_id', $user->id)
                 ->whereHas('academicPeriod', static fn ($query) => $query->where('ends_at', '>=', now()))
                 ->exists(),
+            'is_suspended' => $suspended->isNotEmpty(),
+            'suspension_message' => $suspended->isNotEmpty()
+                ? 'Has reprobado una materia por tercera vez. Debes dirigirte a control de estudios.'
+                : null,
+            'suspension_resolution' => $suspension?->resolution->label(),
             'url' => route('student.enrollment.index', absolute: false),
             'opens_at' => $window->enrollmentOpensAt()->format('d/m/Y'),
             'closes_at' => $window->enrollmentClosesAt()->format('d/m/Y'),

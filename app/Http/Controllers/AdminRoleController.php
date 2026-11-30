@@ -54,7 +54,7 @@ class AdminRoleController extends Controller
                 'users_count' => $role->users_count,
                 'can_manage' => $this->canManageRole($user, $role),
                 'can_assign' => $isAdmin || (
-                    ! in_array($role->name, [RoleEnum::Admin->value, RoleEnum::Decano->value], true)
+                    ! in_array($role->name, [RoleEnum::Admin->value, RoleEnum::Decano->value, RoleEnum::SuperAdmin->value], true)
                     && $role->permissions->pluck('name')->intersect($systemPermissions)->isEmpty()
                 ),
                 'can_delete' => $this->canManageRole($user, $role)
@@ -314,6 +314,12 @@ class AdminRoleController extends Controller
 
         $roles = SpatieRole::query()->whereKey($validated['roles'])->with('permissions')->get();
         $permissions = SpatiePermission::query()->whereKey($validated['permissions'])->get();
+
+        if ($roles->contains('name', RoleEnum::SuperAdmin->value)) {
+            return back()->withErrors([
+                'roles' => 'El rol superadministrador no se puede asignar desde el panel.',
+            ]);
+        }
         $isAdmin = $request->user()?->hasRole(RoleEnum::Admin->value) ?? false;
         $currentRoleNames = $user->roles->pluck('name');
         $currentPermissionNames = $user->permissions->pluck('name');
@@ -332,7 +338,7 @@ class AdminRoleController extends Controller
         if (! $isAdmin && $newRoles->contains(
             static fn (SpatieRole $role): bool => in_array($role->name, [
                 RoleEnum::Admin->value,
-                RoleEnum::Decano->value,
+                RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
             ], true),
         )) {
             return back()->withErrors([
@@ -373,13 +379,19 @@ class AdminRoleController extends Controller
 
     private function canManageRole(?User $actor, SpatieRole $role): bool
     {
+        // El rol superadministrador se rige solo por el seeder: nadie puede
+        // modificarlo desde el panel, incluido el propio superadministrador.
+        if ($role->name === RoleEnum::SuperAdmin->value) {
+            return false;
+        }
+
         if ($actor?->hasRole(RoleEnum::Admin->value)) {
             return true;
         }
 
         if ($actor === null || in_array($role->name, [
             RoleEnum::Admin->value,
-            RoleEnum::Decano->value,
+            RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
         ], true)) {
             return false;
         }
@@ -389,7 +401,7 @@ class AdminRoleController extends Controller
                 $query->whereKey($actor->getKey())
                     ->orWhereHas('roles', static fn ($query) => $query->whereIn('name', [
                         RoleEnum::Admin->value,
-                        RoleEnum::Decano->value,
+                        RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
                     ]));
             })
             ->exists();
@@ -405,7 +417,7 @@ class AdminRoleController extends Controller
             return false;
         }
 
-        $protectedRoleNames = [RoleEnum::Admin->value, RoleEnum::Decano->value];
+        $protectedRoleNames = [RoleEnum::Admin->value, RoleEnum::Decano->value, RoleEnum::SuperAdmin->value];
 
         return ! $permission->roles()
             ->where(function ($query) use ($actor, $protectedRoleNames): void {
@@ -414,7 +426,7 @@ class AdminRoleController extends Controller
                         $query->whereKey($actor->getKey())
                             ->orWhereHas('roles', static fn ($query) => $query->whereIn('name', [
                                 RoleEnum::Admin->value,
-                                RoleEnum::Decano->value,
+                                RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
                             ]));
                     });
             })
@@ -424,7 +436,7 @@ class AdminRoleController extends Controller
                     $query->whereKey($actor->getKey())
                         ->orWhereHas('roles', static fn ($query) => $query->whereIn('name', [
                             RoleEnum::Admin->value,
-                            RoleEnum::Decano->value,
+                            RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
                         ]));
                 })
                 ->exists();
@@ -432,6 +444,10 @@ class AdminRoleController extends Controller
 
     private function canManageUser(?User $actor, User $target): bool
     {
+        if ($target->hasRole(RoleEnum::SuperAdmin->value)) {
+            return false;
+        }
+
         return $actor?->hasRole(RoleEnum::Admin->value)
             || ($actor !== null
                 && $actor->isNot($target)

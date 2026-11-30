@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\NucleoService;
+
 /**
  * Genera la planilla de Asesoría Académica e Inscripción (Diseño 2015).
  *
@@ -58,6 +60,7 @@ final class StudentEnrollmentSheetPdf
         $top = $this->drawBasicData($sheet);
         $top = $this->drawSubjects($sheet, $top);
         $this->drawOfficials($top);
+        $this->textAt(53, 770, 'Código de verificación: '.app(NucleoService::class)->verificationCode(), 7, false, self::BLACK);
 
         return $this->assemble($this->content);
     }
@@ -75,7 +78,7 @@ final class StudentEnrollmentSheetPdf
         $lines = [
             [48, 'República Bolivariana de Venezuela'],
             [59, 'Universidad Pedagógica Experimental Libertador'],
-            [70, 'Instituto de Mejoramiento Profesional del Magisterio'],
+            [70, app(NucleoService::class)->getCurrentNucleoNombreCompleto() ?? 'EA La Guaira'],
             [81, 'Secretaría'],
         ];
 

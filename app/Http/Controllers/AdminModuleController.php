@@ -107,6 +107,8 @@ class AdminModuleController extends Controller
                 'cells' => [
                     'student' => $profile->user->name,
                     'code' => $profile->student_code,
+                    'cedula' => $profile->identity_document ?? '',
+                    'cohort' => $profile->cohort ?? '',
                     'career' => data_get($profile->career, 'name') ?? '—',
                     'period' => (string) $profile->current_period,
                     'status' => $profile->statusLabel(),

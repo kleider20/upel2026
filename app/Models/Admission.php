@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
+use App\Models\Concerns\BelongsToNucleo;
 use App\Support\AcademicOptions;
 use Database\Factories\AdmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\URL;
  * @property Carbon|null $submitted_at
  */
 #[Fillable([
+    'nucleo_id',
     'code',
     'period_year',
     'first_name',
@@ -76,6 +78,8 @@ use Illuminate\Support\Facades\URL;
 ])]
 class Admission extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<AdmissionFactory> */
     use HasFactory;
 
@@ -126,7 +130,11 @@ class Admission extends Model
     }
 
     /**
-     * Directorio privado del expediente, identificado por la cédula.
+     * Directorio privado del expediente: admissions/{nucleo_id}/{cedula}.
+     *
+     * El núcleo va en la ruta para aislar los expedientes; se usa el id y no el
+     * código porque el código es editable. El directorio admite rutas legadas
+     * (sin el núcleo) en los documentos creados antes de este esquema.
      */
     public function documentsDirectoryPath(): string
     {
@@ -136,7 +144,9 @@ class Admission extends Model
             throw new \LogicException('La solicitud no tiene una cédula válida para crear su carpeta documental.');
         }
 
-        return trim((string) config('admissions.documents.path'), '/').'/'.$idNumber;
+        return trim((string) config('admissions.documents.path'), '/')
+            .'/'.(int) ($this->nucleo_id ?? 1)
+            .'/'.$idNumber;
     }
 
     /**

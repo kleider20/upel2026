@@ -10,6 +10,8 @@ import {
     Trash2,
     UserRound,
 } from 'lucide-react';
+import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
+import { ResetPasswordButton } from '@/components/admin/reset-password-button';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { index as professorsIndex } from '@/routes/admin/professors';
@@ -43,10 +45,12 @@ type Professor = {
     subjects: ProfessorSubject[];
     edit_url: string | null;
     delete_url: string | null;
+    reset_password_url: string | null;
 };
 
 type Props = {
     professor: Professor;
+    can_reset_password?: boolean;
 };
 
 const ROMAN_PERIODS = [
@@ -77,7 +81,7 @@ type CareerGroup = {
 /**
  * Perfil docente con sus datos de cuenta, resumen y materias asignadas.
  */
-export default function AdminProfessorShow({ professor }: Props) {
+export default function AdminProfessorShow({ professor, can_reset_password }: Props) {
     const careerGroups = useMemo(() => {
         const groups = professor.subjects.reduce<Record<string, CareerGroup>>(
             (acc, subject) => {
@@ -157,6 +161,13 @@ export default function AdminProfessorShow({ professor }: Props) {
                                     <Trash2 className="size-3.5" />
                                     Eliminar
                                 </button>
+                            ) : null}
+                            {can_reset_password && professor.reset_password_url ? (
+                                <ResetPasswordButton
+                                    url={professor.reset_password_url}
+                                    name={professor.name}
+                                    className="bg-white shadow-sm dark:bg-card"
+                                />
                             ) : null}
                             <Link
                                 href={professorsIndex()}
@@ -382,6 +393,8 @@ export default function AdminProfessorShow({ professor }: Props) {
                     )}
                 </section>
             </div>
+
+            <InitialPasswordModal />
         </>
     );
 }

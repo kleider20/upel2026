@@ -157,6 +157,7 @@ El panel es la única fuente de verdad para ambas ventanas.
 | Estudiante              | `estudiante`              | Público        | Campus del estudiante     |
 | Profesor                | `profesor`                | Público        | Carga de notas y materias |
 | Graduado                | `graduado`                | Público        | Récord y programas        |
+| Superadministrador      | `superadmin`              | Administrativo | Todos los núcleos y roles |
 | Administrador           | `admin`                   | Administrativo | Control total             |
 | Decano                  | `decano`                  | Administrativo | Académico + financiero    |
 | Coordinador académico   | `coordinador_academico`   | Administrativo | Académico                 |
@@ -173,6 +174,17 @@ El panel es la única fuente de verdad para ambas ventanas.
 | Personal administrativo | `dashboard.view` + `finance.view`, `finance.manage`                                                                                                                |
 | Decano                  | Académicos + financieros                                                                                                                                           |
 | Administrador           | Todos, incluidos `users.*`, `roles.manage`, `settings.manage`                                                                                                      |
+| Superadministrador      | Todos los permisos, con `sees_all_nucleos = true`; único autorizado a socorrer cuentas administrativas |
+
+`users.password.reset` permite generar contraseñas temporales a administrador, decano y
+coordinador académico, pero solo para estudiantes y profesores de su núcleo. El
+superadministrador es la excepción del límite de núcleo y su rescate se hace únicamente
+por Artisan; el panel nunca puede asignar su rol ni cambiar su contraseña.
+
+`students.suspension.manage` y `enrollments.manage` los tienen coordinador, decano,
+admin y superadministrador. Control de estudios es un departamento, no un rol: dentro
+de él pueden actuar coordinador o decano (o admin/superadmin). Personal administrativo
+no tiene estos permisos.
 
 Los usuarios con `students.view` pueden consultar el listado de estudiantes. Solo el rol
 administrador puede abrir, editar o eliminar perfiles estudiantiles. `plans.delete` permite
@@ -190,6 +202,17 @@ académico y administrador, y puede asignarse a un docente encargado.
 | Estudiante              | `estudiante@upel.edu.ve`     | `Estudiante12345!`     |
 | Profesor                | `profesor@upel.edu.ve`       | `Profesor12345!`       |
 | Graduado                | `graduado@upel.edu.ve`       | `Graduado12345!`       |
+
+El **superadministrador** (`superadmin@upel.edu.ve`) no tiene contraseña fija:
+`SuperAdminSeeder` genera una aleatoria de 32 caracteres, la imprime una sola vez en
+consola y exige cambiarla en el primer ingreso. Si se pierde, se rescata con:
+
+```bash
+php artisan users:reset-password superadmin@upel.edu.ve --force
+```
+
+El comando pide confirmación cuando no lleva `--force`, imprime la nueva contraseña
+y deja constancia en `system_logs`. Nunca envía la contraseña por correo.
 
 > El estudiante de demostración es **María Fernanda Pérez** (Educación Primaria, 5.º
 > período). El profesor es **Dra. Carmen Alicia Rojas**. El graduado es **Pedro José
@@ -255,7 +278,9 @@ según el rol y los módulos se agrupan en `/dashboard/estudiante/*`,
 `routes/estudiantes.php`, `routes/profesores.php` y `routes/graduados.php`, cargadas
 desde `routes/web.php`. El portal administrativo vive bajo `/admin/dashboard` y sus
 rutas están todas en `routes/admin.php` (`prefix('admin')` → `prefix('dashboard')`),
-cargado desde `routes/web.php`.
+cargado desde `routes/web.php`. El portal administrativo está en `routes/admin.php`
+bajo `prefix('admin')` → `prefix('dashboard')` y las landings por núcleo en
+`/nucleos/{slug}`.
 
 | Método | URI                                                      | Nombre                                | Acceso                                         |
 | ------ | -------------------------------------------------------- | ------------------------------------- | ---------------------------------------------- |

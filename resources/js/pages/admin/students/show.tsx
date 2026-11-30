@@ -17,6 +17,8 @@ import {
     UserRound,
 } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
+import { ResetPasswordButton } from '@/components/admin/reset-password-button';
 import {
     DocumentReview,
     type DocumentStatusOption,
@@ -123,6 +125,8 @@ type Props = {
     documents: StudentDocument[];
     edit_url?: string | null;
     delete_url?: string | null;
+    can_reset_password?: boolean;
+    reset_password_url?: string | null;
 };
 
 type DataItemProps = {
@@ -164,6 +168,8 @@ export default function StudentProfilePage({
     documents,
     edit_url,
     delete_url,
+    can_reset_password,
+    reset_password_url,
 }: Props) {
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -244,6 +250,13 @@ export default function StudentProfilePage({
                                     <Trash2 className="size-3.5" />
                                     Eliminar
                                 </button>
+                            ) : null}
+                            {can_reset_password && reset_password_url ? (
+                                <ResetPasswordButton
+                                    url={reset_password_url}
+                                    name={student.name}
+                                    className="bg-white shadow-sm dark:bg-card"
+                                />
                             ) : null}
                             <Link
                                 href={adminModule({ module: 'students' })}
@@ -858,6 +871,8 @@ export default function StudentProfilePage({
                     </section>
                 ) : null}
             </div>
+
+            <InitialPasswordModal />
         </>
     );
 }

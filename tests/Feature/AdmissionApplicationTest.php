@@ -163,7 +163,7 @@ test('un aspirante puede registrar su solicitud y recibe su código', function (
         ->and($admission->submitted_at)->not->toBeNull()
         ->and($admission->statusHistories()->count())->toBe(1);
 
-    Storage::disk('local')->assertExists('admissions/18765432');
+    Storage::disk('local')->assertExists('admissions/'.($admission->nucleo_id ?? 1).'/18765432');
     Mail::assertQueued(AdmissionReceived::class);
 });
 
@@ -560,7 +560,7 @@ test('el aspirante puede cargar un documento desde el seguimiento', function () 
     expect($document->type)->toBe('titulo_bachiller')
         ->and($document->status)->toBe('pendiente')
         ->and($document->original_name)->toBe('titulo.pdf')
-        ->and($document->path)->toStartWith('admissions/'.$admission->id_number.'/titulo_bachiller/');
+        ->and($document->path)->toStartWith('admissions/'.$admission->nucleo_id.'/'.$admission->id_number.'/titulo_bachiller/');
 
     Storage::disk('local')->assertExists($document->path);
 
@@ -807,7 +807,7 @@ test('la solicitud convertida muestra el acceso del estudiante en el seguimiento
             ->where('admission.student.career', $admission->career?->name)
             ->where('admission.student.period_year', $admission->period_year)
             ->where('admission.student.login_url', route('login'))
-            ->where('admission.student.initial_password', $admission->id_number)
+            ->missing('admission.student.initial_password')
         );
 });
 
@@ -822,8 +822,8 @@ test('una solicitud sin convertir no expone datos de acceso', function () {
         );
 });
 
-test('el seguimiento no repite la cédula cuando la contraseña ya fue definida', function () {
-    $user = User::factory()->create(['must_change_password' => false]);
+test('el seguimiento nunca expone la contraseña inicial', function () {
+    $user = User::factory()->create(['must_change_password' => true]);
     StudentProfile::factory()->create(['user_id' => $user->id]);
     $admission = Admission::factory()->create([
         'status' => AdmissionStatus::Convertida->value,
@@ -834,6 +834,6 @@ test('el seguimiento no repite la cédula cuando la contraseña ya fue definida'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admissions/status')
-            ->where('admission.student.initial_password', null)
+            ->missing('admission.student.initial_password')
         );
 });

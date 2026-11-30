@@ -3,11 +3,18 @@
 use App\Enums\Role;
 use App\Models\NewsPost;
 use App\Models\User;
+use Database\Seeders\NewsPostSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
+});
+
+test('el seeder genera slugs aunque los eventos del modelo estén desactivados', function () {
+    $this->seed(NewsPostSeeder::class);
+
+    expect(NewsPost::query()->whereNull('slug')->count())->toBe(0);
 });
 
 /**

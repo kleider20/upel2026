@@ -22,6 +22,7 @@ class AdmissionFactory extends Factory
         $periodYear = (int) config('admissions.period_year');
 
         return [
+            'nucleo_id' => 1,
             'code' => 'ASP-'.$periodYear.'-'.fake()->unique()->numerify('######'),
             'period_year' => $periodYear,
             'first_name' => fake()->firstName(),

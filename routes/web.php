@@ -6,9 +6,13 @@ use App\Http\Controllers\Auth\PasswordDefinitionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NewsletterSubscriptionController;
+use App\Http\Controllers\SetupController;
+use App\Http\Middleware\BlockSetupWizard;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('nucleos', [LandingController::class, 'nucleosIndex'])->name('nucleos.index');
+Route::get('nucleos/{nucleo:slug}', [LandingController::class, 'nucleoShow'])->name('nucleos.show');
 Route::get('carreras/{career:code}', [LandingController::class, 'career'])
     ->name('careers.show');
 Route::get('noticias', [LandingController::class, 'news'])->name('news.index');
@@ -52,6 +56,18 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')
         ->name('password.define.update');
 });
+
+Route::middleware(BlockSetupWizard::class)
+    ->prefix('setup')
+    ->name('setup.')
+    ->group(function () {
+        Route::get('step1', [SetupController::class, 'step1'])->name('step1');
+        Route::post('step1', [SetupController::class, 'storeStep1'])->name('step1.store');
+        Route::get('step2', [SetupController::class, 'step2'])->name('step2');
+        Route::post('step2', [SetupController::class, 'storeStep2'])->name('step2.store');
+        Route::get('step3', [SetupController::class, 'step3'])->name('step3');
+        Route::post('step3', [SetupController::class, 'storeStep3'])->name('step3.store');
+    });
 
 require __DIR__.'/admin.php';
 

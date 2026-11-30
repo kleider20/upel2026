@@ -19,6 +19,7 @@ class AdmissionConverted extends Mailable implements ShouldQueue
     public function __construct(
         public Admission $admission,
         public User $user,
+        public ?string $password = null,
     ) {}
 
     /**
@@ -41,6 +42,7 @@ class AdmissionConverted extends Mailable implements ShouldQueue
             with: [
                 'admission' => $this->admission,
                 'user' => $this->user,
+                'password' => $this->password,
             ],
         );
     }

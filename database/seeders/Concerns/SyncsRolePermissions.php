@@ -169,6 +169,7 @@ trait SyncsRolePermissions
     protected function permissionsForRole(RoleEnum $role): array
     {
         return match ($role) {
+            RoleEnum::SuperAdmin => PermissionEnum::values(PermissionEnum::cases()),
             RoleEnum::Admin => PermissionEnum::values(PermissionEnum::cases()),
             RoleEnum::Decano => array_values(array_unique(PermissionEnum::values([
                 ...PermissionEnum::academic(),
@@ -179,8 +180,12 @@ trait SyncsRolePermissions
                 PermissionEnum::AdmissionsReview,
                 PermissionEnum::AdmissionsWindow,
                 PermissionEnum::RolesManage,
+                PermissionEnum::PasswordReset,
             ]))),
-            RoleEnum::CoordinadorAcademico => PermissionEnum::values(PermissionEnum::academic()),
+            RoleEnum::CoordinadorAcademico => PermissionEnum::values([
+                ...PermissionEnum::academic(),
+                PermissionEnum::PasswordReset,
+            ]),
             RoleEnum::PersonalAdministrativo => PermissionEnum::values(PermissionEnum::finance()),
             RoleEnum::Profesor => [PermissionEnum::ProfessorPortal->value],
             RoleEnum::Estudiante => [PermissionEnum::StudentPortal->value],

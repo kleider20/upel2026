@@ -165,6 +165,7 @@ export type StudentNotificationItem = {
     id: string;
     title: string;
     message: string;
+    destination?: string | null;
     is_read: boolean;
 };
 
@@ -317,6 +318,9 @@ export type StudentProfessorPageProps = {
 export type StudentEnrollmentNotice = {
     is_open: boolean;
     submitted: boolean;
+    is_suspended: boolean;
+    suspension_message: string | null;
+    suspension_resolution: string | null;
     url: string;
     opens_at: string;
     closes_at: string;
@@ -379,6 +383,11 @@ export type StudentEnrollmentSuspension = {
     is_suspended: boolean;
     subjects: string[];
     message: string | null;
+    resolution?: string;
+    resolution_label?: string;
+    ends_at?: string | null;
+    reviewed?: boolean;
+    detail?: string;
 };
 
 export type StudentEnrollmentSheetRow = {

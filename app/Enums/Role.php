@@ -7,6 +7,7 @@ enum Role: string
     case Estudiante = 'estudiante';
     case Profesor = 'profesor';
     case Graduado = 'graduado';
+    case SuperAdmin = 'superadmin';
     case Admin = 'admin';
     case Decano = 'decano';
     case CoordinadorAcademico = 'coordinador_academico';
@@ -21,6 +22,7 @@ enum Role: string
             self::Estudiante => 'Estudiante',
             self::Profesor => 'Profesor',
             self::Graduado => 'Graduado',
+            self::SuperAdmin => 'Superadministrador',
             self::Admin => 'Administrador del sistema',
             self::Decano => 'Decano',
             self::CoordinadorAcademico => 'Coordinador académico',
@@ -34,6 +36,7 @@ enum Role: string
     public function description(): string
     {
         return match ($this) {
+            self::SuperAdmin => 'Acceso total a todos los núcleos, roles y permisos. Su contraseña solo se rescata por Artisan.',
             self::Admin => 'Control total del sistema, usuarios, roles y configuración institucional.',
             self::Decano => 'Supervisión académica y financiera; consulta expedientes y gestiona accesos sin alterar los propios ni los del administrador.',
             self::CoordinadorAcademico => 'Gestión de carreras, materias, profesores, estudiantes y notas.',
@@ -58,6 +61,7 @@ enum Role: string
     public static function adminPortalCases(): array
     {
         return [
+            self::SuperAdmin,
             self::Admin,
             self::Decano,
             self::CoordinadorAcademico,

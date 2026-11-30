@@ -20,6 +20,10 @@ return new class extends Migration
             $table->unsignedTinyInteger('duration_periods')->default(8);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+            $table->string('degree')->default('Licenciatura')->after('description');
+            $table->string('icon', 16)->nullable()->after('degree');
+            $table->string('image_path')->nullable()->after('icon');
+            $table->string('program_type', 20)->default('pregrado')->after('code');
         });
     }
 

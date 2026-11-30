@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "skills": {
+    "laravel-inertia-react": {
+      "source": "AsyrafHussin/agent-skills",
+      "commit": "54030f94ab3f847e682f6139c6acdcba4c7d0c90",
+      "sourceType": "github",
+      "skillPath": "skills/laravel-inertia-react/SKILL.md",
+      "computedHash": "a48b96ea852d3357f1738bf4f69d1359db8151610f424f5ebb32ce397df310f2",
+      "installMode": "copy"
+    },
+    "laravel-permission-development": {
+      "source": "spatie/laravel-permission",
+      "commit": "a153029f088553bec6fdea180e9ef6bb30e50c91",
+      "sourceType": "github",
+      "skillPath": "resources/boost/skills/laravel-permission-development/SKILL.md",
+      "computedHash": "bd2cee66b500fbaeeb485a81698856cbb7b5a93ada5711ccedad965c3117b0b9",
+      "installMode": "copy"
+    },
+    "shadcn": {
+      "source": "shadcn-ui/ui",
+      "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7",
+      "sourceType": "github",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",
+      "installMode": "copy"
+    }
+  }
+}

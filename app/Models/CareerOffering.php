@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use App\Support\AcademicOptions;
 use Database\Factories\CareerOfferingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,9 +18,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $shift
  * @property bool $is_active
  */
-#[Fillable(['career_id', 'modality', 'schedule', 'shift', 'is_active'])]
+#[Fillable([
+    'nucleo_id', 'career_id', 'modality', 'schedule', 'shift', 'is_active'])]
 class CareerOffering extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<CareerOfferingFactory> */
     use HasFactory;
 

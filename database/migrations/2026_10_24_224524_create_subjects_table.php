@@ -29,6 +29,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['career_id', 'code']);
+            $table->string('modality')->default('presencial')->after('period');
+            $table->boolean('is_elective_slot')->default(false);
         });
     }
 

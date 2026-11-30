@@ -98,6 +98,54 @@ avisos leídos.
 - Preferencias de notificación por usuario.
 - Cola de trabajos dedicada para envíos masivos.
 
+### 17. Correo institucional (componer, envío masivo y bandeja de entrada)
+
+**Estado:** idea analizada (sesión grill-me), no iniciada. Complementa —no duplica— el módulo 8
+(«Notificaciones y correo transaccional»): el objetivo es un **apartado de correo dentro del
+panel** para que la institución **redacte** y **envíe** correos a **correos personales** y
+pueda **ver correos dentro del proyecto**, no solo recibir notificaciones automáticas por
+evento.
+
+**Conclusión de análisis:**
+- **Es posible**, pero son **dos sub-módulos + una plantilla**. La skill `react-email` **solo**
+  renderiza plantillas HTML; **no** envía, **no** recibe, **no** compone, **no** selecciona
+  destinatarios y **no** es transporte. Un componente React en `resources/js/pages/mail`
+  sirve para el **componedor**, no para el email; el correo saliente no necesita react-email.
+  Skill `react-email` **no está instalada**.
+- **Salida (sí con el stack actual):** Laravel Mail + `Notifiable` (`app/Models/User.php` ya lo
+  usa); `spatie/laravel-permission` (`HasRoles`) para gating; destino correo personal
+  `StudentProfile::personal_email` (nulable) y `User::email`; **`ProfessorProfile` no tiene
+  email propio**; origen institucional `MAIL_FROM_*`. El envío masivo usa la cola dedicada del
+  módulo 8 (`ShouldQueue`, worker, batching).
+- **Transporte real pendiente:** hoy `.env.example` tiene `MAIL_MAILER=log` y sin Resend; sin
+  cambiar a `smtp` o proveedor API (`resend`/`mailgun`/`ses`/`postmark`) no sale ningún correo.
+- **Entrada (no nativa en Laravel):** no hay inbound; requiere proveedor de correo entrante con
+  **webhook firmado** (Resend Inbound, Postmark Inbound, Mailgun Routes, AWS SES inbound,
+  Cloudflare Email Workers), endpoint `POST`, verificación, tablas `emails`/`email_attachments`,
+  `storage`, HTTPS público. No confundir con `mailpit`/`log` local (solo salida).
+- **Plantilla:** Blade `<x-mail::message>` (p. ej.
+  `resources/views/mail/admissions/converted.blade.php`, `app/Mail/AdmissionConverted.php`) ya
+  funciona; `react-email` es **opcional** (`@react-email/*` + render a HTML `->html(...)`), no
+  reemplaza transporte ni inbound.
+
+**Sub-módulo A · Componer y enviar (salida):**
+- **Archivo:** `app/Http/Controllers/Admin/...`, `app/Mail/...`, `app/Notifications/...`,
+  `app/Http/Requests/...`
+- **Rutas:** `routes/admin.php`
+- **Frontend:** `resources/js/pages/mail/...` (Inertia + shadcn)
+- **Regla de negocio:** `students|professors|all|student:id|professor:id` resueltos contra DB;
+  origen `User::email`, destino `personal_email`/`User::email`; enviar en cola; permiso.
+- **Pruebas:** `tests/Feature/...`
+
+**Sub-módulo B · Bandeja (ver enviados / recibir entrada):**
+- **Tablas propuestas:** `emails`, `email_attachments`
+- **Webhook:** proveedor inbound + verificación de firma
+- **Frontend:** inbox/lista + vista del mensaje
+
+**Preguntas abiertas (definen el esfuerzo ~10×):** ¿solo **componer de salida** o **bandeja
+con correo entrante**? ¿Bandeja **propia** de enviados vs. correo externo al proyecto? ¿Se
+reutiliza la skill `react-email` para plantillas institucionales?
+
 ### 9. Reportes y exportaciones
 
 **Falta:**

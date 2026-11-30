@@ -17,6 +17,7 @@ class ScheduleFactory extends Factory
     public function definition(): array
     {
         return [
+            'nucleo_id' => 1,
             'career_id' => Career::factory(),
             'period' => fake()->numberBetween(1, 8),
             'cohort' => fake()->numberBetween(2020, 2026).'-'.fake()->randomElement(['I', 'II']),

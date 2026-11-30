@@ -11,6 +11,8 @@ import {
     Search,
     Trash2,
 } from 'lucide-react';
+import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
+import { ResetPasswordButton } from '@/components/admin/reset-password-button';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { type Tone, toneClasses } from '@/components/portal/tone-badge';
@@ -42,6 +44,7 @@ type ProfessorRow = {
     show_url: string;
     edit_url: string | null;
     delete_url: string | null;
+    reset_password_url: string | null;
 };
 
 type PaginationLink = {
@@ -332,6 +335,16 @@ export default function AdminProfessorsIndex({
                                                             Editar
                                                         </Link>
                                                     ) : null}
+                                                    {professor.reset_password_url ? (
+                                                        <ResetPasswordButton
+                                                            url={
+                                                                professor.reset_password_url
+                                                            }
+                                                            name={professor.name}
+                                                            iconOnly
+                                                            className="px-2.5 py-2 text-[0.66rem]"
+                                                        />
+                                                    ) : null}
                                                     {can_delete &&
                                                     professor.delete_url ? (
                                                         <button
@@ -390,6 +403,8 @@ export default function AdminProfessorsIndex({
                     ) : null}
                 </section>
             </div>
+
+            <InitialPasswordModal />
         </>
     );
 }

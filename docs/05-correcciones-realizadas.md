@@ -270,6 +270,42 @@ corrección.
 - **Verificación:** `tests/Feature/StudentEnrollmentTest.php` (nuevo caso de corrección a
   aprobado), suite completa de Pest y revisión de los datos del estudiante de muestra.
 
+### A1 · Evasión del throttling de login por `X-Forwarded-For` — CORREGIDO
+
+- **Estado:** Corregido el 29/11/2026 (trasladado desde `06-auditoria.md`).
+- **Síntoma:** `bootstrap/app.php` confiaba en todos los proxies (`trustProxies(at: '*')`),
+  por lo que un atacante podía rotar `X-Forwarded-For` y cambiar la clave del limitador
+  de 5 intentos/minuto de Fortify.
+- **Corrección (29/11/2026):** se eliminó la confianza ciega en proxies; ahora se ignoran
+  los headers `X-Forwarded-*` salvo configuración explícita. En producción se fuerza
+  `https` en la generación de URLs y las cookies de sesión usan el flag `Secure` por
+  defecto (`config/session.php`). El limitador sigue siendo correo + IP real del peer.
+- **Archivos:** `bootstrap/app.php`, `app/Providers/AppServiceProvider.php`,
+  `config/session.php`, `tests/Feature/Auth/AuthenticationTest.php`,
+  `docs/06-auditoria.md`
+- **Verificación:** nueva prueba que rota `X-Forwarded-For` en cinco intentos y confirma
+  que el sexto recibe 429; 494 pruebas aprobadas, Pint y Larastan sin errores.
+
+### M1 · Contraseña inicial predecible y expuesta 60 días — CORREGIDO
+
+- **Estado:** Corregido el 29/11/2026 (trasladado desde `06-auditoria.md`).
+- **Síntoma:** la contraseña inicial era la cédula, aparecía en la página de
+  seguimiento firmada (60 días) y se enviaba por correo.
+- **Corrección:** al convertir se genera una contraseña aleatoria y se guarda solo
+  su hash; se envía `AdmissionConverted` en cola y se elimina `initial_password`
+  del payload Inertia. El administrador la ve una sola vez mediante un endpoint con
+  token de un solo uso (cifrado en caché, 10 min) y un modal con copia y
+  confirmación de cierre. Existe «Generar otra» para emitir una nueva contraseña.
+- **Archivos:** `app/Services/InitialPasswordService.php`,
+  `app/Http/Controllers/AdminAdmissionController.php`,
+  `app/Http/Controllers/AdmissionController.php`, `app/Mail/AdmissionConverted.php`,
+  `resources/views/mail/admissions/converted.blade.php`,
+  `resources/js/components/admin/initial-password-modal.tsx`,
+  `resources/js/pages/admin/admissions/{index,show}.tsx`,
+  `resources/js/pages/admissions/status.tsx`, `routes/admin.php`,
+  `tests/Feature/AdminAdmissionTest.php`, `tests/Feature/AdmissionApplicationTest.php`
+- **Verificación:** 496 pruebas aprobadas, `types:check`, Pint y build.
+
 ## Resumen de verificación final
 
 | Comprobación                             | Resultado                                                                                                                    |

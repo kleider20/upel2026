@@ -147,3 +147,24 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('rotar X-Forwarded-For no evita el límite de intentos de login', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Estudiante->value);
+
+    $payload = [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+        'portal' => Role::Estudiante->value,
+    ];
+
+    foreach (range(1, 5) as $attempt) {
+        $this->withHeader('X-Forwarded-For', '203.0.113.'.$attempt)
+            ->post(route('login.store'), $payload)
+            ->assertRedirect();
+    }
+
+    $this->withHeader('X-Forwarded-For', '203.0.113.99')
+        ->post(route('login.store'), $payload)
+        ->assertTooManyRequests();
+});

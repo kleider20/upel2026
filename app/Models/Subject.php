@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToNucleo;
 use App\Support\AcademicOptions;
 use App\Support\SubjectCode;
 use Database\Factories\SubjectFactory;
@@ -33,6 +34,7 @@ use Illuminate\Support\Str;
  * @property bool $is_active
  */
 #[Fillable([
+    'nucleo_id',
     'career_id',
     'code',
     'name',
@@ -51,6 +53,8 @@ use Illuminate\Support\Str;
 ])]
 class Subject extends Model
 {
+    use BelongsToNucleo;
+
     /** @use HasFactory<SubjectFactory> */
     use HasFactory;
 

@@ -191,6 +191,25 @@ test('administrators can access student lists and profiles', function () {
         );
 });
 
+test('students module exposes cedula and cohort for filtering', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Admin->value);
+    $student = User::factory()->create();
+    StudentProfile::factory()->for($student)->create([
+        'identity_document' => 'V-12345678',
+        'cohort' => '2025-I',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('admin.module', ['module' => 'students']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/resource')
+            ->where('rows.0.cells.cedula', 'V-12345678')
+            ->where('rows.0.cells.cohort', '2025-I')
+        );
+});
+
 test('administrators can access system modules', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::Admin->value);

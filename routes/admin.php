@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\DatabaseManagerController;
+use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\AdminAdmissionController;
 use App\Http\Controllers\AdminAdmissionWindowController;
 use App\Http\Controllers\AdminBannerController;
@@ -7,6 +9,7 @@ use App\Http\Controllers\AdminCareerController;
 use App\Http\Controllers\AdminClassroomController;
 use App\Http\Controllers\AdminCourseController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminDocumentDirectoryController;
 use App\Http\Controllers\AdminEntryController;
 use App\Http\Controllers\AdminLoginController;
 use App\Http\Controllers\AdminModuleController;
@@ -16,7 +19,9 @@ use App\Http\Controllers\AdminProfessorController;
 use App\Http\Controllers\AdminRoleController;
 use App\Http\Controllers\AdminScheduleController;
 use App\Http\Controllers\AdminStudentProfileController;
+use App\Http\Controllers\AdminStudentSuspensionController;
 use App\Http\Controllers\AdminSubjectController;
+use App\Http\Controllers\AdminUserPasswordController;
 use App\Http\Middleware\EnsureAdminPortal;
 use Illuminate\Support\Facades\Route;
 
@@ -44,12 +49,24 @@ Route::prefix('admin')->group(function () {
                 ->name('admissions.status');
             Route::post('admissions/{admission:code}/convert', [AdminAdmissionController::class, 'convert'])
                 ->name('admissions.convert');
+            Route::get('admissions/{admission:code}/credenciales', [AdminAdmissionController::class, 'revealCredentials'])
+                ->name('admissions.credentials');
+            Route::post('admissions/{admission:code}/regenerate-password', [AdminAdmissionController::class, 'regeneratePassword'])
+                ->name('admissions.regenerate-password');
             Route::get('admissions/{admission:code}/documents/{document}', [AdminAdmissionController::class, 'downloadDocument'])
                 ->name('admissions.documents.download');
             Route::get('admissions/{admission:code}/documents/{document}/ver', [AdminAdmissionController::class, 'previewDocument'])
                 ->name('admissions.documents.preview');
             Route::patch('admissions/{admission:code}/documents/{document}', [AdminAdmissionController::class, 'reviewDocument'])
                 ->name('admissions.documents.review');
+
+            Route::post('students/{student:student_code}/inscripcion-manual', [AdminStudentSuspensionController::class, 'manualEnrollment'])
+                ->name('students.manual-enrollment');
+
+            Route::get('suspensions', [AdminStudentSuspensionController::class, 'index'])
+                ->name('suspensions.index');
+            Route::put('suspensions/{suspension}', [AdminStudentSuspensionController::class, 'update'])
+                ->name('suspensions.update');
 
             Route::get('students/{student:student_code}/foto', [AdminStudentProfileController::class, 'photo'])
                 ->name('students.photo');
@@ -181,6 +198,13 @@ Route::prefix('admin')->group(function () {
             Route::get('pensums/{career:code}/pdf', [AdminPensumController::class, 'pdf'])
                 ->name('pensums.pdf');
 
+            Route::post('users/{user}/reset-password', [AdminUserPasswordController::class, 'store'])
+                ->name('users.password.reset');
+            Route::get('users/{user}/password-credentials', [AdminUserPasswordController::class, 'reveal'])
+                ->name('users.password.credentials');
+            Route::post('users/{user}/regenerate-password', [AdminUserPasswordController::class, 'regenerate'])
+                ->name('users.password.regenerate');
+
             Route::get('roles', [AdminRoleController::class, 'index'])
                 ->name('roles.index');
             Route::post('roles', [AdminRoleController::class, 'store'])
@@ -206,6 +230,40 @@ Route::prefix('admin')->group(function () {
                 ->name('inscripciones.update');
             Route::put('preinscripciones', [AdminAdmissionWindowController::class, 'updatePreinscripciones'])
                 ->name('preinscripciones.update');
+
+            Route::get('system-settings', [SystemSettingsController::class, 'index'])
+                ->name('system-settings.index');
+            Route::put('system-settings/nucleo', [SystemSettingsController::class, 'updateNucleo'])
+                ->name('system-settings.nucleo.update');
+            Route::get('database-manager', [DatabaseManagerController::class, 'index'])
+                ->name('database-manager.index');
+            Route::put('database-manager/switch', [DatabaseManagerController::class, 'switchDatabase'])
+                ->name('database-manager.switch');
+            Route::post('database-manager/check-health', [DatabaseManagerController::class, 'checkHealth'])
+                ->name('database-manager.check-health');
+            Route::post('database-manager/backup', [DatabaseManagerController::class, 'createBackup'])
+                ->name('database-manager.backup');
+            Route::post('database-manager/sync-global', [DatabaseManagerController::class, 'syncGlobalBackup'])
+                ->name('database-manager.sync-global');
+            Route::put('database-manager/{connection}', [DatabaseManagerController::class, 'updateConnection'])
+                ->name('database-manager.update');
+
+            Route::get('document-directory', [AdminDocumentDirectoryController::class, 'index'])
+                ->name('document-directory.index');
+            Route::get('document-directory/orphans', [AdminDocumentDirectoryController::class, 'orphans'])
+                ->name('document-directory.orphans');
+            Route::get('document-directory/preview', [AdminDocumentDirectoryController::class, 'preview'])
+                ->name('document-directory.preview');
+            Route::post('document-directory/move', [AdminDocumentDirectoryController::class, 'move'])
+                ->name('document-directory.move');
+            Route::post('document-directory/discard', [AdminDocumentDirectoryController::class, 'discard'])
+                ->name('document-directory.discard');
+            Route::post('document-directory/apply', [AdminDocumentDirectoryController::class, 'apply'])
+                ->name('document-directory.apply');
+            Route::post('document-directory/{admission}/correct-cedula', [AdminDocumentDirectoryController::class, 'correctCedula'])
+                ->name('document-directory.correct-cedula');
+            Route::post('document-directory/{admission}/trash', [AdminDocumentDirectoryController::class, 'trash'])
+                ->name('document-directory.trash');
 
             Route::get('{module}', [AdminModuleController::class, 'index'])->name('module');
         });

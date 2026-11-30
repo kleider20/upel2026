@@ -100,7 +100,7 @@ export function Sidebar({
     const { studentEnrollment } = usePage<{
         studentEnrollment: StudentEnrollmentNotice;
     }>().props;
-    const enrollmentVisible = studentEnrollment.is_open;
+    const enrollmentVisible = studentEnrollment.is_open && !studentEnrollment.is_suspended;
 
     const sections: PortalNavSection[] = [
         {

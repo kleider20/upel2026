@@ -7,6 +7,7 @@ use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\Course;
 use App\Models\NewsPost;
+use App\Models\Nucleo;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Support\AdmissionWindow;
@@ -32,6 +33,51 @@ class LandingController extends Controller
     {
         return Inertia::render('landing/index', [
             ...$this->admissionWindowContext(),
+            'canEnroll' => $this->window->isEnrollmentOpen(),
+            'admissionWindow' => $this->window->bannerWindow(),
+            'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
+            'graduationDate' => $this->window->graduationAt()->toIso8601String(),
+            'careers' => $this->offeredCareers(),
+            'teachers' => $this->professors(),
+            'heroSlides' => $this->heroSlides(),
+            'newsPosts' => $this->newsPosts($request),
+            'courses' => $this->courses(),
+        ]);
+    }
+
+    /** Listado público de núcleos de la UPEL. */
+    public function nucleosIndex(): Response
+    {
+        return Inertia::render('nucleos/index', [
+            'nucleos' => Nucleo::query()
+                ->where('activo', true)
+                ->orderBy('nombre')
+                ->get()
+                ->map(static fn (Nucleo $nucleo): array => [
+                    'id' => $nucleo->id,
+                    'codigo' => $nucleo->codigo,
+                    'nombre' => $nucleo->nombre,
+                    'nombre_completo' => $nucleo->nombre_completo,
+                    'slug' => $nucleo->slug,
+                    'direccion' => $nucleo->direccion,
+                    'url' => route('nucleos.show', ['nucleo' => $nucleo->slug]),
+                ])
+                ->all(),
+        ]);
+    }
+
+    /** Landing particular de un núcleo con su información. */
+    public function nucleoShow(Request $request, Nucleo $nucleo): Response
+    {
+        abort_unless($nucleo->activo, 404);
+
+        return Inertia::render('landing/index', [
+            ...$this->admissionWindowContext(),
+            'nucleo' => [
+                'codigo' => $nucleo->codigo,
+                'nombre' => $nucleo->nombre,
+                'nombre_completo' => $nucleo->nombre_completo,
+            ],
             'canEnroll' => $this->window->isEnrollmentOpen(),
             'admissionWindow' => $this->window->bannerWindow(),
             'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),

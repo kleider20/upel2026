@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
 import {
     ArrowLeft,
     Eye,
@@ -444,6 +445,7 @@ export default function AdminAdmissionsIndex({
                     ) : null}
                 </section>
             </div>
+            <InitialPasswordModal />
         </>
     );
 }
