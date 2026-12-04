@@ -4,9 +4,12 @@ namespace App\Services;
 
 use App\Enums\AdmissionDocumentStatus;
 use App\Enums\AdmissionDocumentType;
+use App\Enums\Permission;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Models\AdmissionDocumentRevision;
 use App\Models\Nucleo;
+use App\Models\NucleoMoveOperation;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -42,6 +45,38 @@ class DocumentDirectoryService
     }
 
     /**
+     * Ra�ces reconocidas para listar hu�rfanos y validar rutas.
+     *
+     * El esquema vigente es `admissions`, pero tambi�n se acepta la ra�z
+     * f�sica alternativa `documentos/admissions` (instalaciones con el disco
+     * bajo `documentos/`). Las escrituras nuevas usan `root()`.
+     *
+     * @return array<int, string>
+     */
+    public function roots(): array
+    {
+        $documentosRoot = trim((string) config('admissions.documents.documentos_root', 'documentos/'.$this->root()), '/');
+
+        return array_values(array_unique([$this->root(), $documentosRoot]));
+    }
+
+    /**
+     * Carpeta de papelera para archivos hu�rfanos, sin registro en BD.
+     */
+    public function orphansPapeleraPath(): string
+    {
+        return $this->root().'/orphans/papelera';
+    }
+
+    /**
+     * D�as de retenci�n en papelera antes de purga autom�tica.
+     */
+    public function trashRetentionDays(): int
+    {
+        return max(1, (int) config('admissions.documents.trash_retention_days', 90));
+    }
+
+    /**
      * Los archivos del disco que no tienen registro en la BD.
      *
      * @return array<int, array{path: string, name: string, size: int, nucleo_id: int|null}>
@@ -49,19 +84,37 @@ class DocumentDirectoryService
     public function orphans(?int $nucleoId): array
     {
         $disk = $this->disk();
-        $root = $this->root();
-        $prefixes = $nucleoId !== null
-            ? [$root.'/'.$nucleoId.'/']
-            : [$root.'/'];
 
-        $known = AdmissionDocument::query()->pluck('path')->all();
+        // Revisa tanto `admissions` como la raíz física `documentos/admissions`.
+        $prefixes = [];
+        foreach ($this->roots() as $root) {
+            $prefixes[] = $nucleoId !== null
+                ? $root.'/'.$nucleoId.'/'
+                : $root.'/';
+        }
+
+        // La papelera no es un huérfano; sus archivos se gestionan aparte.
+        $known = AdmissionDocument::withTrashed()->pluck('path')
+            ->merge(AdmissionDocumentRevision::withTrashed()->pluck('path'))
+            ->merge(AdmissionDocument::withTrashed()->pluck('papelera_original_path'))
+            ->merge(AdmissionDocumentRevision::withTrashed()->pluck('papelera_original_path'))
+            ->filter()
+            ->values()
+            ->all();
 
         $files = [];
+        $seen = [];
         foreach ($prefixes as $prefix) {
             foreach ($disk->allFiles($prefix) as $path) {
-                if (in_array($path, $known, true)) {
+                if (in_array($path, $known, true) || isset($seen[$path])) {
                     continue;
                 }
+
+                if ($this->isPapeleraPath($path)) {
+                    continue;
+                }
+
+                $seen[$path] = true;
 
                 $files[] = [
                     'path' => $path,
@@ -73,6 +126,51 @@ class DocumentDirectoryService
         }
 
         return $files;
+    }
+
+    /**
+     * Busca expedientes destino sin exponer todos los registros al cliente.
+     *
+     * @return array<int, array{id: int, code: string, id_number: string, formatted_id_number: string, applicant: string, nucleo_id: int, nucleo_label: string}>
+     */
+    public function searchDestinations(
+        string $search,
+        bool $crossNucleo,
+        ?int $actorNucleoId,
+        ?int $excludeAdmissionId = null,
+    ): array {
+        abort_if(! $crossNucleo && $actorNucleoId === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+
+        $like = '%'.$search.'%';
+
+        return Admission::query()
+            ->withoutGlobalScope('nucleo')
+            ->with('nucleo:id,codigo,nombre')
+            ->when(! $crossNucleo, static fn ($query) => $query->where('nucleo_id', $actorNucleoId))
+            ->when($excludeAdmissionId !== null, static fn ($query) => $query->where('id', '!=', $excludeAdmissionId))
+            ->where(static function ($query) use ($like): void {
+                $query->where('code', 'like', $like)
+                    ->orWhere('id_number', 'like', $like)
+                    ->orWhere('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like);
+            })
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->orderBy('id')
+            ->limit(20)
+            ->get()
+            ->map(static fn (Admission $admission): array => [
+                'id' => $admission->id,
+                'code' => $admission->code,
+                'id_number' => $admission->id_number,
+                'formatted_id_number' => $admission->formattedIdNumber(),
+                'applicant' => $admission->fullName(),
+                'nucleo_id' => (int) $admission->nucleo_id,
+                'nucleo_label' => $admission->nucleo
+                    ? $admission->nucleo->codigo.' · '.$admission->nucleo->nombre
+                    : '—',
+            ])
+            ->all();
     }
 
     /**
@@ -97,7 +195,7 @@ class DocumentDirectoryService
         try {
             DB::transaction(function () use ($admission, $newIdNumber, $oldIdNumber, $oldDir, $newDir, $disk, &$moved): void {
                 if ($disk->exists($oldDir) && ! $disk->exists($newDir)) {
-                    $moved = $disk->moveDirectory($oldDir, $newDir);
+                    $moved = $this->moveDirectory($disk, $oldDir, $newDir);
                 }
 
                 $admission->update(['id_number' => $newIdNumber]);
@@ -113,10 +211,18 @@ class DocumentDirectoryService
                         ]);
                     }
                 }
+
+                foreach ($admission->revisions as $revision) {
+                    if (str_starts_with((string) $revision->path, $oldDir.'/')) {
+                        $revision->update([
+                            'path' => $newDir.'/'.Str::of($revision->path)->after($oldDir.'/')->toString(),
+                        ]);
+                    }
+                }
             });
         } catch (Throwable $error) {
             if ($moved && $disk->exists($newDir)) {
-                $disk->moveDirectory($newDir, $oldDir);
+                $this->moveDirectory($disk, $newDir, $oldDir);
             }
 
             throw $error;
@@ -148,12 +254,12 @@ class DocumentDirectoryService
         $targetDir = $this->directory($target, $targetDigits);
         $disk = $this->disk();
         $counts = ['moved' => 0, 'quarantined' => 0];
-        $quarantine = $targetDir.'/_revisar/'.now()->format('YmdHis');
+        $quarantine = $targetDir.'/en_revision/'.now()->format('YmdHis');
 
         foreach ($disk->allFiles($sourceDir) as $path) {
             $relative = Str::of($path)->after($sourceDir.'/')->toString();
 
-            if (str_starts_with($relative, '_revisar/') || str_starts_with($relative, '_papelera/')) {
+            if (str_starts_with($relative, 'en_revision/') || str_starts_with($relative, 'papelera/')) {
                 continue;
             }
 
@@ -175,6 +281,13 @@ class DocumentDirectoryService
                     'path' => $destination,
                 ]);
 
+            AdmissionDocumentRevision::query()
+                ->where('path', $path)
+                ->update([
+                    'admission_id' => $target->id,
+                    'path' => $destination,
+                ]);
+
             $counts['moved']++;
         }
 
@@ -190,45 +303,967 @@ class DocumentDirectoryService
     }
 
     /**
-     * Mueve una carpeta completa a la papelera, sin borrado físico.
+     * Mueve un documento individual a otro expediente.
+     *
+     * Si el destino no tiene ese tipo, el documento pasa como oficial y conserva
+     * su estado. Si ya lo tiene, el archivo entra como revisión pendiente.
+     *
+     * @return array{revision: bool, path: string}
      */
-    public function trashFolder(Admission $admission, ?User $actor): void
-    {
-        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
-        $dir = $this->legacyDirectory($admission, $digits);
+    public function moveDocument(
+        AdmissionDocument $document,
+        Admission $source,
+        Admission $target,
+        bool $allowCrossNucleo,
+        ?User $actor,
+    ): array {
+        abort_if($source->id === $target->id, 422, 'El documento ya pertenece a ese expediente.');
+        abort_if($document->admission_id !== $source->id, 422, 'El documento no pertenece al expediente de origen.');
+
+        if (! $allowCrossNucleo) {
+            $this->assertSameNucleus($source, $target);
+        }
+
         $disk = $this->disk();
+        $sourcePath = (string) $document->path;
+        abort_unless($disk->exists($sourcePath), 404, 'El archivo del documento ya no existe.');
 
-        abort_unless($disk->exists($dir), 404, 'La carpeta ya no existe.');
+        $targetDigits = preg_replace('/\D+/', '', $target->id_number) ?? '';
+        abort_if($targetDigits === '', 422, 'La cédula destino no es válida.');
 
-        $trash = $this->root().'/_papelera/'.now()->format('YmdHis').'_'.$digits;
-        abort_unless($disk->moveDirectory($dir, $trash), 500, 'No se pudo mover la carpeta a la papelera.');
+        $targetDir = $this->directory($target, $targetDigits);
+        $type = (string) $document->type;
+        $moved = ['from' => null, 'to' => null];
 
-        $this->audit->log('Carpeta documental movida a papelera', [
+        try {
+            $result = DB::transaction(function () use ($document, $sourcePath, $target, $targetDir, $type, $disk, &$moved): array {
+                Admission::query()->withoutGlobalScope('nucleo')->whereKey($target->id)->lockForUpdate()->first();
+
+                $existing = AdmissionDocument::query()
+                    ->where('admission_id', $target->id)
+                    ->where('type', $type)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing === null) {
+                    $destination = $targetDir.'/'.$type.'/'.basename($sourcePath);
+                    $this->quarantineIfExists($disk, $destination, $targetDir);
+
+                    $disk->move($sourcePath, $destination);
+                    $moved = ['from' => $sourcePath, 'to' => $destination];
+
+                    $document->update([
+                        'admission_id' => $target->id,
+                        'path' => $destination,
+                    ]);
+
+                    return ['revision' => false, 'path' => $destination];
+                }
+
+                $hasPendingRevision = AdmissionDocumentRevision::query()
+                    ->where('admission_id', $target->id)
+                    ->where('type', $type)
+                    ->where('status', AdmissionDocumentStatus::Pendiente->value)
+                    ->lockForUpdate()
+                    ->exists();
+
+                abort_if(
+                    $hasPendingRevision,
+                    422,
+                    'Ya existe una revisión pendiente de este tipo en el expediente destino.',
+                );
+
+                $revisionPath = $targetDir.'/revision/'.$this->revisionFileName($disk, $targetDir, $type, $sourcePath);
+
+                $disk->move($sourcePath, $revisionPath);
+                $moved = ['from' => $sourcePath, 'to' => $revisionPath];
+
+                AdmissionDocumentRevision::query()->create([
+                    'admission_id' => $target->id,
+                    'type' => $type,
+                    'status' => AdmissionDocumentStatus::Pendiente->value,
+                    'original_name' => $document->original_name,
+                    'path' => $revisionPath,
+                    'mime_type' => $document->mime_type ?? $disk->mimeType($revisionPath),
+                    'size' => (int) ($document->size ?: $disk->size($revisionPath)),
+                    'notes' => null,
+                ]);
+
+                $document->forceDelete();
+
+                return ['revision' => true, 'path' => $revisionPath];
+            });
+        } catch (Throwable $error) {
+            $this->rollbackMovedFile($disk, $moved);
+
+            throw $error;
+        }
+
+        $this->audit->log(
+            $result['revision'] ? 'Documento movido como revisión pendiente' : 'Documento movido entre expedientes',
+            [
+                'actor_id' => $actor?->id,
+                'source_admission_id' => $source->id,
+                'target_admission_id' => $target->id,
+                'type' => $type,
+                'path' => $result['path'],
+                'revision' => $result['revision'],
+            ],
+        );
+
+        return $result;
+    }
+
+    /**
+     * Aprueba una revisión: el oficial anterior va a la papelera y la revisión
+     * ocupa su lugar como documento validado.
+     */
+    public function approveRevision(AdmissionDocumentRevision $revision, ?User $actor): void
+    {
+        abort_unless(
+            $revision->status === AdmissionDocumentStatus::Pendiente->value,
+            422,
+            'Solo se pueden aprobar revisiones pendientes.',
+        );
+
+        $disk = $this->disk();
+        abort_unless($disk->exists($revision->path), 404, 'El archivo de la revisión ya no existe.');
+
+        $admission = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id);
+        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
+        abort_if($digits === '', 422, 'La cédula del expediente no es válida.');
+
+        $admissionDir = $this->directory($admission, $digits);
+        $type = (string) $revision->type;
+        $revisionPath = (string) $revision->path;
+        $destination = null;
+
+        try {
+            DB::transaction(function () use ($revision, $admission, $admissionDir, $type, $disk, $actor, $revisionPath, &$destination): void {
+                Admission::query()->withoutGlobalScope('nucleo')->whereKey($admission->id)->lockForUpdate()->first();
+
+                $official = AdmissionDocument::query()
+                    ->where('admission_id', $admission->id)
+                    ->where('type', $type)
+                    ->lockForUpdate()
+                    ->first();
+
+                $destination = $official?->path;
+
+                if ($destination === null || ! str_starts_with((string) $destination, $admissionDir.'/')) {
+                    $destination = $admissionDir.'/'.$type.'/'.basename($revisionPath);
+                }
+
+                if ($destination !== $revisionPath && $disk->exists($destination)) {
+                    $this->moveToTrash($disk, $destination);
+                }
+
+                if ($destination !== $revisionPath) {
+                    $disk->move($revisionPath, $destination);
+                }
+
+                $attributes = [
+                    'path' => $destination,
+                    'original_name' => $revision->original_name,
+                    'mime_type' => $revision->mime_type ?? $disk->mimeType($destination),
+                    'size' => (int) ($revision->size ?: $disk->size($destination)),
+                    'status' => AdmissionDocumentStatus::Validado->value,
+                    'notes' => null,
+                    'reviewed_by' => $actor?->id,
+                    'reviewed_at' => now(),
+                    'review_requested_at' => null,
+                ];
+
+                if ($official !== null) {
+                    $official->update($attributes);
+                } else {
+                    $admission->documents()->create(['type' => $type, ...$attributes]);
+                }
+
+                $revision->forceDelete();
+            });
+        } catch (Throwable $error) {
+            if ($destination !== null && $destination !== $revisionPath && $disk->exists($destination) && ! $disk->exists($revisionPath)) {
+                $disk->move($destination, $revisionPath);
+            }
+
+            throw $error;
+        }
+
+        $this->audit->log('Revisión de documento aprobada', [
             'actor_id' => $actor?->id,
             'admission_id' => $admission->id,
-            'folder' => $dir,
+            'revision_id' => $revision->id,
+            'type' => $type,
+            'path' => $destination,
+        ]);
+    }
+
+    /**
+     * Rechaza una revisión sin borrar el archivo.
+     */
+    public function rejectRevision(AdmissionDocumentRevision $revision, ?string $notes, ?User $actor): void
+    {
+        abort_unless(
+            $revision->status === AdmissionDocumentStatus::Pendiente->value,
+            422,
+            'Solo se pueden rechazar revisiones pendientes.',
+        );
+
+        $revision->update([
+            'status' => AdmissionDocumentStatus::Rechazado->value,
+            'notes' => $notes,
+            'reviewed_by' => $actor?->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $this->audit->log('Revisión de documento rechazada', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $revision->admission_id,
+            'revision_id' => $revision->id,
+            'type' => $revision->type,
+            'notes' => $notes,
+        ]);
+    }
+
+    /**
+     * Elimina una revisión rechazada y mueve su archivo a la papelera.
+     */
+    public function retryRevision(AdmissionDocumentRevision $revision, ?User $actor): void
+    {
+        abort_unless(
+            $revision->status === AdmissionDocumentStatus::Rechazado->value,
+            422,
+            'Solo se pueden reintentar revisiones rechazadas.',
+        );
+
+        $disk = $this->disk();
+        $trash = $disk->exists($revision->path) ? $this->moveToTrash($disk, $revision->path) : null;
+
+        $revision->forceDelete();
+
+        $this->audit->log('Revisión de documento reintentada', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $revision->admission_id,
+            'revision_id' => $revision->id,
+            'type' => $revision->type,
             'trash' => $trash,
         ]);
     }
 
     /**
-     * Descarta un archivo (de cuarentena o huérfano) moviéndolo a la papelera.
+     * Cambia un expediente completo de núcleo, incluidos sus carpetas y registros.
+     *
+     * @return array{moved: int, quarantined: int, merged: bool}
      */
+    public function moveAdmissionToNucleo(Admission $admission, int $newNucleoId, ?User $actor): array
+    {
+        $nucleo = Nucleo::query()->findOrFail($newNucleoId);
+        $oldNucleoId = $admission->nucleo_id !== null ? (int) $admission->nucleo_id : null;
+
+        abort_if(
+            $oldNucleoId !== null && $oldNucleoId === (int) $nucleo->id,
+            422,
+            'El expediente ya pertenece a ese núcleo.',
+        );
+
+        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
+        abort_if($digits === '', 422, 'La cédula del expediente no es válida.');
+
+        $disk = $this->disk();
+        $sourceDir = $this->legacyDirectory($admission, $digits);
+        $targetDir = $this->root().'/'.$nucleo->id.'/'.$digits;
+        $counts = ['moved' => 0, 'quarantined' => 0, 'merged' => false];
+        $movedDirectory = false;
+        $operationId = (string) Str::uuid();
+        $convertedUserId = $admission->converted_user_id !== null ? (int) $admission->converted_user_id : null;
+        $convertedUser = $convertedUserId !== null ? User::withoutGlobalScope('nucleo')->whereKey($convertedUserId)->first() : null;
+        $preSnapshot = $this->nucleoMoveSnapshot($admission, $convertedUser);
+
+        if ($disk->exists($targetDir)) {
+            $registeredByAnotherAdmission = AdmissionDocument::query()
+                ->where('admission_id', '!=', $admission->id)
+                ->where('path', 'like', $targetDir.'/%')
+                ->exists();
+
+            abort_if(
+                $registeredByAnotherAdmission,
+                422,
+                'Ya existe un expediente registrado en el núcleo destino con esa cédula.',
+            );
+        }
+
+        try {
+            DB::transaction(function () use ($admission, $nucleo, $sourceDir, $targetDir, $disk, &$counts, &$movedDirectory): void {
+                if ($sourceDir !== $targetDir && $disk->exists($sourceDir)) {
+                    if ($disk->exists($targetDir)) {
+                        $counts['merged'] = true;
+                        $quarantine = $targetDir.'/en_revision/'.now()->format('YmdHis');
+
+                        foreach ($disk->allFiles($sourceDir) as $path) {
+                            $relative = Str::of($path)->after($sourceDir.'/')->toString();
+                            $destination = $targetDir.'/'.$relative;
+
+                            if ($disk->exists($destination)) {
+                                $this->quarantineFile($disk, $destination, $quarantine.'/'.$relative);
+                                $counts['quarantined']++;
+                            }
+
+                            $disk->makeDirectory(dirname($destination));
+                            $disk->move($path, $destination);
+                            $counts['moved']++;
+                        }
+
+                        $disk->deleteDirectory($sourceDir);
+                    } else {
+                        $counts['moved'] = count($disk->allFiles($sourceDir));
+                        $movedDirectory = $this->moveDirectory($disk, $sourceDir, $targetDir);
+                    }
+                }
+
+                $this->updateDocumentPaths($admission, $sourceDir, $targetDir);
+                $this->updateRevisionPaths($admission, $sourceDir, $targetDir);
+
+                $admission->update(['nucleo_id' => $nucleo->id]);
+
+                if ($admission->converted_user_id !== null) {
+                    User::withoutGlobalScope('nucleo')->whereKey($admission->converted_user_id)->update(['nucleo_id' => $nucleo->id]);
+                    StudentProfile::withoutGlobalScope('nucleo')
+                        ->where('user_id', $admission->converted_user_id)
+                        ->update(['nucleo_id' => $nucleo->id]);
+                }
+            });
+        } catch (Throwable $error) {
+            if ($movedDirectory && $disk->exists($targetDir) && ! $disk->exists($sourceDir)) {
+                $this->moveDirectory($disk, $targetDir, $sourceDir);
+            }
+
+            throw $error;
+        }
+
+        $admission->refresh();
+
+        if ($convertedUserId !== null) {
+            $convertedUser = User::withoutGlobalScope('nucleo')->whereKey($convertedUserId)->first();
+        }
+
+        NucleoMoveOperation::query()->create([
+            'id' => $operationId,
+            'type' => Permission::AdmissionsMoveNucleo->value,
+            'admission_id' => $admission->id,
+            'user_id' => $convertedUserId,
+            'actor_id' => $actor?->id,
+            'old_nucleo_id' => $oldNucleoId,
+            'new_nucleo_id' => $nucleo->id,
+            'snapshot' => [
+                'state' => $preSnapshot,
+                'source_folder' => $sourceDir,
+                'target_folder' => $targetDir,
+                'merged' => $counts['merged'],
+                'quarantined' => $counts['quarantined'],
+                'moved' => $counts['moved'],
+            ],
+            'post_snapshot' => [
+                'state' => $this->nucleoMoveSnapshot($admission, $convertedUser),
+                'source_folder' => $sourceDir,
+                'target_folder' => $targetDir,
+                'merged' => $counts['merged'],
+                'quarantined' => $counts['quarantined'],
+                'moved' => $counts['moved'],
+            ],
+            'status' => 'applied',
+        ]);
+
+        $this->audit->log('Expediente cambiado de núcleo', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $admission->id,
+            'old_nucleo_id' => $oldNucleoId,
+            'new_nucleo_id' => $nucleo->id,
+            'source_folder' => $sourceDir,
+            'target_folder' => $targetDir,
+            ...$counts,
+        ]);
+
+        return $counts;
+    }
+
+    /**
+     * Revierte un cambio de núcleo registrado.
+     *
+     * Normal solo si nada cambió después; forzado requiere revisión manual y no
+     * sobrescribe ni pierde `en_revision`.
+     */
+    public function rollbackNucleoMove(NucleoMoveOperation $operation, ?User $actor, bool $force): void
+    {
+        abort_unless($operation->type === Permission::AdmissionsMoveNucleo->value, 422, 'Operación no revertible.');
+        abort_unless($operation->status === 'applied', 422, 'La operación ya fue revertida.');
+        abort_if($operation->admission_id === null, 422, 'Operación sin expediente.');
+
+        $admission = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($operation->admission_id);
+        $snapshot = $operation->snapshot['state'] ?? [];
+
+        if (! $force && ! $this->nucleoMoveNothingChangedAfter($operation, $admission)) {
+            abort(422, 'El expediente cambió después de la operación; usa rollback forzado con revisión manual.');
+        }
+
+        $userId = $operation->user_id ?? $snapshot['user']['id'] ?? null;
+        $oldNucleoId = $snapshot['admission']['nucleo_id'] ?? $operation->old_nucleo_id;
+        $disk = $this->disk();
+
+        DB::transaction(function () use ($operation, $admission, $snapshot, $userId, $oldNucleoId, $disk, $actor, $force): void {
+            $admission->update(['nucleo_id' => $oldNucleoId]);
+
+            if ($userId !== null) {
+                User::withoutGlobalScope('nucleo')->whereKey($userId)->update(['nucleo_id' => $snapshot['user']['nucleo_id'] ?? null]);
+            }
+
+            foreach ($snapshot['profiles'] ?? [] as $profile) {
+                StudentProfile::withoutGlobalScope('nucleo')->whereKey($profile['id'])->update(['nucleo_id' => $profile['nucleo_id'] ?? null]);
+            }
+
+            foreach ($snapshot['documents'] ?? [] as $document) {
+                AdmissionDocument::query()->whereKey($document['id'])->update(['path' => $document['path']]);
+            }
+
+            foreach ($snapshot['revisions'] ?? [] as $revision) {
+                AdmissionDocumentRevision::query()->whereKey($revision['id'])->update(['path' => $revision['path']]);
+            }
+
+            // Rollback no-solape para movimientos no fusionados. `en_revision` no se toca.
+            $merged = $operation->post_snapshot['merged'] ?? false;
+            $sourceFolder = $operation->snapshot['source_folder'] ?? null;
+            $targetFolder = $operation->snapshot['target_folder'] ?? null;
+
+            if (! $merged && is_string($sourceFolder) && is_string($targetFolder)
+                && $disk->exists($targetFolder) && ! $disk->exists($sourceFolder)) {
+                $this->moveDirectory($disk, $targetFolder, $sourceFolder);
+            }
+
+            $operation->update([
+                'status' => 'rolled_back',
+                'forced' => $force,
+                'rolled_back_at' => now(),
+                'rolled_back_by' => $actor?->id,
+            ]);
+
+            $this->audit->log('Cambio de núcleo revertido', [
+                'actor_id' => $actor?->id,
+                'operation_id' => $operation->id,
+                'admission_id' => $admission->id,
+                'forced' => $force,
+            ]);
+        });
+    }
+
+    /**
+     * Normal rollback requiere que nada haya cambiado después.
+     */
+    private function nucleoMoveNothingChangedAfter(NucleoMoveOperation $operation, Admission $admission): bool
+    {
+        $post = $operation->post_snapshot['state'] ?? null;
+
+        if ($post === null) {
+            return false;
+        }
+
+        $admission->refresh();
+        $userId = $operation->user_id;
+        $user = $userId !== null ? User::withoutGlobalScope('nucleo')->whereKey($userId)->first() : null;
+        $user?->refresh();
+
+        return $this->nucleoMoveSnapshot($admission, $user) == $post;
+    }
+
+    /**
+     * Mueve una carpeta completa a la papelera, sin borrado físico.
+     */
+    public function trashFolder(Admission $admission, ?User $actor): void
+    {
+        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
+        $formatted = $admission->formattedIdNumber();
+        $dir = $this->legacyDirectory($admission, $digits);
+        $disk = $this->disk();
+        $nucleoId = (int) ($admission->nucleo_id ?? 1);
+        $trash = $this->root().'/'.$nucleoId.'/papelera/'.now()->format('YmdHis').'_'.$formatted;
+
+        // `admission_documents.path` puede apuntar a carpetas legacy no reconstruibles.
+        if (! $disk->exists($dir)) {
+            $fromDocument = AdmissionDocument::query()
+                ->where('admission_id', $admission->id)
+                ->orderBy('id')
+                ->value('path');
+
+            if (is_string($fromDocument) && $fromDocument !== '') {
+                $parts = explode('/', $fromDocument);
+                if (count($parts) > 1) {
+                    $candidate = implode('/', array_slice($parts, 0, -1));
+                    if ($disk->exists($candidate)) {
+                        $dir = $candidate;
+                    }
+                }
+            }
+        }
+
+        if (! $disk->exists($dir) && $disk->exists($this->root().'/'.$admission->code)) {
+            $dir = $this->root().'/'.$admission->code;
+        }
+
+        $hadPhysical = $disk->exists($dir);
+        $physicalMoved = false;
+
+        if ($hadPhysical && $dir !== $trash) {
+            $physicalMoved = $this->moveDirectory($disk, $dir, $trash);
+        }
+
+        // Snapshot original para poder restaurar `admission_documents` + `admission_document_revisions`.
+        $documents = AdmissionDocument::query()
+            ->where('admission_id', $admission->id)
+            ->whereNull('deleted_at')
+            ->get();
+        $revisions = AdmissionDocumentRevision::query()
+            ->where('admission_id', $admission->id)
+            ->whereNull('deleted_at')
+            ->get();
+
+        // Soft-delete: `admissions` + `admission_documents` + revisiones; restaurable.
+        $now = now();
+
+        foreach ($documents as $document) {
+            $originalPath = (string) $document->path;
+            $rewritten = $physicalMoved && str_starts_with($originalPath, $dir.'/')
+                ? $trash.'/'.Str::of($originalPath)->after($dir.'/')->toString()
+                : $originalPath;
+
+            $document->forceFill([
+                'papelera_original_path' => $originalPath,
+                'path' => $rewritten,
+                'deleted_at' => $now,
+            ])->save();
+        }
+
+        foreach ($revisions as $revision) {
+            $originalPath = (string) $revision->path;
+            $rewritten = $physicalMoved && str_starts_with($originalPath, $dir.'/')
+                ? $trash.'/'.Str::of($originalPath)->after($dir.'/')->toString()
+                : $originalPath;
+
+            $revision->forceFill([
+                'papelera_original_path' => $originalPath,
+                'path' => $rewritten,
+                'deleted_at' => $now,
+            ])->save();
+        }
+
+        $admission->forceFill([
+            'papelera_original_folder' => $dir,
+            'papelera_trash_folder' => $physicalMoved ? $trash : null,
+        ])->save();
+        $admission->delete();
+
+        $this->audit->log('Carpeta documental movida a papelera', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $admission->id,
+            'folder' => $dir,
+            'trash' => $physicalMoved ? $trash : null,
+            'physical' => $hadPhysical && $physicalMoved,
+            'soft_deleted_at' => $now->toISOString(),
+            'formatted_id_number' => $formatted,
+            'nucleo_id' => $nucleoId,
+            'retention_days' => $this->trashRetentionDays(),
+            'documents_count' => $documents->count(),
+            'revisions_count' => $revisions->count(),
+        ]);
+    }
+
+    /**
+     * Restaura un expediente desde la papelera.
+     *
+     * Deshace el soft-delete de `admissions`, `admission_documents` y
+     * `admission_document_revisions`, y devuelve los archivos físicos a su
+     * carpeta original. Las colisiones NO sobrescriben: el archivo que ya
+     * exista se conserva moviéndolo a `.../en_revision`. Los registros cuyo
+     * archivo físico no se pueda restaurar se listan en `missing`.
+     *
+     * @return array{restored_documents: int, restored_revisions: int, restored_files: int, collided: int, missing: array<int, string>, folder: string}
+     */
+    public function restoreFolder(Admission $admission, ?User $actor): array
+    {
+        $disk = $this->disk();
+        $trashFolder = $admission->papelera_trash_folder;
+        $originalFolder = $admission->papelera_original_folder;
+        $destination = $originalFolder !== null && $originalFolder !== ''
+            ? $originalFolder
+            : $this->admissionDirectory($admission);
+
+        // `admissions/{nucleo_id}/E-84512367` — colisión a `.../en_revision`, sin sobrescribir.
+        $collisionRoot = $destination.'/en_revision';
+
+        $restoredFiles = 0;
+        $collided = 0;
+        $physicalMissing = [];
+
+        if ($trashFolder !== null && $trashFolder !== '' && $disk->exists($trashFolder)) {
+            foreach ($disk->allFiles($trashFolder) as $path) {
+                $relative = Str::of($path)->after($trashFolder.'/')->toString();
+                $target = $destination.'/'.$relative;
+
+                if ($disk->exists($target)) {
+                    $this->quarantineFile($disk, $target, $collisionRoot.'/'.$relative);
+                    $collided++;
+                }
+
+                $disk->makeDirectory(dirname($target));
+
+                if ($disk->move($path, $target)) {
+                    $restoredFiles++;
+                } else {
+                    $physicalMissing[] = $target;
+                }
+            }
+
+            $disk->deleteDirectory($trashFolder);
+        }
+
+        $documents = AdmissionDocument::withTrashed()
+            ->where('admission_id', $admission->id)
+            ->get();
+        $revisions = AdmissionDocumentRevision::withTrashed()
+            ->where('admission_id', $admission->id)
+            ->get();
+
+        $missing = $physicalMissing;
+
+        DB::transaction(function () use ($admission, $documents, $revisions, $trashFolder, $destination, $disk, &$missing): void {
+            foreach ($documents as $document) {
+                $path = $this->restoredPath(
+                    $document->papelera_original_path,
+                    (string) $document->path,
+                    $trashFolder,
+                    $destination,
+                );
+
+                $document->forceFill([
+                    'path' => $path,
+                    'papelera_original_path' => null,
+                    'deleted_at' => null,
+                ])->save();
+
+                if (! $disk->exists($path)) {
+                    $missing[] = $path;
+                }
+            }
+
+            foreach ($revisions as $revision) {
+                $path = $this->restoredPath(
+                    $revision->papelera_original_path,
+                    (string) $revision->path,
+                    $trashFolder,
+                    $destination,
+                );
+
+                $revision->forceFill([
+                    'path' => $path,
+                    'papelera_original_path' => null,
+                    'deleted_at' => null,
+                ])->save();
+
+                if (! $disk->exists($path)) {
+                    $missing[] = $path;
+                }
+            }
+
+            $admission->forceFill([
+                'papelera_original_folder' => null,
+                'papelera_trash_folder' => null,
+                'deleted_at' => null,
+            ])->save();
+        });
+
+        $missing = array_values(array_unique($missing));
+
+        $this->audit->log('Carpeta documental restaurada de la papelera', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $admission->id,
+            'folder' => $destination,
+            'original_folder' => $originalFolder,
+            'trash' => $trashFolder,
+            'restored_files' => $restoredFiles,
+            'restored_documents' => $documents->count(),
+            'restored_revisions' => $revisions->count(),
+            'collided' => $collided,
+            'missing' => $missing,
+        ]);
+
+        return [
+            'restored_documents' => $documents->count(),
+            'restored_revisions' => $revisions->count(),
+            'restored_files' => $restoredFiles,
+            'collided' => $collided,
+            'missing' => $missing,
+            'folder' => $destination,
+        ];
+    }
+
+    /**
+     * Lista de expedientes en papelera con días restantes antes de la purga.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function papeleraList(?int $nucleoId, bool $crossNucleo): array
+    {
+        $disk = $this->disk();
+        $retentionDays = $this->trashRetentionDays();
+
+        $query = Admission::query()
+            ->withoutGlobalScope('nucleo')
+            ->onlyTrashed()
+            ->with('nucleo:id,codigo,nombre')
+            ->orderByDesc('deleted_at')
+            ->orderByDesc('id');
+
+        if (! $crossNucleo) {
+            $query->where('nucleo_id', $nucleoId);
+        }
+
+        return $query->get()
+            ->map(function (Admission $admission) use ($disk, $retentionDays): array {
+                $deletedAt = $admission->deleted_at;
+                $daysInTrash = $deletedAt !== null ? (int) $deletedAt->diffInDays(now()) : 0;
+                $expiresAt = $deletedAt !== null ? $deletedAt->copy()->addDays($retentionDays) : null;
+
+                $trashFolder = $admission->papelera_trash_folder;
+                $originalFolder = $admission->papelera_original_folder;
+
+                $documentsCount = AdmissionDocument::withTrashed()
+                    ->where('admission_id', $admission->id)
+                    ->count();
+                $revisionsCount = AdmissionDocumentRevision::withTrashed()
+                    ->where('admission_id', $admission->id)
+                    ->count();
+
+                $physicalPresent = $trashFolder !== null && $trashFolder !== ''
+                    ? $disk->exists($trashFolder)
+                    : false;
+
+                // `missing`: registros sin archivo físico restaurable en papelera.
+                $missing = ! $physicalPresent
+                    && ($trashFolder !== null && $trashFolder !== ''
+                        || ($originalFolder !== null && $originalFolder !== '' && ! $disk->exists($originalFolder)));
+
+                return [
+                    'id' => $admission->id,
+                    'code' => $admission->code,
+                    'applicant' => $admission->fullName(),
+                    'formatted_id_number' => $admission->formattedIdNumber(),
+                    'id_number' => $admission->id_number,
+                    'nucleo_id' => (int) $admission->nucleo_id,
+                    'nucleo' => $admission->nucleo
+                        ? $admission->nucleo->codigo.' · '.$admission->nucleo->nombre
+                        : null,
+                    'deleted_at' => $deletedAt?->toISOString(),
+                    'original_folder' => $originalFolder,
+                    'trash_folder' => $trashFolder,
+                    'documents_count' => $documentsCount,
+                    'revisions_count' => $revisionsCount,
+                    'physical_present' => $physicalPresent,
+                    'missing' => $missing,
+                    'retention_days' => $retentionDays,
+                    'days_in_trash' => $daysInTrash,
+                    'days_remaining' => max(0, $retentionDays - $daysInTrash),
+                    'expires_at' => $expiresAt?->toISOString(),
+                    'expired' => $expiresAt !== null && $expiresAt->isPast(),
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Historial de papelera: altas, restauraciones y purgas en `system_logs`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function papeleraHistory(int $limit = 100): array
+    {
+        return DB::table('system_logs')
+            ->where(static function ($query): void {
+                $query->where('message', 'like', '%papelera%')
+                    ->orWhere('message', 'like', '%Papelera%')
+                    ->orWhere('message', 'like', '%_papelera%')
+                    ->orWhere('message', 'like', '%restaurada%');
+            })
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(static function ($row): array {
+                $context = [];
+
+                if (isset($row->context) && is_string($row->context)) {
+                    $decoded = json_decode($row->context, true);
+                    $context = is_array($decoded) ? $decoded : [];
+                }
+
+                return [
+                    'id' => $row->id,
+                    'message' => $row->message,
+                    'level' => $row->level ?? 'info',
+                    'context' => $context,
+                    'created_at' => $row->created_at,
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Purga permanente de expedientes en papelera con más de N días.
+     *
+     * Elimina `admissions` + `admission_documents` + `admission_document_revisions`
+     * (force delete) y la carpeta física de papelera. Audita cada purga.
+     *
+     * @return array{purged: int, retention_days: int, cutoff: string}
+     */
+    public function purgeTrashed(?int $retentionDays = null, ?User $actor = null): array
+    {
+        $retentionDays ??= $this->trashRetentionDays();
+        $cutoff = now()->subDays($retentionDays);
+
+        $disk = $this->disk();
+
+        $trashed = Admission::query()
+            ->withoutGlobalScope('nucleo')
+            ->onlyTrashed()
+            ->where('deleted_at', '<=', $cutoff)
+            ->get();
+
+        $purged = 0;
+
+        foreach ($trashed as $admission) {
+            $trashFolder = $admission->papelera_trash_folder;
+
+            DB::transaction(function () use ($admission): void {
+                AdmissionDocument::withTrashed()
+                    ->where('admission_id', $admission->id)
+                    ->get()
+                    ->each(static fn (AdmissionDocument $document): ?bool => $document->forceDelete());
+
+                AdmissionDocumentRevision::withTrashed()
+                    ->where('admission_id', $admission->id)
+                    ->get()
+                    ->each(static fn (AdmissionDocumentRevision $revision): ?bool => $revision->forceDelete());
+
+                $admission->forceDelete();
+            });
+
+            if ($trashFolder !== null && $trashFolder !== '' && $disk->exists($trashFolder)) {
+                $disk->deleteDirectory($trashFolder);
+            }
+
+            $this->audit->log('Expediente purgado de la papelera', [
+                'actor_id' => $actor?->id,
+                'admission_id' => $admission->id,
+                'formatted_id_number' => $admission->formattedIdNumber(),
+                'nucleo_id' => (int) $admission->nucleo_id,
+                'trash' => $trashFolder,
+                'deleted_at' => $admission->deleted_at?->toISOString(),
+                'retention_days' => $retentionDays,
+            ]);
+
+            $purged++;
+        }
+
+        return [
+            'purged' => $purged,
+            'retention_days' => $retentionDays,
+            'cutoff' => $cutoff->toISOString(),
+        ];
+    }
+
+    /**
+     * Purga permanente de un único expediente en papelera + su carpeta física.
+     */
+    public function purgeAdmission(Admission $admission, ?User $actor): void
+    {
+        $trashFolder = $admission->papelera_trash_folder;
+        $disk = $this->disk();
+
+        DB::transaction(function () use ($admission): void {
+            AdmissionDocument::withTrashed()
+                ->where('admission_id', $admission->id)
+                ->get()
+                ->each(static fn (AdmissionDocument $document): ?bool => $document->forceDelete());
+
+            AdmissionDocumentRevision::withTrashed()
+                ->where('admission_id', $admission->id)
+                ->get()
+                ->each(static fn (AdmissionDocumentRevision $revision): ?bool => $revision->forceDelete());
+
+            $admission->forceDelete();
+        });
+
+        if ($trashFolder !== null && $trashFolder !== '' && $disk->exists($trashFolder)) {
+            $disk->deleteDirectory($trashFolder);
+        }
+
+        $this->audit->log('Expediente purgado de la papelera', [
+            'actor_id' => $actor?->id,
+            'admission_id' => $admission->id,
+            'formatted_id_number' => $admission->formattedIdNumber(),
+            'nucleo_id' => (int) $admission->nucleo_id,
+            'trash' => $trashFolder,
+            'deleted_at' => $admission->deleted_at?->toISOString(),
+        ]);
+    }
+
+    /**
+     * Carpeta física del expediente `admissions/{nucleo_id}/E-84512367`.
+     */
+    public function admissionDirectory(Admission $admission): string
+    {
+        $disk = $this->disk();
+        $base = $this->root().'/'.(int) ($admission->nucleo_id ?? 1);
+        $formatted = $admission->formattedIdNumber();
+        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
+
+        if ($disk->exists($base.'/'.$formatted)) {
+            return $base.'/'.$formatted;
+        }
+
+        if ($digits !== '' && $disk->exists($base.'/'.$digits)) {
+            return $base.'/'.$digits;
+        }
+
+        return $base.'/'.$formatted;
+    }
+
+    /**
+     * Calcula la ruta restaurada de un documento.
+     */
+    private function restoredPath(?string $originalPath, string $currentPath, ?string $trashFolder, string $destination): string
+    {
+        $path = $originalPath !== null && $originalPath !== '' ? $originalPath : $currentPath;
+
+        // Si sigue apuntando dentro de papelera, reasigna a la carpeta restaurada.
+        if ($trashFolder !== null && $trashFolder !== '' && str_starts_with($path, $trashFolder.'/')) {
+            $path = $destination.'/'.Str::of($path)->after($trashFolder.'/')->toString();
+        }
+
+        return $path;
+    }
+
     public function discard(string $path, ?User $actor): void
     {
         $this->assertSafePath($path);
         $disk = $this->disk();
         abort_unless($disk->exists($path), 404, 'El archivo ya no existe.');
 
-        $trash = $this->root().'/_papelera/'.now()->format('YmdHis').'_'.basename($path);
-        $disk->move($path, $trash);
+        abort_unless($disk->delete($path), 500, 'No se pudo eliminar el archivo del disco.');
 
-        AdmissionDocument::query()->where('path', $path)->delete();
+        AdmissionDocument::query()->where('path', $path)->forceDelete();
+        AdmissionDocumentRevision::query()->where('path', $path)->forceDelete();
 
-        $this->audit->log('Documento descartado del directorio', [
+        $this->audit->log('Documento eliminado permanentemente del directorio', [
             'actor_id' => $actor?->id,
             'path' => $path,
-            'trash' => $trash,
         ]);
     }
 
@@ -245,8 +1280,8 @@ class DocumentDirectoryService
         $disk = $this->disk();
         abort_unless($disk->exists($path), 404, 'El archivo ya no existe.');
 
-        $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
-        $destination = $this->directory($admission, $digits).'/'.$type.'/'.basename($path);
+        // `admissions/{nucleo_id}/E-84512367`, con fallback a la cédula sin formato.
+        $destination = $this->admissionDirectory($admission).'/'.$type.'/'.basename($path);
         abort_if($disk->exists($destination), 422, 'Ya existe un archivo con ese nombre en el expediente destino.');
 
         $disk->move($path, $destination);
@@ -269,7 +1304,7 @@ class DocumentDirectoryService
             if ($disk->exists($previous)) {
                 $disk->move(
                     $previous,
-                    $this->root().'/_papelera/'.now()->format('YmdHis').'_'.basename($previous),
+                    $this->orphansPapeleraPath().'/'.now()->format('YmdHis').'_'.basename($previous),
                 );
             }
 
@@ -287,14 +1322,94 @@ class DocumentDirectoryService
     }
 
     /**
+     * Snapshot mínimo para historial y rollback de cambio de núcleo.
+     *
+     * @return array<string, mixed>
+     */
+    private function nucleoMoveSnapshot(Admission $admission, ?User $user): array
+    {
+        return [
+            'admission' => [
+                'id' => $admission->id,
+                'nucleo_id' => $admission->nucleo_id !== null ? (int) $admission->nucleo_id : null,
+                'updated_at' => $admission->updated_at?->toISOString(),
+            ],
+            'user' => $user !== null ? [
+                'id' => $user->id,
+                'nucleo_id' => $user->nucleo_id !== null ? (int) $user->nucleo_id : null,
+                'updated_at' => $user->updated_at?->toISOString(),
+            ] : null,
+            'profiles' => $user !== null
+                ? StudentProfile::withoutGlobalScope('nucleo')
+                    ->where('user_id', $user->id)
+                    ->orderBy('id')
+                    ->get(['id', 'nucleo_id', 'updated_at'])
+                    ->map(static fn (StudentProfile $profile): array => [
+                        'id' => $profile->id,
+                        'nucleo_id' => $profile->nucleo_id !== null ? (int) $profile->nucleo_id : null,
+                        'updated_at' => $profile->updated_at?->toISOString(),
+                    ])->all()
+                : [],
+            'documents' => AdmissionDocument::query()
+                ->where('admission_id', $admission->id)
+                ->orderBy('id')
+                ->get(['id', 'path', 'updated_at'])
+                ->map(static fn (AdmissionDocument $document): array => [
+                    'id' => $document->id,
+                    'path' => (string) $document->path,
+                    'updated_at' => $document->updated_at?->toISOString(),
+                ])->all(),
+            'revisions' => AdmissionDocumentRevision::query()
+                ->where('admission_id', $admission->id)
+                ->orderBy('id')
+                ->get(['id', 'path', 'updated_at'])
+                ->map(static fn (AdmissionDocumentRevision $revision): array => [
+                    'id' => $revision->id,
+                    'path' => (string) $revision->path,
+                    'updated_at' => $revision->updated_at?->toISOString(),
+                ])->all(),
+        ];
+    }
+
+    /**
+     * Mueve un directorio archivo por archivo, sin depender del driver Flysystem.
+     */
+    private function moveDirectory(Filesystem $disk, string $from, string $to): bool
+    {
+        if (! $disk->exists($from)) {
+            return false;
+        }
+
+        foreach ($disk->allFiles($from) as $path) {
+            $target = $to.'/'.Str::of($path)->after($from.'/')->toString();
+
+            $disk->makeDirectory(dirname($target));
+            $disk->move($path, $target);
+        }
+
+        $disk->deleteDirectory($from);
+
+        return true;
+    }
+
+    /**
      * Valida que la ruta pertenezca al disco de admisiones y no escape del root.
      */
     public function assertSafePath(string $path): void
     {
-        $root = $this->root();
+        $roots = $this->roots();
+
+        $insideRoot = false;
+        foreach ($roots as $root) {
+            if (str_starts_with($path, $root.'/')) {
+                $insideRoot = true;
+
+                break;
+            }
+        }
 
         abort_if(
-            $path === '' || str_contains($path, '..') || ! str_starts_with($path, $root.'/'),
+            $path === '' || str_contains($path, '..') || ! $insideRoot,
             403,
             'Ruta de documento no válida.',
         );
@@ -345,12 +1460,28 @@ class DocumentDirectoryService
      */
     private function legacyDirectory(Admission $admission, string $digits): string
     {
+        $disk = $this->disk();
         $current = $this->directory($admission, $digits);
-        $legacy = $this->root().'/'.$digits;
+        $base = $this->root().'/'.(int) ($admission->nucleo_id ?? 1);
 
-        return $this->disk()->exists($current) || ! $this->disk()->exists($legacy)
-            ? $current
-            : $legacy;
+        // Nombre con cédula formateada (p. ej. `E-84512367`) si la carpeta existe.
+        $formatted = $base.'/'.$admission->formattedIdNumber();
+        if ($disk->exists($formatted)) {
+            return $formatted;
+        }
+
+        // Directorio actual `admissions/{nucleo_id}/{cedula}`.
+        if ($disk->exists($current)) {
+            return $current;
+        }
+
+        // Ruta legada `admissions/{cedula}`.
+        $legacy = $this->root().'/'.$digits;
+        if ($disk->exists($legacy)) {
+            return $legacy;
+        }
+
+        return $current;
     }
 
     /**
@@ -359,14 +1490,169 @@ class DocumentDirectoryService
     private function nucleoFromPath(string $path): ?int
     {
         $parts = explode('/', $path);
-        $candidate = $parts[1] ?? null;
+        $candidate = null;
 
-        if ($parts[0] !== $this->root() || ! is_numeric($candidate)) {
+        foreach ($this->roots() as $root) {
+            $rootParts = explode('/', $root);
+            $rootLength = count($rootParts);
+
+            if (array_slice($parts, 0, $rootLength) === $rootParts) {
+                $candidate = $parts[$rootLength] ?? null;
+
+                break;
+            }
+        }
+
+        if (! is_numeric($candidate)) {
             return null;
         }
 
         return Nucleo::query()->whereKey((int) $candidate)->exists()
             ? (int) $candidate
             : null;
+    }
+
+    /**
+     * Indica si una ruta pertenece a una carpeta de papelera (o huérfanos).
+     */
+    public function isPapeleraPath(string $path): bool
+    {
+        $segments = explode('/', $path);
+
+        return in_array('papelera', $segments, true)
+            || in_array('_papelera', $segments, true);
+    }
+
+    /**
+     * Si el destino ya existe en disco, lo preserva en `en_revision` antes de mover.
+     */
+    private function quarantineIfExists(Filesystem $disk, string $path, string $expedienteDir): ?string
+    {
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        $relative = Str::of($path)->after($expedienteDir.'/')->toString();
+        $quarantine = $expedienteDir.'/en_revision/'.now()->format('YmdHis').'/'.$relative;
+
+        return $this->quarantineFile($disk, $path, $quarantine);
+    }
+
+    /**
+     * Mueve un archivo a una ruta de cuarentena sin sobrescribir.
+     */
+    private function quarantineFile(Filesystem $disk, string $path, string $destination): string
+    {
+        $candidate = $destination;
+        $attempt = 1;
+
+        while ($disk->exists($candidate)) {
+            $candidate = dirname($destination).'/'.$attempt.'_'.basename($destination);
+            $attempt++;
+        }
+
+        $disk->makeDirectory(dirname($candidate));
+        $disk->move($path, $candidate);
+
+        return $candidate;
+    }
+
+    /**
+     * Mueve un archivo a la papelera global y devuelve su nueva ruta.
+     */
+    private function moveToTrash(Filesystem $disk, string $path): string
+    {
+        $destination = $this->root().'/papelera/'.now()->format('YmdHis').'_'.basename($path);
+        $candidate = $destination;
+        $attempt = 1;
+
+        while ($disk->exists($candidate)) {
+            $candidate = dirname($destination).'/'.$attempt.'_'.basename($destination);
+            $attempt++;
+        }
+
+        $disk->move($path, $candidate);
+
+        return $candidate;
+    }
+
+    /**
+     * Nombre seguro y único para una revisión: revision_{tipo}.{ext}.
+     */
+    private function revisionFileName(Filesystem $disk, string $targetDir, string $type, string $sourcePath): string
+    {
+        $extension = strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) ?: 'pdf';
+        $base = 'revision_'.$type;
+        $candidate = $base.'.'.$extension;
+        $attempt = 1;
+
+        while ($disk->exists($targetDir.'/revision/'.$candidate)) {
+            $candidate = $base.'_'.now()->format('YmdHis').'_'.$attempt.'.'.$extension;
+            $attempt++;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Reemplaza el prefijo de las rutas de los documentos del expediente.
+     */
+    private function updateDocumentPaths(Admission $admission, string $fromPrefix, string $toPrefix): void
+    {
+        if ($fromPrefix === $toPrefix) {
+            return;
+        }
+
+        AdmissionDocument::query()
+            ->where('admission_id', $admission->id)
+            ->get()
+            ->each(function (AdmissionDocument $document) use ($fromPrefix, $toPrefix): void {
+                $path = (string) $document->path;
+
+                if (str_starts_with($path, $fromPrefix.'/')) {
+                    $document->update([
+                        'path' => $toPrefix.'/'.Str::of($path)->after($fromPrefix.'/')->toString(),
+                    ]);
+                }
+            });
+    }
+
+    /**
+     * Reemplaza el prefijo de las rutas de las revisiones del expediente.
+     */
+    private function updateRevisionPaths(Admission $admission, string $fromPrefix, string $toPrefix): void
+    {
+        if ($fromPrefix === $toPrefix) {
+            return;
+        }
+
+        AdmissionDocumentRevision::query()
+            ->where('admission_id', $admission->id)
+            ->get()
+            ->each(function (AdmissionDocumentRevision $revision) use ($fromPrefix, $toPrefix): void {
+                $path = (string) $revision->path;
+
+                if (str_starts_with($path, $fromPrefix.'/')) {
+                    $revision->update([
+                        'path' => $toPrefix.'/'.Str::of($path)->after($fromPrefix.'/')->toString(),
+                    ]);
+                }
+            });
+    }
+
+    /**
+     * Deshace un movimiento de archivo si la transacción falla después del disco.
+     *
+     * @param  array{from: string|null, to: string|null}  $moved
+     */
+    private function rollbackMovedFile(Filesystem $disk, array $moved): void
+    {
+        if ($moved['from'] === null || $moved['to'] === null) {
+            return;
+        }
+
+        if ($disk->exists($moved['to']) && ! $disk->exists($moved['from'])) {
+            $disk->move($moved['to'], $moved['from']);
+        }
     }
 }

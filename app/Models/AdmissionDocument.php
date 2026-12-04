@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $review_requested_at
+ * @property Carbon|null $deleted_at
+ * @property string|null $papelera_original_path
  */
 #[Fillable([
     'admission_id',
@@ -37,11 +40,14 @@ use Illuminate\Support\Carbon;
     'reviewed_by',
     'reviewed_at',
     'review_requested_at',
+    'papelera_original_path',
 ])]
 class AdmissionDocument extends Model
 {
     /** @use HasFactory<AdmissionDocumentFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     /**
      * @return array<string, string>

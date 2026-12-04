@@ -37,7 +37,11 @@ return [
     'documents' => [
         'disk' => env('ADMISSIONS_DOCUMENTS_DISK', 'local'),
         'max_kb' => (int) env('ADMISSIONS_DOCUMENTS_MAX_KB', 5120),
-        'path' => 'admissions',
+        'path' => env('ADMISSIONS_DOCUMENTS_PATH', 'admissions'),
+        // Raíz física alternativa reconocida para huérfanos y papelera.
+        'documentos_root' => env('ADMISSIONS_DOCUMENTOS_ROOT', 'documentos/admissions'),
+        // Días en papelera antes de purga automática.
+        'trash_retention_days' => (int) env('ADMISSIONS_TRASH_RETENTION_DAYS', 90),
     ],
 
     /*

@@ -5,6 +5,7 @@ use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Models\Career;
 use App\Models\Nucleo;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -93,6 +94,68 @@ test('personal administrativo no puede entrar al directorio', function () {
         ->assertForbidden();
 });
 
+test('el directorio pagina cincuenta expedientes por página', function () {
+    $career = Career::factory()->create();
+
+    Admission::factory()->count(51)->create([
+        'nucleo_id' => 1,
+        'career_id' => $career->id,
+    ]);
+
+    $this->actingAs(directoryActor(Role::SuperAdmin))
+        ->get(route('admin.document-directory.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('admissions.total', 51)
+            ->has('admissions.data', 50)
+            ->where('admissions.current_page', 1));
+});
+
+test('la búsqueda del directorio se aplica a todo el conjunto y respeta el núcleo', function () {
+    $otro = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
+
+    Admission::factory()->create(['nucleo_id' => 1, 'first_name' => 'Ana', 'last_name' => 'Pérez']);
+    Admission::factory()->create(['nucleo_id' => $otro->id, 'first_name' => 'Ana', 'last_name' => 'Gómez']);
+
+    $this->actingAs(directoryActor(Role::CoordinadorAcademico, 1))
+        ->get(route('admin.document-directory.index', ['search' => 'Ana']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('admissions.total', 1)
+            ->where('admissions.data.0.nucleo_id', 1));
+
+    $this->actingAs(directoryActor(Role::SuperAdmin))
+        ->get(route('admin.document-directory.index', ['search' => 'Ana']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('admissions.total', 2));
+});
+
+test('el orden del directorio se resuelve en servidor con columnas permitidas', function () {
+    $withDocuments = directoryAdmission('12345678');
+    directoryAdmission('87654321');
+
+    AdmissionDocument::factory()->create([
+        'admission_id' => $withDocuments->id,
+        'type' => AdmissionDocumentType::Foto->value,
+        'path' => 'admissions/1/12345678/foto/extra.pdf',
+    ]);
+
+    $this->actingAs(directoryActor(Role::SuperAdmin))
+        ->get(route('admin.document-directory.index', ['sort' => 'documents', 'direction' => 'desc']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.sort', 'documents')
+            ->where('filters.direction', 'desc')
+            ->where('admissions.data.0.id', $withDocuments->id));
+
+    $this->actingAs(directoryActor(Role::SuperAdmin))
+        ->get(route('admin.document-directory.index', ['sort' => 'injected', 'direction' => 'asc']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters.sort', 'created_at')
+            ->where('filters.direction', 'desc'));
+});
+
 test('corregir la cédula renombra la carpeta y reescribe todos los registros', function () {
     $admission = directoryAdmission('12345678');
     $profile = StudentProfile::factory()->create([
@@ -127,7 +190,7 @@ test('no se puede corregir una cédula que ya pertenece a otro expediente', func
             'id_number' => $other->id_number,
             'reason' => 'Corrección errónea.',
         ])
-        ->assertSessionHasErrors();
+        ->assertStatus(422);
 
     expect($admission->fresh()->id_number)->toBe('12345678');
 });
@@ -150,8 +213,8 @@ test('mover contenido en colisión conserva ambos archivos y deja el registro in
 
     expect($targetDoc->path)->toBe('admissions/1/22222222/notas_certificadas/documento.pdf')
         ->and(Storage::disk('local')->exists('admissions/1/22222222/notas_certificadas/documento.pdf'))->toBeTrue()
-        ->and(collect(Storage::disk('local')->allFiles('admissions/1/22222222/_revisar'))
-            ->contains(fn (string $path): bool => str_contains($path, '_revisar/')))->toBeTrue();
+        ->and(collect(Storage::disk('local')->allFiles('admissions/1/22222222/en_revision'))
+            ->contains(fn (string $path): bool => str_contains($path, 'en_revision/')))->toBeTrue();
 });
 
 test('la vista de huérfanos es solo para superadministrador', function () {
@@ -198,7 +261,7 @@ test('un coordinador no puede adjuntar archivos de otro núcleo', function () {
         ->assertForbidden();
 });
 
-test('descartar un archivo lo mueve a la papelera y deja auditoría', function () {
+test('descartar un archivo lo elimina permanentemente y deja auditoría', function () {
     Storage::disk('local')->put('admissions/1/99999999/cedula/huerfano.pdf', 'sin registro');
 
     $this->actingAs(directoryActor(Role::SuperAdmin))
@@ -207,8 +270,9 @@ test('descartar un archivo lo mueve a la papelera y deja auditoría', function (
         ])
         ->assertRedirect();
 
-    expect(collect(Storage::disk('local')->allFiles('admissions/_papelera'))->count())->toBe(1)
-        ->and(DB::table('system_logs')->where('message', 'Documento descartado del directorio')->exists())->toBeTrue();
+    expect(Storage::disk('local')->exists('admissions/1/99999999/cedula/huerfano.pdf'))->toBeFalse()
+        ->and(collect(Storage::disk('local')->allFiles('admissions/papelera'))->count())->toBe(0)
+        ->and(DB::table('system_logs')->where('message', 'Documento eliminado permanentemente del directorio')->exists())->toBeTrue();
 });
 
 test('la vista previa rechaza rutas que salen del directorio', function () {

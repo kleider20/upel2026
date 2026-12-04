@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
  * Rutas del portal docente, montadas bajo /dashboard por web.php.
  * El resumen del docente se muestra en /dashboard (ruta "dashboard").
  */
-Route::middleware('role:profesor')
+Route::middleware('permission:portal.profesor')
     ->prefix('profesor')
     ->name('professor.')
     ->group(function () {

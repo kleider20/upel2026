@@ -8,10 +8,17 @@ use App\Enums\Role;
 use App\Http\Requests\ApplyDocumentRequest;
 use App\Http\Requests\CorrectCedulaRequest;
 use App\Http\Requests\DiscardDocumentRequest;
+use App\Http\Requests\MoveAdmissionNucleoRequest;
+use App\Http\Requests\MoveDocumentRequest;
 use App\Http\Requests\MoveDocumentsRequest;
+use App\Http\Requests\RejectDocumentRevisionRequest;
 use App\Models\Admission;
+use App\Models\AdmissionDocument;
+use App\Models\AdmissionDocumentRevision;
 use App\Models\Nucleo;
+use App\Models\User;
 use App\Services\DocumentDirectoryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,19 +40,49 @@ class AdminDocumentDirectoryController extends Controller
         abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
 
         $isSuperAdmin = $actor->hasRole(Role::SuperAdmin->value);
+        $canMoveNucleo = $actor->can(Permission::DocumentsDirectoryManage->value)
+            && $actor->can(Permission::AdmissionsMoveNucleo->value)
+            && $actor->can(Permission::UsersMoveNucleo->value)
+            && $actor->can(Permission::UsersManage->value);
         $search = trim($request->string('search')->toString());
         $nucleoFilter = $request->integer('nucleo_id') ?: null;
 
-        $query = Admission::query()->with([
-            'nucleo:id,codigo,nombre',
-            'documents' => static fn ($query) => $query->orderBy('type'),
-        ]);
+        /** @var array<string, string> $sortable */
+        $sortable = [
+            'code' => 'code',
+            'applicant' => 'first_name',
+            'id_number' => 'id_number',
+            'nucleo' => 'nucleo_id',
+            'documents' => 'documents_count',
+            'created_at' => 'created_at',
+        ];
+
+        $sort = $request->string('sort')->toString();
+        $direction = $request->string('direction')->toString() === 'asc' ? 'asc' : 'desc';
+
+        if (! array_key_exists($sort, $sortable)) {
+            $sort = 'created_at';
+            $direction = 'desc';
+        }
+
+        $query = Admission::query()
+            ->with([
+                'nucleo:id,codigo,nombre',
+                'documents' => static fn ($query) => $query->orderBy('type'),
+                'revisions' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            ])
+            ->withCount('documents');
 
         if (! $isSuperAdmin) {
             abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
             $query->where('nucleo_id', $actor->nucleo_id);
-        } elseif ($nucleoFilter !== null) {
-            $query->where('nucleo_id', $nucleoFilter);
+        } else {
+            // El superadministrador ve todos los núcleos, no solo el activo.
+            $query->withoutGlobalScope('nucleo');
+
+            if ($nucleoFilter !== null) {
+                $query->where('nucleo_id', $nucleoFilter);
+            }
         }
 
         $query->when($search !== '', static fn ($query) => $query->where(static function ($query) use ($search): void {
@@ -55,52 +92,100 @@ class AdminDocumentDirectoryController extends Controller
                 ->orWhere('last_name', 'like', "%{$search}%");
         }));
 
+        $query->orderBy($sortable[$sort], $direction);
+
+        if ($sort === 'applicant') {
+            $query->orderBy('last_name', $direction);
+        }
+
+        $query->orderBy('id', $direction);
+
+        $duplicatedFormatted = Admission::query()
+            ->withoutGlobalScope('nucleo')
+            ->whereNull('deleted_at')
+            ->get(['nationality', 'id_number'])
+            ->map(static fn (Admission $admission): string => $admission->formattedIdNumber())
+            ->countBy(static fn (string $formatted): string => $formatted)
+            ->filter(static fn (int $count): bool => $count > 1)
+            ->keys()
+            ->all();
+
         $admissions = $query
-            ->latest()
-            ->paginate(12)
+            ->paginate(50)
             ->withQueryString()
-            ->through(fn (Admission $admission): array => [
-                'id' => $admission->id,
-                'code' => $admission->code,
-                'applicant' => $admission->fullName(),
-                'id_number' => $admission->id_number,
-                'formatted_id_number' => $admission->formattedIdNumber(),
-                'nucleo' => $admission->nucleo
-                    ? $admission->nucleo->codigo.' · '.$admission->nucleo->nombre
-                    : '—',
-                'nucleo_id' => (int) $admission->nucleo_id,
-                'documents' => $admission->documents->map(fn ($document): array => [
-                    'id' => $document->id,
-                    'type' => $document->type,
-                    'type_label' => AdmissionDocumentType::tryFrom($document->type)?->label() ?? $document->type,
-                    'original_name' => $document->original_name,
-                    'path' => $document->path,
-                    'size' => $document->humanSize(),
-                    'status' => $document->status,
-                    'is_previewable' => $document->isPreviewable(),
-                    'preview_url' => $this->previewUrl($document->path),
-                    'download_url' => route('admin.admissions.documents.download', [
-                        'admission' => $admission->code,
-                        'document' => $document->id,
-                    ]),
-                ])->values()->all(),
-                'correct_url' => route('admin.document-directory.correct-cedula', ['admission' => $admission->id]),
-                'trash_url' => route('admin.document-directory.trash', ['admission' => $admission->id]),
-            ]);
+            ->through(function (Admission $admission) use ($duplicatedFormatted): array {
+                return [
+                    'id' => $admission->id,
+                    'code' => $admission->code,
+                    'applicant' => $admission->fullName(),
+                    'id_number' => $admission->id_number,
+                    'formatted_id_number' => $admission->formattedIdNumber(),
+                    'is_duplicated' => in_array($admission->formattedIdNumber(), $duplicatedFormatted, true),
+                    'nucleo' => $admission->nucleo
+                        ? $admission->nucleo->codigo.' · '.$admission->nucleo->nombre
+                        : '—',
+                    'nucleo_id' => (int) $admission->nucleo_id,
+                    'documents_count' => (int) $admission->documents_count,
+                    'documents' => $admission->documents->map(fn ($document): array => [
+                        'id' => $document->id,
+                        'type' => $document->type,
+                        'type_label' => AdmissionDocumentType::tryFrom($document->type)?->label() ?? $document->type,
+                        'original_name' => $document->original_name,
+                        'path' => $document->path,
+                        'size' => $document->humanSize(),
+                        'status' => $document->status,
+                        'is_previewable' => $document->isPreviewable(),
+                        'preview_url' => $this->previewUrl($document->path),
+                        'download_url' => route('admin.admissions.documents.download', [
+                            'admission' => $admission->code,
+                            'document' => $document->id,
+                        ]),
+                    ])->values()->all(),
+                    'revisions' => $admission->revisions->map(fn (AdmissionDocumentRevision $revision): array => [
+                        'id' => $revision->id,
+                        'type' => $revision->type,
+                        'type_label' => $revision->typeLabel(),
+                        'original_name' => $revision->original_name,
+                        'path' => $revision->path,
+                        'size' => $revision->humanSize(),
+                        'status' => $revision->status,
+                        'status_label' => $revision->statusLabel(),
+                        'notes' => $revision->notes,
+                        'reviewed_at' => $revision->reviewed_at?->format('d/m/Y H:i'),
+                        'is_previewable' => $revision->isPreviewable(),
+                        'preview_url' => $this->previewUrl($revision->path),
+                        'approve_url' => route('admin.document-directory.revisions.approve', ['revision' => $revision->id]),
+                        'reject_url' => route('admin.document-directory.revisions.reject', ['revision' => $revision->id]),
+                        'retry_url' => route('admin.document-directory.revisions.retry', ['revision' => $revision->id]),
+                    ])->values()->all(),
+                    'move_nucleo_url' => route('admin.document-directory.move-nucleo', ['admission' => $admission->id]),
+                    'correct_url' => route('admin.document-directory.correct-cedula', ['admission' => $admission->id]),
+                    'trash_url' => route('admin.document-directory.trash', ['admission' => $admission->id]),
+                ];
+            });
 
         return Inertia::render('admin/document-directory/index', [
             'admissions' => $admissions,
-            'filters' => ['search' => $search, 'nucleo_id' => $nucleoFilter],
-            'nucleos' => $isSuperAdmin
+            'filters' => [
+                'search' => $search,
+                'nucleo_id' => $nucleoFilter,
+                'sort' => $sort,
+                'direction' => $direction,
+            ],
+            'nucleos' => ($isSuperAdmin || $canMoveNucleo)
                 ? Nucleo::query()->orderBy('codigo')->get()->map(static fn (Nucleo $nucleo): array => [
                     'id' => $nucleo->id,
                     'label' => $nucleo->codigo.' · '.$nucleo->nombre,
                 ])->values()->all()
                 : [],
             'can_view_all' => $isSuperAdmin,
+            'can_move_nucleo' => $canMoveNucleo,
             'can_manage' => true,
             'types' => AdmissionDocumentType::options(),
             'move_url' => route('admin.document-directory.move'),
+            'move_document_url' => route('admin.document-directory.move-document'),
+            'destinations_url' => route('admin.document-directory.destinations'),
+            'papelera_url' => route('admin.document-directory.papelera'),
             'orphans_url' => $isSuperAdmin
                 ? route('admin.document-directory.orphans')
                 : null,
@@ -180,6 +265,147 @@ class AdminDocumentDirectoryController extends Controller
     }
 
     /**
+     * Búsqueda server-side de expedientes destino para mover documentos.
+     */
+    public function destinations(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        $search = trim($request->string('search')->toString());
+
+        if (mb_strlen($search) < 2) {
+            return response()->json(['results' => []]);
+        }
+
+        $crossNucleo = $actor->hasRole(Role::SuperAdmin->value)
+            || ($actor->can(Permission::AdmissionsMoveNucleo->value)
+                && $actor->can(Permission::UsersMoveNucleo->value)
+                && $actor->can(Permission::UsersManage->value));
+
+        $results = $this->directory->searchDestinations(
+            $search,
+            $crossNucleo,
+            $actor->nucleo_id,
+            $request->integer('exclude_id') ?: null,
+        );
+
+        return response()->json(['results' => $results]);
+    }
+
+    /**
+     * Mueve un documento individual; si el destino ya tiene el tipo, crea revisión.
+     */
+    public function moveDocument(MoveDocumentRequest $request)
+    {
+        $actor = $request->user();
+        $document = AdmissionDocument::query()->findOrFail($request->integer('document_id'));
+        $source = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($document->admission_id);
+        $target = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($request->integer('target_id'));
+
+        $this->authorizeAdmission($request, $source);
+        $this->authorizeDestination($request, $target, $actor);
+
+        $allowCrossNucleo = $source->nucleo_id !== $target->nucleo_id
+            && ($actor?->can(Permission::AdmissionsMoveNucleo->value) ?? false)
+            && ($actor?->can(Permission::UsersMoveNucleo->value) ?? false)
+            && ($actor?->can(Permission::UsersManage->value) ?? false);
+
+        $result = $this->directory->moveDocument(
+            $document,
+            $source,
+            $target,
+            $allowCrossNucleo,
+            $actor,
+        );
+
+        return back()->with(
+            'success',
+            $result['revision']
+                ? 'El documento quedó como revisión pendiente en el expediente destino.'
+                : 'El documento fue movido al expediente destino.',
+        );
+    }
+
+    /**
+     * Cambia un expediente completo de núcleo. Exclusivo del superadministrador.
+     */
+    public function moveNucleo(MoveAdmissionNucleoRequest $request)
+    {
+        $admission = Admission::query()
+            ->withoutGlobalScope('nucleo')
+            ->findOrFail((int) $request->route('admission'));
+
+        $this->authorizeAdmission($request, $admission);
+
+        $counts = $this->directory->moveAdmissionToNucleo(
+            $admission,
+            $request->integer('nucleo_id'),
+            $request->user(),
+        );
+
+        return back()->with(
+            'success',
+            sprintf(
+                'El expediente cambió de núcleo. Se movieron %d archivo(s)%s.',
+                $counts['moved'],
+                $counts['quarantined'] > 0
+                    ? sprintf(' y %d archivo(s) en colisión quedaron en revisión', $counts['quarantined'])
+                    : '',
+            ),
+        );
+    }
+
+    /**
+     * Aprueba una revisión pendiente.
+     */
+    public function approveRevision(Request $request, AdmissionDocumentRevision $revision)
+    {
+        $this->authorizeAdmission(
+            $request,
+            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+        );
+
+        $this->directory->approveRevision($revision, $request->user());
+
+        return back()->with('success', 'La revisión fue aprobada y ocupa el lugar del documento oficial.');
+    }
+
+    /**
+     * Rechaza una revisión pendiente conservando su archivo.
+     */
+    public function rejectRevision(RejectDocumentRevisionRequest $request, AdmissionDocumentRevision $revision)
+    {
+        $this->authorizeAdmission(
+            $request,
+            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+        );
+
+        $this->directory->rejectRevision(
+            $revision,
+            $request->string('notes')->toString() ?: null,
+            $request->user(),
+        );
+
+        return back()->with('success', 'La revisión fue rechazada y su archivo se conserva.');
+    }
+
+    /**
+     * Reintenta una revisión rechazada: se elimina y su archivo va a la papelera.
+     */
+    public function retryRevision(Request $request, AdmissionDocumentRevision $revision)
+    {
+        $this->authorizeAdmission(
+            $request,
+            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+        );
+
+        $this->directory->retryRevision($revision, $request->user());
+
+        return back()->with('success', 'La revisión fue eliminada y su archivo se movió a la papelera.');
+    }
+
+    /**
      * Mueve una carpeta a la papelera, sin borrado físico.
      */
     public function trash(Request $request, Admission $admission)
@@ -191,14 +417,95 @@ class AdminDocumentDirectoryController extends Controller
     }
 
     /**
-     * Descarta un archivo huérfano o en revisión.
+     * Papelera: expedientes movidos a papelera con días restantes y `missing`.
+     */
+    public function papelera(Request $request): Response
+    {
+        $actor = $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        $isSuperAdmin = $actor->hasRole(Role::SuperAdmin->value);
+        $nucleoFilter = $isSuperAdmin ? ($request->integer('nucleo_id') ?: null) : $actor->nucleo_id;
+
+        if (! $isSuperAdmin) {
+            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        }
+
+        return Inertia::render('admin/document-directory/papelera', [
+            'entries' => $this->directory->papeleraList($nucleoFilter, $isSuperAdmin),
+            'history' => $this->directory->papeleraHistory(100),
+            'retention_days' => $this->directory->trashRetentionDays(),
+            'nucleo_id' => $nucleoFilter,
+            'can_view_all' => $isSuperAdmin,
+            'orphans_papelera_path' => $this->directory->orphansPapeleraPath(),
+            'index_url' => route('admin.document-directory.index'),
+            'restore_url' => route('admin.document-directory.papelera.restore', ['admission' => '__ID__']),
+        ]);
+    }
+
+    /**
+     * Restaura un expediente desde la papelera: `admissions` +
+     * `admission_documents` + `admission_document_revisions` + archivos físicos.
+     */
+    public function restore(Request $request, Admission $admission)
+    {
+        $actor = $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        if (! $actor->hasRole(Role::SuperAdmin->value)) {
+            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+        }
+
+        $result = $this->directory->restoreFolder($admission, $actor);
+
+        $message = sprintf(
+            'El expediente fue restaurado. %d documento(s), %d revisión(es) y %d archivo(s) físico(s).',
+            $result['restored_documents'],
+            $result['restored_revisions'],
+            $result['restored_files'],
+        );
+
+        if ($result['collided'] > 0) {
+            $message .= sprintf(' %d colisión(es) se conservaron en `en_revision`.', $result['collided']);
+        }
+
+        if ($result['missing'] !== []) {
+            $message .= sprintf(' %d registro(s) quedaron como `missing`.', count($result['missing']));
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Elimina permanentemente un expediente en papelera (antes de los 90 días).
+     */
+    public function forceDeletePapelera(Request $request, Admission $admission)
+    {
+        $actor = $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        if (! $actor->hasRole(Role::SuperAdmin->value)) {
+            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+        }
+
+        abort_unless($admission->trashed(), 422, 'El expediente no está en papelera.');
+
+        $this->directory->purgeAdmission($admission, $actor);
+
+        return back()->with('success', 'El expediente fue eliminado permanentemente de la papelera.');
+    }
+
+    /**
+     * Elimina permanentemente un archivo huérfano o en revisión.
      */
     public function discard(DiscardDocumentRequest $request)
     {
         $this->authorizePath($request, $request->string('path')->toString());
         $this->directory->discard($request->string('path')->toString(), $request->user());
 
-        return back()->with('success', 'El archivo fue movido a la papelera.');
+        return back()->with('success', 'El archivo fue eliminado permanentemente del servidor.');
     }
 
     /**
@@ -251,6 +558,31 @@ class AdminDocumentDirectoryController extends Controller
 
         abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
         abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+    }
+
+    /**
+     * Verifica el permiso y el núcleo del expediente destino.
+     *
+     * Mover documentos sueltos solo cruza núcleo con `admissions.move-nucleo`
+     * + `users.move-nucleo` + `users.manage`.
+     */
+    private function authorizeDestination(Request $request, Admission $admission, ?User $actor = null): void
+    {
+        $actor = $actor ?? $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        if ($actor->hasRole(Role::SuperAdmin->value)) {
+            return;
+        }
+
+        if ($actor->can(Permission::AdmissionsMoveNucleo->value)
+            && $actor->can(Permission::UsersMoveNucleo->value)
+            && $actor->can(Permission::UsersManage->value)) {
+            return;
+        }
+
+        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente destino no pertenece a tu núcleo.');
     }
 
     /**

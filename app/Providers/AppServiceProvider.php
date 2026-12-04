@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\Role;
 use App\Services\DatabaseManagerService;
 use App\Services\NucleoContextResolver;
 use App\Services\NucleoService;
@@ -9,6 +10,7 @@ use App\Services\SetupStatusService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -32,6 +34,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // El superadministrador es el rol maestro: responde "sí" a cualquier
+        // permiso sin depender de que la fila exista en la base de datos.
+        Gate::before(static function (object $user, string $ability): ?bool {
+            return method_exists($user, 'hasRole') && $user->hasRole(Role::SuperAdmin->value)
+                ? true
+                : null;
+        });
 
         if (app()->isProduction() || str_ends_with(request()->getHost(), '.trycloudflare.com')) {
             URL::forceScheme('https');

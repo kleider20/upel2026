@@ -152,7 +152,7 @@ class AdminAdmissionController extends Controller
 
         if ($admission->statusEnum() === AdmissionStatus::Convertida) {
             abort_unless(
-                $request->user()?->hasRole(Role::Admin->value),
+                $request->user()?->can(Permission::StudentsManage->value),
                 403,
                 'Solo el administrador puede consultar el perfil del estudiante.',
             );
@@ -286,7 +286,7 @@ class AdminAdmissionController extends Controller
             }
         }
 
-        $admission->delete();
+        $admission->forceDelete();
 
         return redirect()
             ->route('admin.admissions.index')

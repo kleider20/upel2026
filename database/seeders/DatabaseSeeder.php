@@ -27,14 +27,15 @@ class DatabaseSeeder extends Seeder
             ClassroomSeeder::class,
             AdminSeeder::class,
             SuperAdminSeeder::class,
-            EstudiantesDemoSeeder::class,
+            EstudiantesPrimariaSeeder::class,
+            EstudiantesLenguaSeeder::class,
+            EstudiantesGeografiaSeeder::class,
             AmadaPrimSeeder::class,
             PensumSeeder::class,
             HighSchoolSeeder::class,
             DemoUserSeeder::class,
             DemoProfessorSeeder::class,
             AdmissionSeeder::class,
-            TicStudentsSeeder::class,
         ]);
     }
 }

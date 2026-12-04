@@ -170,7 +170,10 @@ trait SyncsRolePermissions
     {
         return match ($role) {
             RoleEnum::SuperAdmin => PermissionEnum::values(PermissionEnum::cases()),
-            RoleEnum::Admin => PermissionEnum::values(PermissionEnum::cases()),
+            RoleEnum::Admin => PermissionEnum::values(array_values(array_filter(
+                PermissionEnum::cases(),
+                static fn (PermissionEnum $permission): bool => ! in_array($permission, PermissionEnum::superAdminOnly(), true),
+            ))),
             RoleEnum::Decano => array_values(array_unique(PermissionEnum::values([
                 ...PermissionEnum::academic(),
                 ...PermissionEnum::finance(),
@@ -184,6 +187,7 @@ trait SyncsRolePermissions
             ]))),
             RoleEnum::CoordinadorAcademico => PermissionEnum::values([
                 ...PermissionEnum::academic(),
+                PermissionEnum::StudentsView,
                 PermissionEnum::PasswordReset,
             ]),
             RoleEnum::PersonalAdministrativo => PermissionEnum::values(PermissionEnum::finance()),

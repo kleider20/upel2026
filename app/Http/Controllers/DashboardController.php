@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Permission;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Program;
@@ -30,9 +31,9 @@ class DashboardController extends Controller
         }
 
         return match (true) {
-            $user->isStudent() => $this->studentDashboard($user),
-            $user->isProfessor() => $this->professorDashboard($user),
-            $user->isGraduate() => $this->graduateDashboard($user),
+            $user->can(Permission::StudentPortal->value) => $this->studentDashboard($user),
+            $user->can(Permission::ProfessorPortal->value) => $this->professorDashboard($user),
+            $user->can(Permission::GraduatePortal->value) => $this->graduateDashboard($user),
             default => abort(403, 'Tu cuenta no tiene un rol asignado.'),
         };
     }

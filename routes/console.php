@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('news:prune')->dailyAt('02:00');
 Schedule::command('db:health-check')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('db:backup')->hourly()->withoutOverlapping();
+Schedule::command('documents:purge-papelera')->dailyAt('03:00')->withoutOverlapping();

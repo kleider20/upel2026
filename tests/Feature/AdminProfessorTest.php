@@ -261,7 +261,7 @@ test('academic managers can edit a professor and replace assigned subjects', fun
     $professor->refresh();
     $user->refresh();
 
-    expect($user->name)->toBe('Nombre corregido')
+    expect($user->name)->toBe('Nombre Corregido')
         ->and($user->email)->toBe('profesor.corregido@example.com')
         ->and($user->must_change_password)->toBeFalse();
 

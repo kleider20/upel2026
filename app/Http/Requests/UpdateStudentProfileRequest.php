@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\Role;
+use App\Enums\Permission;
 use App\Models\StudentProfile;
 use App\Support\AcademicOptions;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,7 +13,7 @@ class UpdateStudentProfileRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->hasRole(Role::Admin->value);
+        return (bool) $this->user()?->can(Permission::StudentsManage->value);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Responses\LoginResponse;
 use App\Models\User;
@@ -56,15 +57,17 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             $portal = $request->string('portal')->toString();
-            $allowedRoles = match ($portal) {
-                Role::Estudiante->value => [Role::Estudiante->value],
-                Role::Profesor->value => [Role::Profesor->value],
-                Role::Graduado->value => [Role::Graduado->value],
-                Role::Admin->value => Role::adminPortalValues(),
-                default => [],
+            $requiredPermission = match ($portal) {
+                Role::Estudiante->value => Permission::StudentPortal->value,
+                Role::Profesor->value => Permission::ProfessorPortal->value,
+                Role::Graduado->value => Permission::GraduatePortal->value,
+                Role::Admin->value => null,
+                default => false,
             };
 
-            if ($allowedRoles === [] || ! $user->hasAnyRole($allowedRoles)) {
+            if ($requiredPermission === false || ($requiredPermission === null
+                ? ! $user->isAdminPortalUser()
+                : ! $user->can($requiredPermission))) {
                 throw ValidationException::withMessages([
                     Fortify::username() => $this->portalErrorMessage($portal),
                 ]);
@@ -128,7 +131,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render(
-            $request->user()?->hasRole(Role::Estudiante->value)
+            $request->user()?->can(Permission::StudentPortal->value)
                 ? 'student/confirm-password/index'
                 : 'auth/confirm-password',
         ));

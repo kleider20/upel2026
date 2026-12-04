@@ -1428,7 +1428,7 @@ test('the students page grades the career roster with the plan definitive', func
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard/professor/students')
             ->has('careers.0.subjects.0.students', 4)
-            ->where('careers.0.subjects.0.students.0.student_name', 'Airam del Carmen Guaregua Luna')
+            ->where('careers.0.subjects.0.students.0.student_name', 'Airam Del Carmen Guaregua Luna')
             ->where('careers.0.subjects.0.students.0.grade', null)
             ->where('careers.0.subjects.0.students.0.graded_items', 0)
             ->where('careers.0.subjects.0.students.0.status_label', 'Cursando')

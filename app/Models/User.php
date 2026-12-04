@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\Concerns\BelongsToNucleo;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -44,6 +47,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Normaliza el nombre a Title Case al guardar y al mostrar.
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+            set: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+        );
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -147,11 +161,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Indica si el usuario pertenece al portal administrativo.
+     * Indica si el usuario puede entrar al portal administrativo.
+     *
+     * Se resuelve por permisos: cualquier rol que reciba al menos un permiso
+     * administrativo entra. El superadministrador entra siempre por Gate.
      */
     public function isAdminPortalUser(): bool
     {
-        return $this->hasAnyRole(Role::adminPortalValues());
+        return $this->canAny(Permission::values(Permission::administrative()));
+    }
+
+    /**
+     * Indica si el usuario administra la plataforma (administrador o superadministrador).
+     */
+    public function isAdministrator(): bool
+    {
+        return $this->hasAnyRole([
+            Role::Admin->value,
+            Role::SuperAdmin->value,
+        ]);
     }
 
     /**
@@ -159,7 +187,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function isStudent(): bool
     {
-        return $this->hasRole(Role::Estudiante->value);
+        return $this->can(Permission::StudentPortal->value);
     }
 
     /**
@@ -167,7 +195,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function isProfessor(): bool
     {
-        return $this->hasRole(Role::Profesor->value);
+        return $this->can(Permission::ProfessorPortal->value);
     }
 
     /**
@@ -175,6 +203,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function isGraduate(): bool
     {
-        return $this->hasRole(Role::Graduado->value);
+        return $this->can(Permission::GraduatePortal->value);
     }
 }

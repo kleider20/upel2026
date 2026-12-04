@@ -181,6 +181,9 @@ coordinador académico, pero solo para estudiantes y profesores de su núcleo. E
 superadministrador es la excepción del límite de núcleo y su rescate se hace únicamente
 por Artisan; el panel nunca puede asignar su rol ni cambiar su contraseña.
 
+`documents.directory.manage` (directorio documental) lo tienen coordinador, decano, admin y
+superadministrador; la vista de huérfanos es solo para superadministrador.
+
 `students.suspension.manage` y `enrollments.manage` los tienen coordinador, decano,
 admin y superadministrador. Control de estudios es un departamento, no un rol: dentro
 de él pueden actuar coordinador o decano (o admin/superadmin). Personal administrativo

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\Permission;
-use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SwitchDatabaseRequest;
 use App\Http\Requests\UpdateDatabaseConnectionRequest;
@@ -23,9 +22,7 @@ class DatabaseManagerController extends Controller
         $user = $request->user();
 
         abort_unless(
-            $user !== null
-                && $user->can(Permission::SettingsManage->value)
-                && $user->hasRole(Role::Admin->value),
+            $user !== null && $user->can(Permission::SettingsManage->value),
             403,
         );
     }

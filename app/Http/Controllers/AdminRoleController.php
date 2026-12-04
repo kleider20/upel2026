@@ -24,8 +24,10 @@ class AdminRoleController extends Controller
         $this->authorizeManage($request);
 
         $user = $request->user();
-        $isAdmin = $user?->hasRole(RoleEnum::Admin->value) ?? false;
+        $isSuperAdmin = $user?->hasRole(RoleEnum::SuperAdmin->value) ?? false;
+        $isAdmin = $isSuperAdmin || ($user?->hasRole(RoleEnum::Admin->value) ?? false);
         $systemPermissions = PermissionEnum::values(PermissionEnum::system());
+        $superAdminOnly = PermissionEnum::values(PermissionEnum::superAdminOnly());
         $roles = SpatieRole::query()
             ->where('guard_name', 'web')
             ->with('permissions:id,name')
@@ -36,7 +38,10 @@ class AdminRoleController extends Controller
             ->where('guard_name', 'web')
             ->with(['roles:id,name', 'users:id,name'])
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->reject(static fn (SpatiePermission $permission): bool => ! $isSuperAdmin
+                && in_array($permission->name, $superAdminOnly, true))
+            ->values();
         $users = User::query()
             ->with(['roles:id,name', 'permissions:id,name'])
             ->orderBy('name')
@@ -44,6 +49,7 @@ class AdminRoleController extends Controller
 
         return Inertia::render('admin/roles/index', [
             'is_admin' => $isAdmin,
+            'is_super_admin' => $isSuperAdmin,
             'roles' => $roles->map(fn (SpatieRole $role): array => [
                 'id' => $role->id,
                 'name' => $role->name,
@@ -56,6 +62,7 @@ class AdminRoleController extends Controller
                 'can_assign' => $isAdmin || (
                     ! in_array($role->name, [RoleEnum::Admin->value, RoleEnum::Decano->value, RoleEnum::SuperAdmin->value], true)
                     && $role->permissions->pluck('name')->intersect($systemPermissions)->isEmpty()
+                    && $role->permissions->pluck('name')->intersect($superAdminOnly)->isEmpty()
                 ),
                 'can_delete' => $this->canManageRole($user, $role)
                     && RoleEnum::tryFrom($role->name) === null
@@ -68,7 +75,8 @@ class AdminRoleController extends Controller
                 'name' => $permission->name,
                 'label' => PermissionEnum::tryFrom($permission->name)?->label() ?? $permission->name,
                 'is_system' => PermissionEnum::tryFrom($permission->name) !== null,
-                'can_assign' => $isAdmin || ! in_array($permission->name, $systemPermissions, true),
+                'can_assign' => ! in_array($permission->name, $superAdminOnly, true)
+                    && ($isAdmin || ! in_array($permission->name, $systemPermissions, true)),
                 'can_manage' => $isAdmin || $this->canManagePermission($user, $permission),
                 'can_delete' => PermissionEnum::tryFrom($permission->name) === null
                     && ($isAdmin || $this->canManagePermission($user, $permission)),
@@ -169,7 +177,7 @@ class AdminRoleController extends Controller
             ]);
         }
 
-        if ($role->name === RoleEnum::Admin->value) {
+        if ($role->name === RoleEnum::Admin->value && ! $request->user()?->hasRole(RoleEnum::SuperAdmin->value)) {
             $requiredPermissions = SpatiePermission::query()
                 ->where('guard_name', 'web')
                 ->whereIn('name', PermissionEnum::values(PermissionEnum::cases()))
@@ -320,7 +328,7 @@ class AdminRoleController extends Controller
                 'roles' => 'El rol superadministrador no se puede asignar desde el panel.',
             ]);
         }
-        $isAdmin = $request->user()?->hasRole(RoleEnum::Admin->value) ?? false;
+        $isAdmin = ($request->user()?->hasRole(RoleEnum::SuperAdmin->value) || $request->user()?->hasRole(RoleEnum::Admin->value)) ?? false;
         $currentRoleNames = $user->roles->pluck('name');
         $currentPermissionNames = $user->permissions->pluck('name');
         $newRoles = $roles->reject(
@@ -347,10 +355,16 @@ class AdminRoleController extends Controller
         }
 
         if ($request->user()?->is($user)
-            && $user->hasRole(RoleEnum::Admin->value)
+            && $request->user()->hasRole(RoleEnum::Admin->value)
             && ! $roles->contains('name', RoleEnum::Admin->value)) {
             return back()->withErrors([
                 'roles' => 'No puedes quitarte tu propio rol de administrador.',
+            ]);
+        }
+
+        if ($request->user()?->is($user) && ! $request->user()->hasRole(RoleEnum::SuperAdmin->value)) {
+            return back()->withErrors([
+                'permissions' => 'No puedes editar tus propios permisos.',
             ]);
         }
 
@@ -379,19 +393,33 @@ class AdminRoleController extends Controller
 
     private function canManageRole(?User $actor, SpatieRole $role): bool
     {
-        // El rol superadministrador se rige solo por el seeder: nadie puede
-        // modificarlo desde el panel, incluido el propio superadministrador.
-        if ($role->name === RoleEnum::SuperAdmin->value) {
+        // El rol superadministrador no se edita desde el panel.
+        if ($role->name === RoleEnum::SuperAdmin->value || $actor === null) {
             return false;
         }
 
-        if ($actor?->hasRole(RoleEnum::Admin->value)) {
+        // Jerarquía: SuperAdmin > Admin > Decano > resto.
+        if ($actor->hasRole(RoleEnum::SuperAdmin->value)) {
             return true;
         }
 
-        if ($actor === null || in_array($role->name, [
+        if ($actor->hasRole(RoleEnum::Admin->value)) {
+            return true;
+        }
+
+        if ($actor->hasRole(RoleEnum::Decano->value)) {
+            // Decano no puede tocar admin, decano ni superadmin.
+            return ! in_array($role->name, [
+                RoleEnum::Admin->value,
+                RoleEnum::Decano->value,
+                RoleEnum::SuperAdmin->value,
+            ], true);
+        }
+
+        if (in_array($role->name, [
             RoleEnum::Admin->value,
-            RoleEnum::Decano->value, RoleEnum::SuperAdmin->value,
+            RoleEnum::Decano->value,
+            RoleEnum::SuperAdmin->value,
         ], true)) {
             return false;
         }
@@ -409,7 +437,7 @@ class AdminRoleController extends Controller
 
     private function canManagePermission(?User $actor, SpatiePermission $permission): bool
     {
-        if ($actor?->hasRole(RoleEnum::Admin->value)) {
+        if ($actor?->hasRole(RoleEnum::SuperAdmin->value) || $actor?->hasRole(RoleEnum::Admin->value)) {
             return true;
         }
 
@@ -448,7 +476,8 @@ class AdminRoleController extends Controller
             return false;
         }
 
-        return $actor?->hasRole(RoleEnum::Admin->value)
+        return $actor?->hasRole(RoleEnum::SuperAdmin->value)
+            || $actor?->hasRole(RoleEnum::Admin->value)
             || ($actor !== null
                 && $actor->isNot($target)
                 && ! $target->hasRole(RoleEnum::Admin->value));
@@ -459,12 +488,20 @@ class AdminRoleController extends Controller
      */
     private function hasForbiddenPermissions(Request $request, array $permissionNames): bool
     {
-        if ($request->user()?->hasRole(RoleEnum::Admin->value)) {
+        $user = $request->user();
+
+        if ($user?->hasRole(RoleEnum::SuperAdmin->value)) {
             return false;
+        }
+
+        $superAdminOnly = PermissionEnum::values(PermissionEnum::superAdminOnly());
+
+        if ($user?->hasRole(RoleEnum::Admin->value)) {
+            return array_intersect($permissionNames, $superAdminOnly) !== [];
         }
 
         $restricted = PermissionEnum::values(PermissionEnum::system());
 
-        return array_intersect($permissionNames, $restricted) !== [];
+        return array_intersect($permissionNames, [...$restricted, ...$superAdminOnly]) !== [];
     }
 }

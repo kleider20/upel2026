@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Permission;
+use App\Enums\Role;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\StudentSuspensionService;
@@ -60,7 +61,7 @@ class HandleInertiaRequests extends Middleware
                         'updated_at',
                     ]),
                     'roles' => $user->getRoleNames()->values(),
-                    'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+                    'permissions' => $this->permissionNames($user),
                     'portal_role' => $user->portalRole()?->value,
                     'portal_role_label' => $user->portalRole()?->label(),
                     'avatar_url' => match (true) {
@@ -95,6 +96,25 @@ class HandleInertiaRequests extends Middleware
             'studentEnrollment' => fn (): array => $this->studentEnrollment($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Permisos que se comparten con el frontend.
+     *
+     * El superadministrador recibe siempre todos los permisos del sistema,
+     * igual que en el backend, sin depender de lo guardado en la base.
+     *
+     * @return array<int, string>
+     */
+    private function permissionNames(User $user): array
+    {
+        $names = $user->getAllPermissions()->pluck('name');
+
+        if ($user->hasRole(Role::SuperAdmin->value)) {
+            $names = $names->merge(Permission::values(Permission::cases()));
+        }
+
+        return $names->unique()->values()->all();
     }
 
     /**

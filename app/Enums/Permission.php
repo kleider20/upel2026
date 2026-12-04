@@ -39,6 +39,8 @@ enum Permission: string
     case AdmissionsDelete = 'admissions.delete';
     case AdmissionsReview = 'admissions.review';
     case AdmissionsWindow = 'admissions.window';
+    case AdmissionsMoveNucleo = 'admissions.move-nucleo';
+    case UsersMoveNucleo = 'users.move-nucleo';
     case DocumentsDirectoryManage = 'documents.directory.manage';
 
     case FinanceView = 'finance.view';
@@ -96,6 +98,8 @@ enum Permission: string
             self::AdmissionsDelete => 'Eliminar solicitudes de admisión',
             self::AdmissionsReview => 'Revisar solicitudes de admisión',
             self::AdmissionsWindow => 'Habilitar o deshabilitar las inscripciones',
+            self::AdmissionsMoveNucleo => 'Cambiar expedientes de núcleo',
+            self::UsersMoveNucleo => 'Cambiar usuarios de núcleo',
             self::DocumentsDirectoryManage => 'Gestionar el directorio documental de admisiones',
             self::FinanceView => 'Ver finanzas',
             self::FinanceManage => 'Gestionar finanzas',
@@ -113,6 +117,23 @@ enum Permission: string
             self::RolesManage => 'Gestionar roles y permisos',
             self::SettingsManage => 'Gestionar configuración',
         };
+    }
+
+    /**
+     * Permisos del portal administrativo (todos salvo los de los portales de usuario).
+     *
+     * @return array<int, self>
+     */
+    public static function administrative(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            static fn (self $permission): bool => ! in_array($permission, [
+                self::StudentPortal,
+                self::ProfessorPortal,
+                self::GraduatePortal,
+            ], true),
+        ));
     }
 
     /**
@@ -170,6 +191,16 @@ enum Permission: string
             self::RolesManage,
             self::SettingsManage,
         ];
+    }
+
+    /**
+     * Permisos reservados al superadministrador y no otorgables desde el editor.
+     *
+     * @return array<int, self>
+     */
+    public static function superAdminOnly(): array
+    {
+        return [];
     }
 
     /**

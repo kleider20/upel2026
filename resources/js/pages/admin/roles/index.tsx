@@ -56,6 +56,7 @@ type User = {
 
 type Props = {
     is_admin: boolean;
+    is_super_admin: boolean;
     roles: Role[];
     permissions: Permission[];
     users: User[];
@@ -107,9 +108,11 @@ function PermissionCheckbox({
 function RoleCard({
     role,
     permissions,
+    is_super_admin,
 }: {
     role: Role;
     permissions: Permission[];
+    is_super_admin: boolean;
 }) {
     const form = useForm<{ name: string; permissions: number[] }>({
         name: role.name,
@@ -189,7 +192,9 @@ function RoleCard({
                             permission.id,
                         );
                         const requiredAdminPermission =
-                            role.name === 'admin' && permission.is_system;
+                            !is_super_admin &&
+                            role.name === 'admin' &&
+                            permission.is_system;
 
                         return (
                             <PermissionCheckbox
@@ -451,6 +456,7 @@ function UserAccessEditor({
 
 export default function AdminRolesIndex({
     is_admin,
+    is_super_admin,
     roles,
     permissions,
     users,
@@ -644,6 +650,7 @@ export default function AdminRolesIndex({
                             key={role.id}
                             role={role}
                             permissions={permissions}
+                            is_super_admin={is_super_admin}
                         />
                     ))}
                 </section>

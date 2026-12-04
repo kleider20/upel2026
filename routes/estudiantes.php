@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
  * Rutas del portal estudiantil, montadas bajo /dashboard por web.php.
  * La página de inicio del estudiante es /dashboard (ruta "dashboard").
  */
-Route::middleware('role:estudiante')
+Route::middleware('permission:portal.estudiante')
     ->prefix('estudiante')
     ->name('student.')
     ->group(function () {

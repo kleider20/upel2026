@@ -41,11 +41,11 @@ class AdminModuleController extends Controller
         );
 
         $user = $request->user();
-        $isAdmin = $user->hasRole(RoleEnum::Admin->value);
+        $canManage = $user->can(Permission::StudentsManage->value);
         $canReview = $user->can(Permission::StudentsViewPrivate->value);
 
         $data = match ($module) {
-            'students' => $this->students($isAdmin, $canReview),
+            'students' => $this->students($canManage, $canReview),
             'careers' => $this->careers(),
             'subjects' => $this->subjects(),
             'grades' => $this->grades(),
@@ -69,7 +69,7 @@ class AdminModuleController extends Controller
     /**
      * @return array{columns: array<int, array{key: string, label: string}>, rows: mixed, stats: array<int, array<string, string>>}
      */
-    private function students(bool $isAdmin, bool $canReview): array
+    private function students(bool $canManage, bool $canReview): array
     {
         $profiles = StudentProfile::query()
             ->with(['user', 'career'])
@@ -99,7 +99,7 @@ class AdminModuleController extends Controller
                 'actions' => [
                     'view_url' => route('admin.students.show', ['student' => $profile->student_code]),
                     'student_name' => $profile->user->name,
-                    ...($isAdmin ? [
+                    ...($canManage ? [
                         'edit_url' => route('admin.students.edit', ['student' => $profile->student_code]),
                         'delete_url' => route('admin.students.destroy', ['student' => $profile->student_code]),
                     ] : []),
@@ -366,7 +366,7 @@ class AdminModuleController extends Controller
             'stats' => [
                 ['label' => 'Usuarios', 'value' => (string) $users->count(), 'tone' => 'blue'],
                 ['label' => 'Verificados', 'value' => (string) $users->whereNotNull('email_verified_at')->count(), 'tone' => 'green'],
-                ['label' => 'Administradores', 'value' => (string) $users->filter(static fn (User $user): bool => $user->hasAnyRole(RoleEnum::adminPortalValues()))->count(), 'tone' => 'navy'],
+                ['label' => 'Administradores', 'value' => (string) $users->filter(static fn (User $user): bool => $user->can(Permission::DashboardView->value))->count(), 'tone' => 'navy'],
                 ['label' => 'Estudiantes', 'value' => (string) $users->filter(static fn (User $user): bool => $user->isStudent())->count(), 'tone' => 'gold'],
             ],
         ];

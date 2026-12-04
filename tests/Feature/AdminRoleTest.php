@@ -222,3 +222,36 @@ test('administrators can create and edit roles permissions and user access', fun
     expect(Role::findByName(RoleEnum::Admin->value, 'web')
         ->hasPermissionTo(PermissionEnum::SettingsManage->value))->toBeTrue();
 });
+
+test('super admin is master can edit admin and decano but not superadmin role', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $adminRole = Role::query()->where('name', RoleEnum::Admin->value)->firstOrFail();
+    $deanRole = Role::query()->where('name', RoleEnum::Decano->value)->firstOrFail();
+    $superAdminRole = Role::query()->where('name', RoleEnum::SuperAdmin->value)->firstOrFail();
+    $studentsView = Permission::findByName(PermissionEnum::StudentsView->value, 'web');
+
+    expect($superAdmin->can(PermissionEnum::RolesManage->value))->toBeTrue();
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.roles.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('is_super_admin', true)
+            ->where('is_admin', true));
+
+    $this->actingAs($superAdmin)
+        ->put(route('admin.roles.update', $adminRole), ['permissions' => [$studentsView->id]])
+        ->assertSessionHasNoErrors();
+
+    expect($adminRole->fresh()->permissions->pluck('name')->all())
+        ->toBe([PermissionEnum::StudentsView->value]);
+
+    $this->actingAs($superAdmin)
+        ->put(route('admin.roles.update', $deanRole), ['permissions' => [$studentsView->id]])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($superAdmin)
+        ->put(route('admin.roles.update', $superAdminRole), ['permissions' => []])
+        ->assertForbidden();
+});

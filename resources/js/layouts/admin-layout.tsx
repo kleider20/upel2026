@@ -34,6 +34,7 @@ import {
     create as schedulesCreate,
     index as schedulesIndex,
 } from '@/routes/admin/schedules';
+import { index as honorRollIndex } from '@/routes/admin/honor-roll';
 import { index as pensumsIndex } from '@/routes/admin/pensums';
 import { index as suspensionsIndex } from '@/routes/admin/suspensions';
 import {
@@ -90,6 +91,12 @@ const navigation: AdminNavGroup[] = [
                 href: adminModule('grades'),
                 permission: 'grades.view',
                 iconName: 'clipboard-list',
+            },
+            {
+                title: 'Cuadro de Honor',
+                href: honorRollIndex(),
+                permission: 'grades.view',
+                iconName: 'award',
             },
             {
                 title: 'Cursos y talleres',

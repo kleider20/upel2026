@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Student;
 
-use App\Enums\Role;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +22,7 @@ class StudentSecurityController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user?->hasRole(Role::Estudiante->value), 403);
+        abort_unless($user?->can(Permission::StudentPortal->value), 403);
 
         $props = [
             'email' => $user->email,
@@ -53,7 +53,7 @@ class StudentSecurityController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user?->hasRole(Role::Estudiante->value), 403);
+        abort_unless($user?->can(Permission::StudentPortal->value), 403);
 
         $status = Password::broker('users')->sendResetLink([
             'email' => $user->email,

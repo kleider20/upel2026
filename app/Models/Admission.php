@@ -9,12 +9,15 @@ use App\Support\AcademicOptions;
 use Database\Factories\AdmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -46,6 +49,10 @@ use Illuminate\Support\Facades\URL;
  * @property int|null $converted_user_id
  * @property Carbon|null $converted_at
  * @property Carbon|null $submitted_at
+ * @property int|null $nucleo_id
+ * @property Carbon|null $deleted_at
+ * @property string|null $papelera_original_folder
+ * @property string|null $papelera_trash_folder
  */
 #[Fillable([
     'nucleo_id',
@@ -75,6 +82,8 @@ use Illuminate\Support\Facades\URL;
     'converted_user_id',
     'converted_at',
     'submitted_at',
+    'papelera_original_folder',
+    'papelera_trash_folder',
 ])]
 class Admission extends Model
 {
@@ -82,6 +91,8 @@ class Admission extends Model
 
     /** @use HasFactory<AdmissionFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     /**
      * Estados civiles aceptados en la preinscripción y su etiqueta legible.
@@ -127,6 +138,14 @@ class Admission extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(AdmissionDocument::class);
+    }
+
+    /**
+     * @return HasMany<AdmissionDocumentRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(AdmissionDocumentRevision::class);
     }
 
     /**
@@ -197,6 +216,28 @@ class Admission extends Model
     public function statusTone(): string
     {
         return $this->statusEnum()->tone();
+    }
+
+    /**
+     * Normaliza `first_name` a Title Case al guardar y al mostrar.
+     */
+    protected function firstName(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+            set: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+        );
+    }
+
+    /**
+     * Normaliza `last_name` a Title Case al guardar y al mostrar.
+     */
+    protected function lastName(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+            set: static fn (?string $value): ?string => $value === null ? null : Str::title($value),
+        );
     }
 
     /**

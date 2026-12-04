@@ -82,7 +82,7 @@ test('users without academic permissions do not see pensum management', function
         );
 });
 
-test('admin dashboard modules are scoped by role', function (string $role, int $modules, int $summary) {
+test('admin dashboard modules are scoped by permissions', function (string $role, int $modules, int $summary) {
     $user = User::factory()->create();
     $user->assignRole($role);
 
@@ -96,7 +96,7 @@ test('admin dashboard modules are scoped by role', function (string $role, int $
             ->has('summary', $summary)
         );
 })->with([
-    'coordinador académico' => [Role::CoordinadorAcademico->value, 6, 3],
+    'coordinador académico' => [Role::CoordinadorAcademico->value, 7, 4],
     'personal administrativo' => [Role::PersonalAdministrativo->value, 1, 1],
     'decano' => [Role::Decano->value, 10, 5],
     'administrador' => [Role::Admin->value, 14, 6],

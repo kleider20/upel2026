@@ -6,7 +6,6 @@ use App\Enums\AdmissionDocumentStatus;
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
 use App\Enums\Permission;
-use App\Enums\Role;
 use App\Http\Requests\UpdateStudentProfileRequest;
 use App\Models\AdmissionDocument;
 use App\Models\Career;
@@ -45,7 +44,7 @@ class AdminStudentProfileController extends Controller
             || $user->can(Permission::AdmissionsReview->value);
         $canUpdateStatus = $canViewPrivate && $canReviewRequests;
         $canReviewDocuments = $canViewDocuments && $canReviewRequests;
-        $canManage = $user->hasRole(Role::Admin->value);
+        $canManage = $user->can(Permission::StudentsManage->value);
         $canResetPassword = $user->can(Permission::PasswordReset->value);
 
         $student->load([
@@ -250,7 +249,7 @@ class AdminStudentProfileController extends Controller
         $this->authorizeAdmin($request);
         $student->load('user');
         abort_if(
-            $student->user->hasRole(Role::Admin->value)
+            $student->user->isAdministrator()
                 || $student->user->is($request->user()),
             403,
             'No se puede eliminar la cuenta de un administrador.',
@@ -269,7 +268,7 @@ class AdminStudentProfileController extends Controller
     private function authorizeAdmin(Request $request): void
     {
         abort_unless(
-            $request->user()?->hasRole(Role::Admin->value),
+            $request->user()?->can(Permission::StudentsManage->value),
             403,
             'Solo el administrador puede administrar perfiles de estudiantes.',
         );

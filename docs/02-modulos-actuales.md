@@ -1228,3 +1228,85 @@ más `store`, `update` y `destroy`
 - **Pruebas:** `tests/Feature/StudentSuspensionTest.php` cubre permisos, detección y
   notificación única, ocultamiento del menú, decisiones, validación de fecha,
   aislamiento por núcleo, inscripción manual y auditoría.
+
+## 21. Directorio documental de admisiones (30 de noviembre de 2026)
+
+**Rutas:** `/admin/dashboard/document-directory`, `/admin/dashboard/document-directory/orphans`,
+`POST .../document-directory/{admission}/correct-cedula`, `POST .../document-directory/{admission}/trash`,
+`POST .../document-directory/move`, `POST .../document-directory/discard`,
+`POST .../document-directory/apply`, `GET .../document-directory/preview`,
+`GET .../document-directory/destinations`, `POST .../document-directory/move-document`,
+`POST .../document-directory/move-nucleo/{admission}`,
+`POST .../document-directory/revisions/{revision}/approve`,
+`POST .../document-directory/revisions/{revision}/reject`,
+`POST .../document-directory/revisions/{revision}/retry`
+**Controlador:** `AdminDocumentDirectoryController` · **Servicio:** `DocumentDirectoryService`
+**Permiso:** `documents.directory.manage`; `admissions.move-nucleo` otorgable por `admin`/superadmin
+a roles/usuarios gestionables; `users.move-nucleo` otorgable; `users.manage` requerido.
+`admissions.move-nucleo` exige `users.move-nucleo` + `users.manage`. `admin` no puede editar
+sus propios permisos.
+
+- **La BD es la fuente de verdad**: el directorio lista expedientes desde `admissions`
+  filtrados por `nucleo_id` del operador; el disco solo almacena archivos. El
+  superadministrador ve todos los núcleos con filtro opcional.
+- **Vista tipo árbol (TreeTable)**: expedientes como filas padre y documentos como filas
+  hijas expandibles. Pagina 50 expedientes; la búsqueda, el filtro de núcleo y el orden
+  por columnas se resuelven en servidor sobre todo el conjunto. El cliente solo expande
+  y contrae filas.
+- **Carpeta física por núcleo**: `admissions/{nucleo_id}/{cedula}/`. Se usa el `id`
+  del núcleo (inmutable), no el `codigo`. Se admite la ruta legada `admissions/{cedula}/`.
+  `Admission::documentsDirectoryPath()` genera el esquema nuevo para cargas posteriores.
+- **Corregir cédula** renombra la carpeta y reescribe `admissions.id_number`,
+  `student_profiles.identity_document` y `admission_documents.path` en una transacción;
+  valida que la cédula nueva no pertenezca a otro expediente y lo audita. Control de
+  estudios lo habilita verificando la cédula presentada o el documento cargado.
+- **Mover contenido** entre expedientes del mismo núcleo. **Las colisiones nunca
+  sobrescriben**: los archivos que chocan van a `_revisar/{timestamp}/` sin tocar la BD.
+- **Mover documento individual**: en la fila hija, botón **Mover**; búsqueda server-side de
+  destino por código, cédula o nombre (mín. 2 caracteres, máx. 20 resultados). Mover
+  documentos sueltos no cruza núcleos. Si el destino no tiene ese tipo, el documento pasa
+  como oficial y conserva su estado; si ya lo tiene, se crea revisión pendiente.
+- **Revisión** dentro de cada expediente (tabla `admission_document_revisions`): el archivo
+  que colisiona entra en `revision/` con nombre seguro `revision_{tipo}.{ext}`. Solo una
+  revisión pendiente por tipo y expediente; nuevos movimientos de ese tipo se bloquean
+  mientras exista. Acciones: **Aprobar** (el oficial anterior va a `_papelera`, la revisión
+  ocupa su lugar como `validado`), **Rechazar** (queda listada como rechazada, el archivo
+  permanece) y **Reintentar** en rechazadas (elimina la revisión y mueve el archivo a
+  `_papelera`). Las colisiones del movimiento de carpeta completa siguen yendo a `_revisar`.
+- **Cambiar de núcleo** de un expediente completo con `admissions.move-nucleo` +
+  `users.move-nucleo` + `users.manage` + `documents.directory.manage`: mueve la carpeta y
+  todo archivo dentro (incluidos PDFs futuros), actualiza `admissions.nucleo_id`,
+  `users.nucleo_id`, `student_profiles.nucleo_id` y rutas de documentos. No mueve archivos
+  por sí solo. Un no-superadmin solo puede mover expediente de origen en propio núcleo.
+  `users.move-nucleo` permite cambiar solo `users.nucleo_id` + `student_profiles.nucleo_id`
+  de cualquier usuario, sin mover expediente/carpeta. Si en el núcleo destino ya existe
+  carpeta con la misma cédula, **fusiona sin sobrescribir**; los archivos viejos sin registro
+  que choquen van a `_revisar`. Las inscripciones, calificaciones, horarios y historial
+  académico **no se reescriben** y conservan el núcleo donde se cursaron.
+- **Historial y rollback**: cambio de núcleo registra `nucleo_move_operations` (actor,
+  fecha/hora, antes/después, snapshot, carpeta, fusión). `admin`/superadmin pueden rollback
+  (`POST /admin/dashboard/nucleo-move-operations/{operation}/rollback`): normal solo si nada
+  cambió después; forzado exige `force=true` + `reviewed=true`, no sobrescribe ni toca
+  `_revisar`. Restaura DB y carpeta no fusionada; en fusiones no se pierde `_revisar`. También `POST /admin/dashboard/users/{user}/move-nucleo`.
+- **Papelera** (`GET /admin/dashboard/document-directory/papelera`, `POST .../papelera/{admission}/restore`,
+  `POST .../papelera/{admission}/force-delete`): **Eliminar** mueve la carpeta a
+  `admissions/{nucleo_id}/papelera/{timestamp}_{formatted}/`, sin borrado físico, y hace
+  **soft-delete** de `admissions` + `admission_documents` + `admission_document_revisions`
+  (`deleted_at`). La lista muestra `original_folder`, `trash_folder`, `missing`, **historial**
+  (`system_logs`) y **cuenta regresiva** de **90 días** (`retention_days`, `days_in_trash`,
+  `days_remaining`, `expires_at`). **Restaurar** deshace el soft-delete de las tres tablas y
+  devuelve los archivos físicos a `admissions/{nucleo_id}/E-84512367`; **las colisiones no
+  sobrescriben** y van a `admissions/{nucleo_id}/E-84512367/en_revision`; los registros sin
+  archivo físico se marcan `missing`. **Cleanup** `php artisan documents:purge-papelera`
+  (programado a diario, `withoutOverlapping`) purga lo `deleted_at` > 90 días de forma
+  permanente. Raíz física `admissions`, con `documentos/admissions` reconocida; papelera de
+  huérfanos en `admissions/orphans/papelera`; los `orphans` no listan papelera.
+- **Archivos huérfanos** (en disco sin registro en BD), vista solo para superadministrador,
+  con opción de adjuntar a un expediente o eliminarlos permanentemente del disco (con
+  confirmación en la interfaz y auditoría en `system_logs`).
+- **Vista previa** con whitelist (PDF, JPEG, PNG), rutas seguras (sin `..`, dentro del
+  root) y verificación de núcleo; los demás formatos solo se descargan.
+- Coordinador, decano, admin y superadmin gestionan; personal administrativo no. Las
+  operaciones quedan en `system_logs` vía `AuditLogger`.
+- **Pruebas:** `tests/Feature/AdminDocumentDirectoryTest.php`,
+  `tests/Feature/AdminDocumentRevisionTest.php`.

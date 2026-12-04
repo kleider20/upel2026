@@ -264,7 +264,7 @@ class AdminProfessorController extends Controller
         $professor->load('user');
 
         abort_if(
-            $professor->user->hasRole(Role::Admin->value)
+            $professor->user->isAdministrator()
                 || $professor->user->is($request->user()),
             403,
             'No se puede eliminar la cuenta de un administrador.',

@@ -34,10 +34,11 @@ ZIP protegida; el correo de la contraseña es opcional.
 
 ## Estado verificado
 
-- `php artisan test --compact` → **521 pruebas aprobadas, 5213 aserciones**.
+- `php artisan test --compact` → **574 pruebas aprobadas, 5595 aserciones**.
 - `npm run types:check` → sin errores.
 - `vendor/bin/pint --dirty --format agent` → sin cambios pendientes.
-- Última verificación: **29 de noviembre de 2026**.
+- `npm run build` → correcto.
+- Última verificación: **2 de diciembre de 2026**.
 
 ## Cómo mantener esta documentación
 

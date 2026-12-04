@@ -76,7 +76,7 @@ export default function AdminDocumentDirectoryOrphans({
                 <PageHeader
                     eyebrow="Directorio documental"
                     title="Archivos huérfanos"
-                    description="Archivos presentes en el disco que no tienen registro en la base de datos. Puedes adjuntarlos a un expediente o enviarlos a la papelera."
+                    description="Archivos presentes en el disco que no tienen registro en la base de datos. Puedes adjuntarlos a un expediente o eliminarlos permanentemente del servidor."
                 />
 
                 <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
@@ -172,7 +172,13 @@ export default function AdminDocumentDirectoryOrphans({
                                                     </Dialog>
                                                     <button
                                                         type="button"
-                                                        onClick={() => router.post(discard_url, { path: file.path }, { preserveScroll: true })}
+                                                        onClick={() => {
+                                                            if (!window.confirm(`Se eliminará permanentemente "${file.name}" del servidor. Esta acción no se puede deshacer. ¿Continuar?`)) {
+                                                                return;
+                                                            }
+
+                                                            router.post(discard_url, { path: file.path }, { preserveScroll: true });
+                                                        }}
                                                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-2 text-[0.66rem] font-bold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
                                                     >
                                                         <Trash2 className="size-3.5" />

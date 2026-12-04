@@ -140,10 +140,10 @@ class AdminStudentSuspensionController extends Controller
         StudentProfile $student,
     ): RedirectResponse {
         $actor = $request->user();
-        abort_unless($actor !== null && $actor->hasAnyRole(Role::adminPortalValues()), 403);
-        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_unless($actor?->can(Permission::EnrollmentsManage->value), 403);
 
         if (! $actor->hasRole(Role::SuperAdmin->value)) {
+            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
             abort_unless($student->user?->nucleo_id === $actor->nucleo_id, 403, 'El estudiante no pertenece a tu núcleo.');
         }
 
