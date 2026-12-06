@@ -26,7 +26,7 @@ function coursePayload(): array
         'name' => 'Diplomado en Docencia Virtual',
         'category' => 'diplomado',
         'vicerrectorado' => 'extension',
-        'description' => 'Dise?a aulas virtuales efectivas y gestiona entornos LMS.',
+        'description' => 'Diseña aulas virtuales efectivas y gestiona entornos LMS.',
         'modality' => 'online',
         'duration_weeks' => 12,
         'workload_hours' => 120,
@@ -127,14 +127,14 @@ test('the form validates course data', function () {
 
 test('the landing page shows active offers for public, non-teaching professionals and teachers', function () {
     Course::factory()->create([
-        'name' => 'Curso p?blico',
+        'name' => 'Curso público',
         'category' => 'curso',
         'vicerrectorado' => 'extension',
         'audience' => 'publico',
         'is_active' => true,
     ]);
     Course::factory()->create([
-        'name' => 'Componente Docente (Programa de Capacitaci?n Pedag?gica para Profesionales No Docentes)',
+        'name' => 'Componente Docente (Programa de Capacitación Pedagógica para Profesionales No Docentes)',
         'category' => 'diplomado',
         'vicerrectorado' => 'extension',
         'audience' => 'profesionales_no_docentes',
@@ -168,16 +168,16 @@ test('the landing page shows active offers for public, non-teaching professional
             ->where('courses.0.audience', fn ($v) => in_array($v, ['publico', 'profesionales_no_docentes', 'docente'], true))
             ->where('courses.1.audience', fn ($v) => in_array($v, ['publico', 'profesionales_no_docentes', 'docente'], true))
             ->where('courses.2.audience', fn ($v) => in_array($v, ['publico', 'profesionales_no_docentes', 'docente'], true))
-            ->where('courses', fn ($courses) => collect($courses)->contains('name', 'Componente Docente (Programa de Capacitaci?n Pedag?gica para Profesionales No Docentes)')
-                && collect($courses)->contains('name', 'Curso p?blico')
+            ->where('courses', fn ($courses) => collect($courses)->contains('name', 'Componente Docente (Programa de Capacitación Pedagógica para Profesionales No Docentes)')
+                && collect($courses)->contains('name', 'Curso público')
                 && collect($courses)->contains('name', 'Taller exclusivo docentes')
                 && ! collect($courses)->contains('name', 'Postgrado privado')
                 && ! collect($courses)->contains('name', 'Curso inactivo'))
-            ->where('courses', fn ($courses) => collect($courses)->contains(fn ($c) => $c['name'] === 'Componente Docente (Programa de Capacitaci?n Pedag?gica para Profesionales No Docentes)'
+            ->where('courses', fn ($courses) => collect($courses)->contains(fn ($c) => $c['name'] === 'Componente Docente (Programa de Capacitación Pedagógica para Profesionales No Docentes)'
                 && $c['category'] === 'diplomado'
                 && $c['category_label'] === 'Diplomado / Programa'
                 && $c['vicerrectorado'] === 'extension'
-                && $c['vicerrectorado_label'] === 'Extensi?n'
+                && $c['vicerrectorado_label'] === 'Extensión'
                 && $c['audience'] === 'profesionales_no_docentes'
                 && $c['price'] === 'Bs. 3.500'
                 && $c['hours'] === 240)));
@@ -202,11 +202,11 @@ test('the landing page exposes category and vicerrectorado labels for public car
             ->where('courses.0.category_label', 'Curso')
             ->where('courses.0.vicerrectorado', 'docencia')
             ->where('courses.0.vicerrectorado_label', 'Docencia')
-            ->where('courses.0.audience_requirement', 'Todo p?blico')
+            ->where('courses.0.audience_requirement', 'Todo público')
             ->where('courses.0.hours', Course::query()->where('name', 'Curso visible')->value('workload_hours')));
 });
 
-test('el egresado con t?tulo de docente ve los cursos de postgrado', function () {
+test('el egresado con título de docente ve los cursos de postgrado', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::Graduado->value);
 
@@ -216,13 +216,13 @@ test('el egresado con t?tulo de docente ve los cursos de postgrado', function ()
     ]);
 
     Course::factory()->create([
-        'name' => 'Especializaci?n en Evaluaci?n',
+        'name' => 'Especialización en Evaluación',
         'category' => 'diplomado',
         'vicerrectorado' => 'investigacion_postgrado',
         'audience' => 'postgrado',
     ]);
     Course::factory()->create([
-        'name' => 'Curso p?blico',
+        'name' => 'Curso público',
         'audience' => 'publico',
     ]);
 
@@ -231,5 +231,5 @@ test('el egresado con t?tulo de docente ve los cursos de postgrado', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->has('courses', 1)
-            ->where('courses.0.name', 'Especializaci?n en Evaluaci?n'));
+            ->where('courses.0.name', 'Especialización en Evaluación'));
 });

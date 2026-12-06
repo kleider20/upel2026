@@ -88,7 +88,7 @@ const gradients: Record<string, string> = {
 
 /**
  * EN: Admin create/edit form for continuing-education offers.
- * ES: Formulario administrativo para crear/editar ofertas de formaci?n continua.
+ * ES: Formulario administrativo para crear/editar ofertas de formación continua.
  */
 export default function AdminCoursesForm({
     course,
@@ -144,8 +144,8 @@ export default function AdminCoursesForm({
 
     const Icon = iconComponents[form.data.icon] ?? MonitorPlay;
     const categoryLabel = categories.find((o) => o.value === form.data.category)?.label ?? 'Curso';
-    const vicerLabel = vicerrectorados.find((o) => o.value === form.data.vicerrectorado)?.label ?? 'Extensi?n';
-    const audienceLabel = audiences.find((o) => o.value === form.data.audience)?.label ?? 'Todo p?blico';
+    const vicerLabel = vicerrectorados.find((o) => o.value === form.data.vicerrectorado)?.label ?? 'Extensión';
+    const audienceLabel = audiences.find((o) => o.value === form.data.audience)?.label ?? 'Todo público';
     const modalityLabel = modalities.find((o) => o.value === form.data.modality)?.label ?? 'Online';
 
     return (
@@ -161,9 +161,9 @@ export default function AdminCoursesForm({
             </Link>
 
             <PageHeader
-                eyebrow="Formaci?n continua"
+                eyebrow="Formación continua"
                 title={isEditing ? 'Editar oferta' : 'Nueva oferta'}
-                description="Completa la informaci?n que ver? el p?blico en la landing. Puedes usar una imagen propia o un color de fondo."
+                description="Completa la información que verá el público en la landing. Puedes usar una imagen propia o un color de fondo."
             />
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
@@ -173,7 +173,7 @@ export default function AdminCoursesForm({
                             <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className={inputClass()} placeholder="Ej. Diplomado en Docencia Virtual" />
                         </Field>
 
-                        <Field label="Categor?a" error={form.errors.category}>
+                        <Field label="Categoría" error={form.errors.category}>
                             <select value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} className={inputClass()}>
                                 {categories.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
@@ -185,7 +185,7 @@ export default function AdminCoursesForm({
                             </select>
                         </Field>
 
-                        <Field label="P?blico objetivo" error={form.errors.audience}>
+                        <Field label="Público objetivo" error={form.errors.audience}>
                             <select value={form.data.audience} onChange={(e) => form.setData('audience', e.target.value)} className={inputClass()}>
                                 {audiences.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
@@ -197,7 +197,7 @@ export default function AdminCoursesForm({
                             </select>
                         </Field>
 
-                        <Field label="Duraci?n (semanas)" error={form.errors.duration_weeks}>
+                        <Field label="Duración (semanas)" error={form.errors.duration_weeks}>
                             <input type="number" min={1} max={104} value={form.data.duration_weeks} onChange={(e) => form.setData('duration_weeks', e.target.value)} className={inputClass()} />
                         </Field>
 
@@ -205,7 +205,7 @@ export default function AdminCoursesForm({
                             <input type="number" min={1} max={2000} value={form.data.workload_hours} onChange={(e) => form.setData('workload_hours', e.target.value)} className={inputClass()} />
                         </Field>
 
-                        <Field label="Costo / Inversi?n" error={form.errors.price}>
+                        <Field label="Costo / Inversión" error={form.errors.price}>
                             <input value={form.data.price} onChange={(e) => form.setData('price', e.target.value)} className={inputClass()} placeholder="Certificado o Bs. 1.200" />
                         </Field>
 
@@ -228,7 +228,7 @@ export default function AdminCoursesForm({
                             </label>
                         </Field>
 
-                        <Field label="Descripci?n" error={form.errors.description} className="md:col-span-2">
+                        <Field label="Descripción" error={form.errors.description} className="md:col-span-2">
                             <textarea value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} rows={4} className={inputClass('min-h-[110px] py-3')} placeholder="Describe brevemente la oferta..." />
                         </Field>
 
@@ -267,7 +267,7 @@ export default function AdminCoursesForm({
                                         Quitar imagen
                                     </button>
                                 )}
-                                <span className="text-xs text-slate-500">JPG, PNG o WEBP. M?x. 2 MB.</span>
+                                <span className="text-xs text-slate-500">JPG, PNG o WEBP. Máx. 2 MB.</span>
                             </div>
                         </Field>
                     </div>
@@ -285,7 +285,7 @@ export default function AdminCoursesForm({
 
                 <div className="rounded-[1.75rem] border border-slate-200/80 bg-slate-50/70 p-6 shadow-sm">
                     <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">Vista previa</p>
-                    <h2 className="mt-2 font-display text-2xl font-semibold text-upel-blue">As? se ver? en la landing</h2>
+                    <h2 className="mt-2 font-display text-2xl font-semibold text-upel-blue">Así se verá en la landing</h2>
 
                     <article className="mt-6 overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_10px_40px_-24px_rgba(10,37,64,0.35)]">
                         <div
@@ -317,15 +317,15 @@ export default function AdminCoursesForm({
                                 <span className="inline-flex rounded-full bg-upel-blue/8 px-2.5 py-1 text-[11px] font-semibold text-upel-blue">{audienceLabel}</span>
                                 <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{vicerLabel}</span>
                             </div>
-                            <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">Formaci?n UPEL</p>
+                            <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">Formación UPEL</p>
                             <h3 className="mt-2 font-display text-2xl font-semibold text-upel-blue">{form.data.name || 'Nombre de la oferta'}</h3>
-                            <p className="mt-3 text-sm leading-7 text-slate-600">{form.data.description || 'La descripci?n aparecer? aqu? para orientar a los interesados.'}</p>
+                            <p className="mt-3 text-sm leading-7 text-slate-600">{form.data.description || 'La descripción aparecerá aquí para orientar a los interesados.'}</p>
                             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-5 text-sm text-slate-500">
                                 <span>{form.data.duration_weeks || 0} semanas</span>
-                                <span>{form.data.workload_hours || 0} horas acad?micas</span>
+                                <span>{form.data.workload_hours || 0} horas académicas</span>
                             </div>
                             <div className="mt-5 flex items-center justify-between gap-4">
-                                <span className="text-xs font-semibold tracking-[0.16em] text-slate-400 uppercase">Costo / Inversi?n</span>
+                                <span className="text-xs font-semibold tracking-[0.16em] text-slate-400 uppercase">Costo / Inversión</span>
                                 <span className="rounded-full bg-upel-cream px-3 py-1 text-xs font-semibold text-upel-blue ring-1 ring-upel-gold/25">{form.data.price || 'Certificado'}</span>
                             </div>
                         </div>

@@ -13,10 +13,10 @@ class TrainingWorkshopsSeeder extends Seeder
     {
         $this->seedCourses([
             [
-                'name' => 'Taller de Neuroeducaci?n',
+                'name' => 'Taller de Neuroeducación',
                 'category' => 'taller',
                 'vicerrectorado' => 'extension',
-                'description' => 'Comprende c?mo aprende el cerebro y aplica estrategias basadas en evidencia cient?fica.',
+                'description' => 'Comprende cómo aprende el cerebro y aplica estrategias basadas en evidencia científica.',
                 'modality' => 'presencial',
                 'duration_weeks' => 4,
                 'workload_hours' => 32,
@@ -29,7 +29,7 @@ class TrainingWorkshopsSeeder extends Seeder
                 'name' => 'Taller de Oratoria y Liderazgo Docente',
                 'category' => 'taller',
                 'vicerrectorado' => 'extension',
-                'description' => 'Fortalece tu voz, presencia y capacidad de inspirar en el aula y en la gesti?n escolar.',
+                'description' => 'Fortalece tu voz, presencia y capacidad de inspirar en el aula y en la gestión escolar.',
                 'modality' => 'mixta',
                 'duration_weeks' => 6,
                 'workload_hours' => 48,
@@ -42,7 +42,7 @@ class TrainingWorkshopsSeeder extends Seeder
                 'name' => 'Primeros Auxilios en el Aula',
                 'category' => 'taller',
                 'vicerrectorado' => 'extension',
-                'description' => 'Act?a con seguridad ante emergencias escolares con protocolos de atenci?n b?sica.',
+                'description' => 'Actúa con seguridad ante emergencias escolares con protocolos de atención básica.',
                 'modality' => 'presencial',
                 'duration_weeks' => 2,
                 'workload_hours' => 16,
@@ -52,10 +52,10 @@ class TrainingWorkshopsSeeder extends Seeder
                 'audience' => 'publico',
             ],
             [
-                'name' => 'Taller de Tutor?a y Acompa?amiento Docente',
+                'name' => 'Taller de Tutoría y Acompañamiento Docente',
                 'category' => 'taller',
                 'vicerrectorado' => 'docencia',
-                'description' => 'Herramientas de tutor?a y acompa?amiento para docentes en servicio con t?tulo de docente.',
+                'description' => 'Herramientas de tutoría y acompañamiento para docentes en servicio con título de docente.',
                 'modality' => 'presencial',
                 'duration_weeks' => 4,
                 'workload_hours' => 24,

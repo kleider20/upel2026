@@ -12,7 +12,7 @@ class CourseRequest extends FormRequest
 {
     /**
      * EN: Only roles with course management permission can manage courses.
-     * ES: Solo roles con permiso de gesti?n pueden administrar cursos.
+     * ES: Solo roles con permiso de gestión pueden administrar cursos.
      */
     public function authorize(): bool
     {
@@ -75,18 +75,18 @@ class CourseRequest extends FormRequest
     {
         return [
             'name.required' => 'Indica el nombre del curso o taller.',
-            'category.required' => 'Selecciona la categor?a de la oferta.',
-            'category.in' => 'La categor?a seleccionada no es v?lida.',
+            'category.required' => 'Selecciona la categoría de la oferta.',
+            'category.in' => 'La categoría seleccionada no es válida.',
             'vicerrectorado.required' => 'Selecciona el vicerrectorado responsable.',
-            'vicerrectorado.in' => 'El vicerrectorado seleccionado no es v?lido.',
-            'description.required' => 'Indica la descripci?n del curso o taller.',
-            'modality.in' => 'La modalidad seleccionada no es v?lida.',
-            'duration_weeks.min' => 'La duraci?n debe ser de al menos 1 semana.',
+            'vicerrectorado.in' => 'El vicerrectorado seleccionado no es válido.',
+            'description.required' => 'Indica la descripción del curso o taller.',
+            'modality.in' => 'La modalidad seleccionada no es válida.',
+            'duration_weeks.min' => 'La duración debe ser de al menos 1 semana.',
             'workload_hours.min' => 'La carga debe ser de al menos 1 hora.',
-            'price.required' => 'Indica la inversi?n o ?Certificado?.',
-            'icon.in' => 'El icono seleccionado no es v?lido.',
-            'audience.in' => 'El p?blico objetivo seleccionado no es v?lido.',
-            'color.in' => 'El color seleccionado no es v?lido.',
+            'price.required' => 'Indica la inversión o “Certificado”.',
+            'icon.in' => 'El icono seleccionado no es válido.',
+            'audience.in' => 'El público objetivo seleccionado no es válido.',
+            'color.in' => 'El color seleccionado no es válido.',
             'image.image' => 'La imagen debe ser una imagen.',
             'image.mimes' => 'La imagen debe ser JPG, PNG o WEBP.',
             'image.max' => 'La imagen no puede superar los 2 MB.',

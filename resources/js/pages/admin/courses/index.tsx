@@ -45,7 +45,7 @@ type Props = {
 
 /**
  * EN: Admin list of continuing-education offers.
- * ES: Listado administrativo de ofertas de formaci?n continua.
+ * ES: Listado administrativo de ofertas de formación continua.
  */
 export default function AdminCoursesIndex({
     courses,
@@ -53,7 +53,7 @@ export default function AdminCoursesIndex({
     can_manage,
 }: Props) {
     const deleteCourse = (course: CourseRow) => {
-        if (!confirm(`?Eliminar "${course.name}"? Esta acci?n no se puede deshacer.`)) {
+        if (!confirm(`¿Eliminar "${course.name}"? Esta acción no se puede deshacer.`)) {
             return;
         }
 
@@ -73,9 +73,9 @@ export default function AdminCoursesIndex({
             </Link>
 
             <PageHeader
-                eyebrow="Formaci?n continua"
+                eyebrow="Formación continua"
                 title="Cursos y talleres"
-                description="Crea y administra la oferta que se muestra en la landing. Las ofertas se ordenan por fecha de carga, de m?s nueva a m?s antigua."
+                description="Crea y administra la oferta que se muestra en la landing. Las ofertas se ordenan por fecha de carga, de más nueva a más antigua."
                 actions={
                     can_manage ? (
                         <Link
@@ -112,7 +112,7 @@ export default function AdminCoursesIndex({
                         Oferta publicada
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Solo las ofertas activas aparecen en la landing para su p?blico objetivo.
+                        Solo las ofertas activas aparecen en la landing para su público objetivo.
                     </p>
                 </div>
 
@@ -121,7 +121,7 @@ export default function AdminCoursesIndex({
                         <EmptyState
                             icon={GraduationCap}
                             title="No hay cursos ni talleres"
-                            description="Crea la primera oferta de formaci?n continua para mostrarla en la landing."
+                            description="Crea la primera oferta de formación continua para mostrarla en la landing."
                         />
                     </div>
                 ) : (
@@ -130,11 +130,11 @@ export default function AdminCoursesIndex({
                             <thead className="bg-slate-50/80 text-left text-xs font-semibold tracking-[0.16em] text-slate-500 uppercase">
                                 <tr>
                                     <th className="px-6 py-4">Oferta</th>
-                                    <th className="px-6 py-4">Categor?a / Vicerrectorado</th>
-                                    <th className="px-6 py-4">P?blico</th>
+                                    <th className="px-6 py-4">Categoría / Vicerrectorado</th>
+                                    <th className="px-6 py-4">Público</th>
                                     <th className="px-6 py-4">Modalidad</th>
                                     <th className="px-6 py-4">Carga</th>
-                                    <th className="px-6 py-4">Inversi?n</th>
+                                    <th className="px-6 py-4">Inversión</th>
                                     <th className="px-6 py-4">Estado</th>
                                     {can_manage && <th className="px-6 py-4 text-right">Acciones</th>}
                                 </tr>
@@ -175,7 +175,7 @@ export default function AdminCoursesIndex({
                                         <td className="px-6 py-4 text-slate-600">{course.audience_label}</td>
                                         <td className="px-6 py-4 text-slate-600">{course.modality_label}</td>
                                         <td className="px-6 py-4 text-slate-600">
-                                            {course.duration_weeks} semanas ? {course.workload_hours} h
+                                            {course.duration_weeks} semanas · {course.workload_hours} h
                                         </td>
                                         <td className="px-6 py-4 text-slate-600">{course.price}</td>
                                         <td className="px-6 py-4">

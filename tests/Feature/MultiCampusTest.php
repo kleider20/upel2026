@@ -55,13 +55,13 @@ test('cambiar el núcleo activo actualiza la entidad académica de los documento
     app(CampusService::class)->updateCampusConfig(['campus_id' => $campus->id]);
 
     expect(app(CampusService::class)->getCurrentCampusId())->toBe($campus->id)
-        ->and(app(CampusService::class)->getCurrentCampusFullName())->toBe('UPEL ? Instituto Pedag?gico de Caracas (IPC)')
+        ->and(app(CampusService::class)->getCurrentCampusFullName())->toBe('UPEL · Instituto Pedagógico de Caracas (IPC)')
         ->and(SystemSetting::get('campus_code'))->toBe('IPC-01')
-        ->and(StudentEnrollment::entity())->toBe('UPEL ? Instituto Pedag?gico de Caracas (IPC)');
+        ->and(StudentEnrollment::entity())->toBe('UPEL · Instituto Pedagógico de Caracas (IPC)');
 });
 
-test('el c?digo de verificaci?n incluye el n?cleo y marca de tiempo', function () {
+test('el código de verificación incluye el núcleo y marca de tiempo', function () {
     $code = app(CampusService::class)->verificationCode();
 
-    expect($code)->toMatch('/^[A-Z0-9]+(?:-[A-Z0-9]+)*-\\d{14}-[0-9A-F]{6}$/');
+    expect($code)->toMatch('/^[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{14}-[0-9A-F]{6}$/');
 });

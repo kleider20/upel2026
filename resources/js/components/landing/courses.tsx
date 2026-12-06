@@ -30,12 +30,12 @@ const filters: { value: AudienceFilter; label: string }[] = [
     { value: 'all', label: 'Todos' },
     { value: 'profesionales_no_docentes', label: 'Profesionales No Docentes' },
     { value: 'docente', label: 'Exclusivo Docentes' },
-    { value: 'publico', label: 'Todo P?blico' },
+    { value: 'publico', label: 'Todo Público' },
 ];
 
 /**
  * EN: Continuing-education section with quick audience filter.
- * ES: Secci?n de formaci?n continua con filtro r?pido por p?blico.
+ * ES: Sección de formación continua con filtro rápido por público.
  */
 export function Courses({ courses }: { courses: Course[] }) {
     const [filter, setFilter] = useState<AudienceFilter>('all');
@@ -56,9 +56,9 @@ export function Courses({ courses }: { courses: Course[] }) {
             <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
                 <Reveal>
                     <SectionHeading
-                        eyebrow="Formaci?n continua"
+                        eyebrow="Formación continua"
                         title="Cursos y talleres para crecer profesionalmente"
-                        description="Programas cortos, pr?cticos y certificados por la UPEL. Actualiza tus competencias con el respaldo de una instituci?n de referencia en educaci?n."
+                        description="Programas cortos, prácticos y certificados por la UPEL. Actualiza tus competencias con el respaldo de una institución de referencia en educación."
                         className="mx-auto max-w-3xl text-center"
                     />
 
@@ -144,7 +144,7 @@ export function Courses({ courses }: { courses: Course[] }) {
                                                 </span>
                                             </div>
                                             <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">
-                                                Formaci?n UPEL
+                                                Formación UPEL
                                             </p>
                                             <h3 className="mt-2 font-display text-[1.6rem] leading-tight font-semibold text-upel-blue">
                                                 {course.name}
@@ -160,13 +160,13 @@ export function Courses({ courses }: { courses: Course[] }) {
                                                 </span>
                                                 <span className="inline-flex items-center gap-2">
                                                     <Timer className="size-4 text-upel-gold" />
-                                                    {course.hours} horas acad?micas
+                                                    {course.hours} horas académicas
                                                 </span>
                                             </div>
 
                                             <div className="mt-5 flex items-center justify-between gap-4">
                                                 <span className="text-xs font-semibold tracking-[0.16em] text-slate-400 uppercase">
-                                                    Costo / Inversi?n
+                                                    Costo / Inversión
                                                 </span>
                                                 <span
                                                     className={cn(

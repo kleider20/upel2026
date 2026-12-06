@@ -62,7 +62,7 @@ class AdminCourseController extends Controller
 
     /**
      * EN: Show create form.
-     * ES: Formulario de creaci?n de un curso o taller.
+     * ES: Formulario de creación de un curso o taller.
      */
     public function create(Request $request): Response
     {
@@ -101,7 +101,7 @@ class AdminCourseController extends Controller
 
     /**
      * EN: Show edit form.
-     * ES: Formulario de edici?n de un curso o taller.
+     * ES: Formulario de edición de un curso o taller.
      */
     public function edit(Request $request, Course $course): Response
     {
@@ -175,7 +175,7 @@ class AdminCourseController extends Controller
 
     /**
      * EN: Courses ordered newest first.
-     * ES: Cursos, del m?s nuevo al m?s antiguo.
+     * ES: Cursos, del más nuevo al más antiguo.
      *
      * @return Collection<int, Course>
      */

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Continuing-education offering published on the landing page.
- * Oferta de formaci?n continua publicada en la landing.
+ * Oferta de formación continua publicada en la landing.
  */
 #[Fillable([
     'campus_id',
@@ -37,7 +37,7 @@ class Course extends Model
 
     /**
      * EN: Available offer categories.
-     * ES: Categor?as disponibles de la oferta.
+     * ES: Categorías disponibles de la oferta.
      *
      * @return array<string, string>
      */
@@ -59,22 +59,22 @@ class Course extends Model
     public static function vicerrectorados(): array
     {
         return [
-            'extension' => 'Extensi?n',
+            'extension' => 'Extensión',
             'docencia' => 'Docencia',
-            'investigacion_postgrado' => 'Investigaci?n y Postgrado',
+            'investigacion_postgrado' => 'Investigación y Postgrado',
         ];
     }
 
     /**
      * EN: Target audiences.
-     * ES: P?blico objetivo.
+     * ES: Público objetivo.
      *
      * @return array<string, string>
      */
     public static function audiences(): array
     {
         return [
-            'publico' => 'Todo p?blico',
+            'publico' => 'Todo público',
             'profesionales_no_docentes' => 'Profesionales no docentes',
             'docente' => 'Exclusivo docentes',
             'postgrado' => 'Postgrado',
@@ -124,11 +124,11 @@ class Course extends Model
     {
         return [
             'monitor' => 'Monitor (docencia virtual)',
-            'brain' => 'Cerebro (neuroeducaci?n)',
-            'checklist' => 'Lista (evaluaci?n)',
-            'mic' => 'Micr?fono (oratoria)',
+            'brain' => 'Cerebro (neuroeducación)',
+            'checklist' => 'Lista (evaluación)',
+            'mic' => 'Micrófono (oratoria)',
             'sparkles' => 'Destellos (inteligencia artificial)',
-            'heart' => 'Coraz?n (primeros auxilios)',
+            'heart' => 'Corazón (primeros auxilios)',
         ];
     }
 
@@ -150,7 +150,7 @@ class Course extends Model
 
     /**
      * EN: Public URL for the banner image.
-     * ES: URL p?blica de la imagen del banner.
+     * ES: URL pública de la imagen del banner.
      */
     public function imageUrl(): ?string
     {
@@ -161,7 +161,7 @@ class Course extends Model
 
     /**
      * EN: Human label for category.
-     * ES: Etiqueta legible de la categor?a.
+     * ES: Etiqueta legible de la categoría.
      */
     public function categoryLabel(): string
     {
@@ -174,16 +174,16 @@ class Course extends Model
      */
     public function vicerrectoradoLabel(): string
     {
-        return self::vicerrectorados()[$this->vicerrectorado] ?? 'Extensi?n';
+        return self::vicerrectorados()[$this->vicerrectorado] ?? 'Extensión';
     }
 
     /**
      * EN: Human label for audience.
-     * ES: Etiqueta legible del p?blico objetivo.
+     * ES: Etiqueta legible del público objetivo.
      */
     public function audienceLabel(): string
     {
-        return self::audiences()[$this->audience] ?? 'Todo p?blico';
+        return self::audiences()[$this->audience] ?? 'Todo público';
     }
 
     /**
@@ -197,15 +197,15 @@ class Course extends Model
 
     /**
      * EN: Short requirement label shown on public cards.
-     * ES: Etiqueta corta de requisito mostrada en tarjetas p?blicas.
+     * ES: Etiqueta corta de requisito mostrada en tarjetas públicas.
      */
     public function audienceRequirementLabel(): string
     {
         return match ($this->audience) {
             'profesionales_no_docentes' => 'Para profesionales no docentes',
             'docente' => 'Exclusivo docentes',
-            'postgrado' => 'Postgrado (t?tulo docente)',
-            default => 'Todo p?blico',
+            'postgrado' => 'Postgrado (título docente)',
+            default => 'Todo público',
         };
     }
 

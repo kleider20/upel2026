@@ -12,7 +12,7 @@ class CourseFactory extends Factory
 {
     /**
      * EN: Default course factory state.
-     * ES: Estado por defecto de la f?brica de cursos.
+     * ES: Estado por defecto de la fábrica de cursos.
      *
      * @return array<string, mixed>
      */

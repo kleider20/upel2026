@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Create the continuing-education courses table (courses, diplomas, workshops).
-     * ES: Crea la tabla de formaci?n continua (cursos, diplomados y talleres).
+     * ES: Crea la tabla de formación continua (cursos, diplomados y talleres).
      */
     public function up(): void
     {

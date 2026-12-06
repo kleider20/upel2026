@@ -53,7 +53,7 @@ trait ManagesCampuses
 
     /**
      * EN: Resolve a state by code or name.
-     * ES: Resuelve un estado por c?digo o nombre.
+     * ES: Resuelve un estado por código o nombre.
      */
     private function resolveGeoState(?string $name, ?string $code = null): ?State
     {
@@ -75,7 +75,7 @@ trait ManagesCampuses
 
     /**
      * EN: Resolve a municipality by code or name within a state.
-     * ES: Resuelve un municipio por c?digo o nombre dentro de un estado.
+     * ES: Resuelve un municipio por código o nombre dentro de un estado.
      */
     private function resolveGeoMunicipality(?State $state, ?string $name, ?string $code = null): ?Municipality
     {
@@ -103,7 +103,7 @@ trait ManagesCampuses
 
     /**
      * EN: Resolve a parish by code or name within a municipality.
-     * ES: Resuelve una parroquia por c?digo o nombre dentro de un municipio.
+     * ES: Resuelve una parroquia por código o nombre dentro de un municipio.
      */
     private function resolveGeoParish(?Municipality $municipality, ?string $name, ?string $code = null): ?Parish
     {
@@ -131,11 +131,11 @@ trait ManagesCampuses
 
     /**
      * EN: Build a LIKE pattern tolerant to accent differences.
-     * ES: Construye un patr?n LIKE tolerante a diferencias de acentos.
+     * ES: Construye un patrón LIKE tolerante a diferencias de acentos.
      */
     private function fuzzyLike(string $value): string
     {
-        $pattern = preg_replace('/[??????????????]/u', '%', $value);
+        $pattern = preg_replace('/[áéíóúñÁÉÍÓÚÑüÜ]/u', '%', $value);
 
         return '%'.trim((string) $pattern, '%').'%';
     }

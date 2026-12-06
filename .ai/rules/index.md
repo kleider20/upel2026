@@ -1,6 +1,6 @@
 # Reglas del proyecto
 
-Mapa de `glob` a archivo de reglas. Antes de crear/editar un archivo, abrir este ?ndice, leer todo archivo cuyo `glob` cubra la ruta, y buscar `keyword` con `grep -rin 'keyword' .ai/rules`.
+Mapa de `glob` a archivo de reglas. Antes de crear/editar un archivo, abrir este índice, leer todo archivo cuyo `glob` cubra la ruta, y buscar `keyword` con `grep -rin 'keyword' .ai/rules`.
 
 | Glob | Reglas |
 |------|--------|

@@ -13,10 +13,10 @@ class TrainingCoursesSeeder extends Seeder
     {
         $this->seedCourses([
             [
-                'name' => 'Curso de Evaluaci?n por Competencias',
+                'name' => 'Curso de Evaluación por Competencias',
                 'category' => 'curso',
                 'vicerrectorado' => 'docencia',
-                'description' => 'Construye instrumentos de evaluaci?n aut?nticos y r?bricas alineadas al curr?culo.',
+                'description' => 'Construye instrumentos de evaluación auténticos y rúbricas alineadas al currículo.',
                 'modality' => 'online',
                 'duration_weeks' => 8,
                 'workload_hours' => 80,
@@ -29,7 +29,7 @@ class TrainingCoursesSeeder extends Seeder
                 'name' => 'Inteligencia Artificial para Educadores',
                 'category' => 'curso',
                 'vicerrectorado' => 'extension',
-                'description' => 'Integra herramientas de IA en la planificaci?n, la evaluaci?n y la personalizaci?n del aprendizaje.',
+                'description' => 'Integra herramientas de IA en la planificación, la evaluación y la personalización del aprendizaje.',
                 'modality' => 'online',
                 'duration_weeks' => 6,
                 'workload_hours' => 60,
@@ -39,10 +39,10 @@ class TrainingCoursesSeeder extends Seeder
                 'audience' => 'publico',
             ],
             [
-                'name' => 'Actualizaci?n Docente en Planificaci?n por Proyectos',
+                'name' => 'Actualización Docente en Planificación por Proyectos',
                 'category' => 'curso',
                 'vicerrectorado' => 'docencia',
-                'description' => 'Actualiza estrategias de planificaci?n por proyectos para docentes en servicio, con ?nfasis en evaluaci?n formativa.',
+                'description' => 'Actualiza estrategias de planificación por proyectos para docentes en servicio, con énfasis en evaluación formativa.',
                 'modality' => 'mixta',
                 'duration_weeks' => 6,
                 'workload_hours' => 48,

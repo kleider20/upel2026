@@ -20,7 +20,7 @@ use Illuminate\Database\Seeder;
  *
  * EN: Seeds CoreSeeder + demo data. For production use
  * `php artisan db:seed --class=CoreSeeder`.
- * ES: Siembra CoreSeeder + datos demo. Para producci?n usa
+ * ES: Siembra CoreSeeder + datos demo. Para producción usa
  * `php artisan db:seed --class=CoreSeeder`.
  */
 class DatabaseSeeder extends Seeder
