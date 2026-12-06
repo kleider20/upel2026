@@ -2,10 +2,12 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Award,
     BookOpen,
+    Building2,
     CalendarDays,
     ClipboardList,
     Database,
     FolderOpen,
+    HardDrive,
     Settings,
     GraduationCap,
     Images,
@@ -27,6 +29,7 @@ const icons: Record<string, LucideIcon> = {
     'graduation-cap': GraduationCap,
     library: Library,
     'book-open': BookOpen,
+    'building-2': Building2,
     'calendar-days': CalendarDays,
     'plus-circle': PlusCircle,
     'clipboard-list': ClipboardList,
@@ -41,13 +44,12 @@ const icons: Record<string, LucideIcon> = {
     images: Images,
     newspaper: Newspaper,
     database: Database,
+    'hard-drive': HardDrive,
     'folder-open': FolderOpen,
     settings: Settings,
 };
 
-/**
- * Resuelve el icono de un módulo administrativo a partir de su clave.
- */
+/** Resolves the icon of an administrative module from its key. | Resuelve el icono de un módulo administrativo a partir de su clave. */
 export function ModuleIcon({
     name,
     className,

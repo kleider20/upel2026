@@ -8,7 +8,7 @@ use App\Models\ProfessorProfile;
 use App\Models\Schedule;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {

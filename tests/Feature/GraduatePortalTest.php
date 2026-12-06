@@ -4,14 +4,14 @@ use App\Enums\Role;
 use App\Models\Enrollment;
 use App\Models\Program;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 });
 
-/** Usuario con el rol del portal de graduados. */
+/** Graduate-portal role user. | Usuario con el rol del portal de graduados. */
 function graduateUser(): User
 {
     $user = User::factory()->create();

@@ -12,7 +12,7 @@ use App\Models\Admission;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +23,7 @@ beforeEach(function () {
 });
 
 /**
+ * Attach the four mandatory documents to an application.
  * Adjunta los cuatro documentos obligatorios a una solicitud.
  */
 function attachCompleteAdmissionDocuments(Admission $admission): void
@@ -40,6 +41,7 @@ function attachCompleteAdmissionDocuments(Admission $admission): void
 }
 
 /**
+ * Create an administrative user with the given role.
  * Crea un usuario administrativo con el rol indicado.
  */
 function adminUserWithRole(string $role): User
@@ -51,6 +53,7 @@ function adminUserWithRole(string $role): User
 }
 
 /**
+ * Build the editable data of an application.
  * Construye los datos editables de una solicitud.
  *
  * @param  array<string, mixed>  $overrides
@@ -79,12 +82,12 @@ function admissionUpdatePayload(Admission $admission, array $overrides = []): ar
     ], $overrides);
 }
 
-test('los invitados son redirigidos al login administrativo', function () {
+test('guests are redirected to the admin login', function () {
     $this->get(route('admin.admissions.index'))
         ->assertRedirect(route('admin.login'));
 });
 
-test('los estudiantes no pueden acceder a la bandeja de admisiones', function () {
+test('students cannot access the admissions inbox', function () {
     $student = adminUserWithRole(Role::Estudiante->value);
 
     $this->actingAs($student)
@@ -92,7 +95,7 @@ test('los estudiantes no pueden acceder a la bandeja de admisiones', function ()
         ->assertRedirect(route('dashboard'));
 });
 
-test('el personal administrativo no tiene permiso de admisiones', function () {
+test('administrative staff do not have admissions permission', function () {
     $staff = adminUserWithRole(Role::PersonalAdministrativo->value);
 
     $this->actingAs($staff)
@@ -118,7 +121,7 @@ test('el coordinador académico puede consultar admisiones pero no gestionarlas 
     ])->assertForbidden();
 });
 
-test('el decano puede consultar admisiones y actualizar su estado', function () {
+test('the dean can view admissions and update their status', function () {
     Mail::fake();
 
     $dean = adminUserWithRole(Role::Decano->value);
@@ -151,7 +154,7 @@ test('el decano puede consultar admisiones y actualizar su estado', function () 
     Mail::assertQueued(AdmissionStatusChanged::class);
 });
 
-test('el administrador tiene permisos para editar y eliminar solicitudes', function () {
+test('the administrator has permissions to edit and delete applications', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();
 
@@ -175,7 +178,7 @@ test('el administrador tiene permisos para editar y eliminar solicitudes', funct
         );
 });
 
-test('el decano puede consultar solicitudes pero no editarlas ni eliminarlas', function () {
+test('the dean can view applications but cannot edit or delete them', function () {
     $dean = adminUserWithRole(Role::Decano->value);
     $admission = Admission::factory()->create();
 
@@ -202,7 +205,7 @@ test('el decano puede consultar solicitudes pero no editarlas ni eliminarlas', f
     $this->assertDatabaseHas('admissions', ['id' => $admission->id]);
 });
 
-test('el administrador edita los datos sin alterar estado ni documentos', function () {
+test('the administrator edits data without changing status or documents', function () {
     Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -314,7 +317,7 @@ test('el administrador puede cambiar la oferta a otra combinación activa', func
         ->and($admission->fresh()->shift)->toBe('nocturno');
 });
 
-test('el administrador elimina una solicitud y sus documentos privados e historial', function () {
+test('the administrator deletes an application and its private documents and history', function () {
     Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -347,7 +350,7 @@ test('el administrador elimina una solicitud y sus documentos privados e histori
     expect(Storage::disk('local')->exists($path))->toBeFalse();
 });
 
-test('las solicitudes convertidas no se pueden editar ni eliminar', function () {
+test('converted applications cannot be edited or deleted', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $student = User::factory()->create();
     $admission = Admission::factory()->create([
@@ -368,7 +371,7 @@ test('las solicitudes convertidas no se pueden editar ni eliminar', function () 
     $this->assertDatabaseHas('admissions', ['id' => $admission->id]);
 });
 
-test('el administrador y el decano ven el perfil completo del estudiante y su carpeta documental', function () {
+test('the administrator and dean see the full student profile and document folder', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $dean = adminUserWithRole(Role::Decano->value);
     $student = User::factory()->create(['name' => 'Ana Estudiante']);
@@ -481,7 +484,7 @@ test('un rol con permiso de estudiantes pero sin permiso privado solo ve la info
         );
 });
 
-test('el administrador ve y administra estudiantes desde el listado', function () {
+test('the administrator views and manages students from the list', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $student = User::factory()->create(['name' => 'Ana Estudiante']);
     $profile = StudentProfile::factory()->for($student)->create([
@@ -537,7 +540,7 @@ test('el decano consulta el listado estudiantil y el perfil sin acciones de gest
     $this->assertDatabaseHas('users', ['id' => $student->id]);
 });
 
-test('el administrador puede editar los datos de un estudiante y no duplicar su correo', function () {
+test('the administrator can edit student data without duplicating their email', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $student = User::factory()->create([
         'name' => 'Ana Estudiante',
@@ -559,7 +562,7 @@ test('el administrador puede editar los datos de un estudiante y no duplicar su 
             'career_id' => $profile->career_id,
             'cohort' => '2025 - ii',
             'current_period' => 3,
-            'status' => 'activo',
+            'status' => 'is_active',
             'phone' => '04149876543',
             'personal_email' => null,
             'address' => 'Valencia',
@@ -586,7 +589,7 @@ test('el administrador puede editar los datos de un estudiante y no duplicar su 
         'student_code' => 'EST-2027-302',
         'career_id' => $profile->career_id,
         'current_period' => 3,
-        'status' => 'activo',
+        'status' => 'is_active',
     ])->assertSessionHasErrors('email');
 });
 
@@ -613,7 +616,7 @@ test('el administrador elimina permanentemente la cuenta y conserva la solicitud
     ]);
 });
 
-test('el administrador no puede eliminar su propia cuenta', function () {
+test('the administrator cannot delete their own account', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $profile = StudentProfile::factory()->for($admin)->create();
 
@@ -653,7 +656,7 @@ test('el administrador puede filtrar solicitudes por estado y búsqueda', functi
         );
 });
 
-test('las solicitudes convertidas ya no aparecen en la bandeja de admisiones', function () {
+test('converted applications no longer appear in the admissions inbox', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $student = User::factory()->create();
     Admission::factory()->create(['code' => 'ASP-2027-000120']);
@@ -681,7 +684,7 @@ test('las solicitudes convertidas ya no aparecen en la bandeja de admisiones', f
         );
 });
 
-test('el expediente convertido lleva al perfil del estudiante y no expone ese enlace al decano', function () {
+test('the converted record links to the student profile and does not expose that link to the dean', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $dean = adminUserWithRole(Role::Decano->value);
     $student = User::factory()->create();
@@ -700,7 +703,7 @@ test('el expediente convertido lleva al perfil del estudiante y no expone ese en
         ->assertForbidden();
 });
 
-test('el administrador puede cambiar el estado y notificar al aspirante', function () {
+test('the administrator can change the status and notify the applicant', function () {
     Mail::fake();
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -725,7 +728,7 @@ test('el administrador puede cambiar el estado y notificar al aspirante', functi
     Mail::assertQueued(AdmissionStatusChanged::class);
 });
 
-test('no se puede aprobar una solicitud con documentos pendientes', function () {
+test('an application cannot be approved with pending documents', function () {
     Mail::fake();
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -742,7 +745,7 @@ test('no se puede aprobar una solicitud con documentos pendientes', function () 
     expect($admission->fresh()->status)->toBe(AdmissionStatus::Recibida->value);
 });
 
-test('se puede aprobar una solicitud con el expediente completo', function () {
+test('an application can be approved with a complete record', function () {
     Mail::fake();
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -761,7 +764,7 @@ test('se puede aprobar una solicitud con el expediente completo', function () {
     expect($admission->fresh()->status)->toBe(AdmissionStatus::Aprobada->value);
 });
 
-test('el administrador puede validar o rechazar un documento', function () {
+test('the administrator can validate or reject a document', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();
 
@@ -806,7 +809,7 @@ test('el administrador puede validar o rechazar un documento', function () {
         );
 });
 
-test('el administrador registra en el historial cuando valida un documento', function () {
+test('the administrator records history when validating a document', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();
 
@@ -839,7 +842,7 @@ test('el administrador registra en el historial cuando valida un documento', fun
     ]);
 });
 
-test('el administrador puede descargar un documento del expediente', function () {
+test('the administrator can download a document from the record', function () {
     Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -895,7 +898,7 @@ test('el administrador puede abrir un documento en una pestaña nueva', function
         ->and($response->headers->get('content-disposition'))->toStartWith('inline');
 });
 
-test('no se puede previsualizar un documento de otra solicitud', function () {
+test('a document from another application cannot be previewed', function () {
     Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -922,7 +925,7 @@ test('no se puede previsualizar un documento de otra solicitud', function () {
         ->assertNotFound();
 });
 
-test('un aspirante aprobado se convierte en estudiante con su perfil', function () {
+test('an approved applicant becomes a student with their profile', function () {
     Mail::fake();
     Storage::fake('local');
 
@@ -946,7 +949,7 @@ test('un aspirante aprobado se convierte en estudiante con su perfil', function 
         ->and(Hash::check($admission->id_number, $user->password))->toBeFalse()
         ->and($user->needsPasswordChange())->toBeTrue();
 
-    expect(Storage::disk('local')->directoryExists('admissions/'.$admission->nucleo_id.'/'.$admission->id_number))
+    expect(Storage::disk('local')->directoryExists('admissions/'.$admission->campus_id.'/'.$admission->id_number))
         ->toBeTrue();
 
     $admission->refresh();
@@ -1027,7 +1030,7 @@ test('la conversión asigna al estudiante la cohorte del período académico act
     expect($user->studentProfile->cohort)->toBe('2026-II');
 });
 
-test('solo las solicitudes aprobadas pueden convertirse en estudiantes', function () {
+test('only approved applications can be converted into students', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();
 

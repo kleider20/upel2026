@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 /**
+ * Result of reviewing a document in the admission file.
  * Resultado de la revisión de un documento del expediente.
  */
 enum AdmissionDocumentStatus: string
@@ -12,6 +13,7 @@ enum AdmissionDocumentStatus: string
     case Rechazado = 'rechazado';
 
     /**
+     * Human-readable label for the interface.
      * Etiqueta legible para la interfaz.
      */
     public function label(): string
@@ -24,6 +26,7 @@ enum AdmissionDocumentStatus: string
     }
 
     /**
+     * Visual tone of the status.
      * Tono visual del estado.
      */
     public function tone(): string

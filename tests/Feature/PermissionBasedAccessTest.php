@@ -3,7 +3,7 @@
 use App\Enums\Permission as PermissionEnum;
 use App\Enums\Role as RoleEnum;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {

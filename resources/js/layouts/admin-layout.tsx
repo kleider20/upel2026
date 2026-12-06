@@ -19,11 +19,14 @@ import {
 import { index as admissionsIndex } from '@/routes/admin/admissions';
 import { index as bannersIndex } from '@/routes/admin/banners';
 import { index as newsIndex } from '@/routes/admin/news';
-import { index as inscripcionesIndex } from '@/routes/admin/inscripciones';
-import { index as preinscripcionesIndex } from '@/routes/admin/preinscripciones';
+import { index as inscripcionesIndex } from '@/routes/admin/enrollments';
+import { index as preinscripcionesIndex } from '@/routes/admin/applications';
+import { index as professorsIndex } from '@/routes/admin/professors';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
 import { index as systemSettingsIndex } from '@/routes/admin/system-settings';
+import { index as nucleosIndex } from '@/routes/admin/campuses';
 import { index as databaseManagerIndex } from '@/routes/admin/database-manager';
+import { index as backupsIndex } from '@/routes/admin/backups';
 import { index as coursesIndex } from '@/routes/admin/courses';
 import { index as documentDirectoryIndex } from '@/routes/admin/document-directory';
 import {
@@ -34,9 +37,13 @@ import {
     create as schedulesCreate,
     index as schedulesIndex,
 } from '@/routes/admin/schedules';
+import { index as financeIndex } from '@/routes/admin/finance';
+import { index as gradesIndex } from '@/routes/admin/grades';
 import { index as honorRollIndex } from '@/routes/admin/honor-roll';
-import { index as pensumsIndex } from '@/routes/admin/pensums';
+import { index as curriculaIndex } from '@/routes/admin/curricula';
+import { index as studentsIndex } from '@/routes/admin/students';
 import { index as suspensionsIndex } from '@/routes/admin/suspensions';
+import { index as usersIndex } from '@/routes/admin/users';
 import {
     create as subjectsCreate,
     index as subjectsIndex,
@@ -76,19 +83,19 @@ const navigation: AdminNavGroup[] = [
             },
             {
                 title: 'Estudiantes',
-                href: adminModule('students'),
+                href: studentsIndex(),
                 permission: 'students.view',
                 iconName: 'users',
             },
             {
                 title: 'Profesores',
-                href: adminModule('professors'),
+                href: professorsIndex(),
                 permission: 'professors.view',
                 iconName: 'graduation-cap',
             },
             {
                 title: 'Notas',
-                href: adminModule('grades'),
+                href: gradesIndex(),
                 permission: 'grades.view',
                 iconName: 'clipboard-list',
             },
@@ -139,8 +146,8 @@ const navigation: AdminNavGroup[] = [
                 iconName: 'plus-circle',
             },
             {
-                title: 'Gestionar pensums',
-                href: pensumsIndex(),
+                title: 'Gestionar curricula',
+                href: curriculaIndex(),
                 permission: 'subjects.view',
                 iconName: 'layers',
             },
@@ -208,7 +215,7 @@ const navigation: AdminNavGroup[] = [
         items: [
             {
                 title: 'Finanzas',
-                href: adminModule('finance'),
+                href: financeIndex(),
                 permission: 'finance.view',
                 iconName: 'wallet',
             },
@@ -231,9 +238,15 @@ const navigation: AdminNavGroup[] = [
         items: [
             {
                 title: 'Usuarios',
-                href: adminModule('users'),
+                href: usersIndex(),
                 permission: 'users.view',
                 iconName: 'user-cog',
+            },
+            {
+                title: 'Sedes',
+                href: nucleosIndex(),
+                permission: 'nucleos.view',
+                iconName: 'building-2',
             },
             {
                 title: 'Roles y permisos',
@@ -252,6 +265,12 @@ const navigation: AdminNavGroup[] = [
                 href: databaseManagerIndex(),
                 permission: 'settings.manage',
                 iconName: 'database',
+            },
+            {
+                title: 'Respaldos',
+                href: backupsIndex(),
+                permission: 'backups.manage',
+                iconName: 'hard-drive',
             },
         ],
     },

@@ -23,6 +23,7 @@ class AdmissionStatusChanged extends Mailable implements ShouldQueue
     ) {}
 
     /**
+     * Subject based on the new status.
      * Asunto según el nuevo estado.
      */
     public function envelope(): Envelope
@@ -33,6 +34,7 @@ class AdmissionStatusChanged extends Mailable implements ShouldQueue
     }
 
     /**
+     * Email content.
      * Contenido del correo.
      */
     public function content(): Content
@@ -51,6 +53,9 @@ class AdmissionStatusChanged extends Mailable implements ShouldQueue
     }
 
     /**
+     * Attachments for the email.
+     * Adjuntos del correo.
+     *
      * @return array<int, Attachment>
      */
     public function attachments(): array

@@ -17,7 +17,7 @@ class CareerOfferingFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'career_id' => Career::factory(),
             'modality' => fake()->randomElement(['presencial', 'online', 'mixta']),
             'schedule' => fake()->randomElement(['lunes_viernes', 'sabatino']),

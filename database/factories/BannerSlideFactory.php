@@ -21,7 +21,7 @@ class BannerSlideFactory extends Factory
             'title_highlight' => 'maestros',
             'title_end' => 'que construyen el futuro de Venezuela',
             'description' => fake()->sentence(16),
-            'visual' => BannerSlide::VISUAL_IMAGEN,
+            'visual' => BannerSlide::VISUAL_IMAGE,
             'countdown_at' => null,
             'countdown_label' => null,
             'primary_label' => null,

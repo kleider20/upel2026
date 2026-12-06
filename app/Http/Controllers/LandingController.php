@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\BannerSlide;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\Course;
 use App\Models\NewsPost;
-use App\Models\Nucleo;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Support\AdmissionWindow;
@@ -46,37 +46,40 @@ class LandingController extends Controller
     }
 
     /** Listado público de núcleos de la UPEL. */
-    public function nucleosIndex(): Response
+    public function campusesIndex(): Response
     {
-        return Inertia::render('nucleos/index', [
-            'nucleos' => Nucleo::query()
-                ->where('activo', true)
-                ->orderBy('nombre')
+        return Inertia::render('campuses/index', [
+            'campuses' => Campus::query()
+                ->where('is_active', true)
+                ->orderBy('name')
                 ->get()
-                ->map(static fn (Nucleo $nucleo): array => [
-                    'id' => $nucleo->id,
-                    'codigo' => $nucleo->codigo,
-                    'nombre' => $nucleo->nombre,
-                    'nombre_completo' => $nucleo->nombre_completo,
-                    'slug' => $nucleo->slug,
-                    'direccion' => $nucleo->direccion,
-                    'url' => route('nucleos.show', ['nucleo' => $nucleo->slug]),
+                ->map(static fn (Campus $campus): array => [
+                    'id' => $campus->id,
+                    'code' => $campus->code,
+                    'name' => $campus->name,
+                    'full_name' => $campus->full_name,
+                    'slug' => $campus->slug,
+                    'address' => $campus->address,
+                    'url' => route('campuses.show', ['campus' => $campus->slug]),
                 ])
                 ->all(),
         ]);
     }
 
-    /** Landing particular de un núcleo con su información. */
-    public function nucleoShow(Request $request, Nucleo $nucleo): Response
+    /**
+     * Campus-specific landing with its information.
+     * Landing particular de una sede con su información.
+     */
+    public function campusShow(Request $request, Campus $campus): Response
     {
-        abort_unless($nucleo->activo, 404);
+        abort_unless($campus->is_active, 404);
 
         return Inertia::render('landing/index', [
             ...$this->admissionWindowContext(),
-            'nucleo' => [
-                'codigo' => $nucleo->codigo,
-                'nombre' => $nucleo->nombre,
-                'nombre_completo' => $nucleo->nombre_completo,
+            'campus' => [
+                'code' => $campus->code,
+                'name' => $campus->name,
+                'full_name' => $campus->full_name,
             ],
             'canEnroll' => $this->window->isEnrollmentOpen(),
             'admissionWindow' => $this->window->bannerWindow(),
@@ -325,7 +328,7 @@ class LandingController extends Controller
                 ->orderBy('schedule')
                 ->orderBy('shift'),
             'subjects' => static fn ($query) => $query
-                ->pensumBase()
+                ->curriculumBase()
                 ->where('is_active', true)
                 ->orderBy('period')
                 ->orderBy('name'),
@@ -362,7 +365,7 @@ class LandingController extends Controller
                     ->values()
                     ->all(),
             ],
-            'pensum' => $this->pensum($career->subjects),
+            'curricula' => $this->curriculum($career->subjects),
         ]);
     }
 
@@ -446,7 +449,7 @@ class LandingController extends Controller
      * @param  Collection<int, Subject>  $subjects
      * @return array<int, array<string, mixed>>
      */
-    private function pensum(Collection $subjects): array
+    private function curriculum(Collection $subjects): array
     {
         return $subjects
             ->groupBy('period')
@@ -457,7 +460,7 @@ class LandingController extends Controller
                 'credits' => $group->sum('credits'),
                 'subjects' => $group
                     ->map(static function (Subject $subject): array {
-                        $label = $subject->pensumLabel();
+                        $label = $subject->curriculumLabel();
 
                         return [
                             'id' => $subject->id,

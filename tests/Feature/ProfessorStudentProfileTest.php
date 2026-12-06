@@ -8,7 +8,7 @@ use App\Models\Schedule;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -16,6 +16,7 @@ beforeEach(function () {
 });
 
 /**
+ * Teacher with an assigned subject and active student in that career.
  * Docente con una materia asignada y estudiante activo de esa carrera.
  *
  * @return array{professor: User, career: Career, subject: Subject, student: User}
@@ -44,7 +45,7 @@ function professorStudentScenario(): array
     StudentProfile::factory()->create([
         'user_id' => $student->id,
         'career_id' => $career->id,
-        'status' => 'activo',
+        'status' => 'is_active',
         'student_code' => 'EST-2026-001',
         'current_period' => 1,
     ]);

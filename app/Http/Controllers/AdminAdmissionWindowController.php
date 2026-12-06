@@ -18,26 +18,26 @@ class AdminAdmissionWindowController extends Controller
     /**
      * Panel de la ventana de inscripción formal.
      */
-    public function inscripciones(Request $request, AdmissionWindow $window): Response
+    public function enrollments(Request $request, AdmissionWindow $window): Response
     {
         return $this->renderPanel(
             $request,
             'inscripcion',
             $window->enrollmentAdminSummary(),
-            route('admin.inscripciones.update', absolute: false),
+            route('admin.enrollments.update', absolute: false),
         );
     }
 
     /**
      * Panel de la ventana de preinscripción.
      */
-    public function preinscripciones(Request $request, AdmissionWindow $window): Response
+    public function applications(Request $request, AdmissionWindow $window): Response
     {
         return $this->renderPanel(
             $request,
             'preinscripcion',
             $window->adminSummary(),
-            route('admin.preinscripciones.update', absolute: false),
+            route('admin.applications.update', absolute: false),
         );
     }
 
@@ -54,7 +54,7 @@ class AdminAdmissionWindowController extends Controller
     /**
      * Actualiza las fechas y el estado manual de la preinscripción.
      */
-    public function updatePreinscripciones(UpdateAdmissionWindowRequest $request): RedirectResponse
+    public function updateApplications(UpdateAdmissionWindowRequest $request): RedirectResponse
     {
         AdmissionWindowSetting::current()->update($request->validated());
 
@@ -76,7 +76,7 @@ class AdminAdmissionWindowController extends Controller
             'No tienes permiso para habilitar las inscripciones.',
         );
 
-        return Inertia::render('admin/inscripciones/index', [
+        return Inertia::render('admin/enrollments/index', [
             'variant' => $variant,
             'admission_window' => [
                 ...$summary,

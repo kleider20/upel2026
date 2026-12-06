@@ -14,6 +14,7 @@ class AdmissionStatusHistoryFactory extends Factory
 {
     /**
      * Define the model's default state.
+     * Define el estado predeterminado del modelo.
      *
      * @return array<string, mixed>
      */

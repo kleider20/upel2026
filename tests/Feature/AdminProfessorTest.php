@@ -6,7 +6,7 @@ use App\Models\Career;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -16,6 +16,7 @@ beforeEach(function () {
 });
 
 /**
+ * Administrative user with full academic permissions.
  * Usuario administrativo con permisos académicos completos.
  */
 function professorManager(): User

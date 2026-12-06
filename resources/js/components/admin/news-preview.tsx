@@ -2,9 +2,7 @@ import { Eye } from 'lucide-react';
 import { NewsCard } from '@/components/landing/news';
 import type { NewsItem } from '@/data/news';
 
-/**
- * Vista previa en vivo de una noticia tal como se verá en la landing.
- */
+/** Live preview of a news item as it will appear on the landing page. | Vista previa en vivo de una noticia tal como se verá en la landing. */
 export function NewsPreview({ item }: { item: NewsItem }) {
     return (
         <div className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">

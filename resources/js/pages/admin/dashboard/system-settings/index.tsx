@@ -1,29 +1,28 @@
-import type { FormEvent } from 'react';
+﻿import type { FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Building2, Save } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
 import { dashboard as adminDashboard } from '@/routes/admin';
-import { update as updateNucleo } from '@/routes/admin/system-settings/nucleo';
+import { update as updateNucleo } from '@/routes/admin/system-settings/campus';
 
-type Nucleo = {
+type Campus = {
     id: number;
-    codigo: string;
-    nombre: string;
-    nombre_completo: string;
-    tipo: string;
-    activo: boolean;
+    code: string;
+    name: string;
+    full_name: string;
+    is_active: boolean;
 };
 
 type Props = {
-    nucleos: Nucleo[];
-    current_nucleo_id: number | null;
+    campuses: Campus[];
+    current_campus_id: number | null;
 };
 
 /** Configuración del núcleo activo, sin variables de entorno. */
-export default function AdminSystemSettingsPage({ nucleos, current_nucleo_id }: Props) {
-    const form = useForm({ nucleo_id: String(current_nucleo_id ?? nucleos[0]?.id ?? '') });
-    const selected = nucleos.find((n) => String(n.id) === form.data.nucleo_id);
+export default function AdminSystemSettingsPage({ campuses, current_campus_id }: Props) {
+    const form = useForm({ campus_id: String(current_campus_id ?? campuses[0]?.id ?? '') });
+    const selected = campuses.find((n) => String(n.id) === form.data.campus_id);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -57,24 +56,24 @@ export default function AdminSystemSettingsPage({ nucleos, current_nucleo_id }: 
                     <section className="space-y-5 rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
                         <div>
                             <label
-                                htmlFor="nucleo_id"
+                                htmlFor="campus_id"
                                 className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase"
                             >
                                 Núcleo activo
                             </label>
                             <select
-                                id="nucleo_id"
-                                value={form.data.nucleo_id}
-                                onChange={(e) => form.setData('nucleo_id', e.target.value)}
+                                id="campus_id"
+                                value={form.data.campus_id}
+                                onChange={(e) => form.setData('campus_id', e.target.value)}
                                 className="h-11 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-sm font-semibold text-foreground focus:border-upel-blue focus:outline-none dark:bg-muted/40"
                             >
-                                {nucleos.map((nucleo) => (
-                                    <option key={nucleo.id} value={nucleo.id}>
-                                        {nucleo.codigo} · {nucleo.nombre}
+                                {campuses.map((campus) => (
+                                    <option key={campus.id} value={campus.id}>
+                                        {campus.code} — {campus.name}
                                     </option>
                                 ))}
                             </select>
-                            <InputError message={form.errors.nucleo_id} className="mt-1 text-xs" />
+                            <InputError message={form.errors.campus_id} className="mt-1 text-xs" />
                         </div>
 
                         <button
@@ -95,24 +94,24 @@ export default function AdminSystemSettingsPage({ nucleos, current_nucleo_id }: 
                             </p>
                         </div>
                         <p className="mt-4 font-display text-lg font-bold text-upel-navy dark:text-foreground">
-                            {selected?.nombre_completo ?? '—'}
+                            {selected?.full_name ?? '—'}
                         </p>
                         <dl className="mt-4 space-y-2 border-t border-border pt-4 text-xs">
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">Código</dt>
-                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.codigo ?? '—'}</dd>
+                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.code ?? '—'}</dd>
                             </div>
                             <div className="flex justify-between gap-3">
                                 <dt className="text-muted-foreground">Nombre</dt>
-                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.nombre ?? '—'}</dd>
+                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.name ?? '—'}</dd>
                             </div>
                             <div className="flex justify-between gap-3">
-                                <dt className="text-muted-foreground">Jerarquía</dt>
-                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.tipo ?? '—'}</dd>
+                                <dt className="text-muted-foreground">Estado</dt>
+                                <dd className="font-bold text-upel-navy dark:text-foreground">{selected?.is_active ? 'Activa' : 'Inactiva'}</dd>
                             </div>
                         </dl>
                         <p className="mt-4 rounded-xl bg-upel-cloud/70 px-3 py-2.5 text-[0.65rem] leading-relaxed text-muted-foreground dark:bg-muted/30">
-                            {nucleos.length} núcleos registrados. El cambio se guarda
+                            {campuses.length} núcleos registrados. El cambio se guarda
                             en la base de datos, no en el archivo .env.
                         </p>
                     </aside>

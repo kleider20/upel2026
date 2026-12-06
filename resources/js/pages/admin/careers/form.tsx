@@ -176,7 +176,7 @@ export default function AdminCareerForm({
                         </h2>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Identificación, duración y estado de la carrera en
-                            el pensum institucional.
+                            el curriculum institucional.
                         </p>
 
                         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

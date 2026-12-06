@@ -32,7 +32,7 @@ type Enrollment = {
     id: number;
     subject: string | null;
     code: string | null;
-    pensum_period: number | null;
+    curriculum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;
@@ -173,7 +173,7 @@ export default function StudentDashboard({
                                         <tr className="bg-upel-cloud/70 dark:bg-muted/50">
                                             {[
                                                 'Materia',
-                                                'Período del pensum',
+                                                'Período del curriculum',
                                                 'Período académico',
                                                 'Profesor',
                                                 'Nota',
@@ -208,7 +208,7 @@ export default function StudentDashboard({
                                                     </p>
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
-                                                    {enrollment.pensum_period ?? '—'}
+                                                    {enrollment.curriculum_period ?? '—'}
                                                 </td>
                                                 <td className="px-5 py-4 text-xs font-semibold text-muted-foreground">
                                                     {enrollment.period ?? '—'}
@@ -312,7 +312,7 @@ export default function StudentDashboard({
                             <div className="flex items-center gap-2 text-upel-green">
                                 <BadgeCheck className="h-4 w-4" />
                                 <p className="text-xs font-bold tracking-wide uppercase">
-                                    Avance del pensum
+                                    Avance del p?nsum
                                 </p>
                             </div>
                             <p className="mt-3 font-display text-3xl font-bold text-upel-navy dark:text-foreground">

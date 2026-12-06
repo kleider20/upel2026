@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use App\Support\AcademicOptions;
 use App\Support\SubjectCode;
 use Database\Factories\SubjectFactory;
@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
  * @property bool $is_active
  */
 #[Fillable([
-    'nucleo_id',
+    'campus_id',
     'career_id',
     'code',
     'name',
@@ -53,7 +53,7 @@ use Illuminate\Support\Str;
 ])]
 class Subject extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<SubjectFactory> */
     use HasFactory;
@@ -134,7 +134,7 @@ class Subject extends Model
      * @param  Builder<Subject>  $query
      * @return Builder<Subject>
      */
-    public function scopePensumBase(Builder $query): Builder
+    public function scopeCurriculumBase(Builder $query): Builder
     {
         return $query->where(function (Builder $query): void {
             $query->where('is_elective_slot', true)
@@ -184,7 +184,7 @@ class Subject extends Model
      *
      * @return array{code: string, name: string}
      */
-    public function pensumLabel(): array
+    public function curriculumLabel(): array
     {
         return [
             'code' => $this->isElectiveSlot() ? '' : (string) $this->code,

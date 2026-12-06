@@ -35,7 +35,7 @@ export type LandingCareerSubject = {
     prerequisites: string | null;
 };
 
-export type LandingPensumPeriod = {
+export type LandingCurriculumPeriod = {
     period: number;
     label: string;
     credits: number;

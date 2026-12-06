@@ -28,17 +28,22 @@ php artisan db:restore ruta.db        # restaurar en modo mantenimiento
 php artisan setup:reset --force       # volver a mostrar el asistente de configuración
 ```
 
-El scheduler ejecuta `db:health-check` cada 5 minutos y `db:backup` cada hora.
+El scheduler ejecuta `db:health-check` cada 5 minutos y `db:backup` cada hora (solo SQLite).
 El panel **Sistema → Bases de Datos** permite crear respaldos y descargar una copia
 ZIP protegida; el correo de la contraseña es opcional.
 
+Los respaldos cifrados de la base se suben a Backblaze B2 con
+`php artisan backup:run --only-db` (programado a diario) y se consultan en
+**Sistema → Respaldos**, disponible solo para el superadministrador. Requieren las
+variables `B2_*` y `BACKUP_PASSWORD` descritas en `.env.example`.
+
 ## Estado verificado
 
-- `php artisan test --compact` → **574 pruebas aprobadas, 5595 aserciones**.
+- `php artisan test --compact` → **592 pruebas aprobadas, 5699 aserciones**.
 - `npm run types:check` → sin errores.
 - `vendor/bin/pint --dirty --format agent` → sin cambios pendientes.
 - `npm run build` → correcto.
-- Última verificación: **2 de diciembre de 2026**.
+- Última verificación: **5 de diciembre de 2026** (suite completa: 605 pruebas, 5741 aserciones).
 
 ## Cómo mantener esta documentación
 

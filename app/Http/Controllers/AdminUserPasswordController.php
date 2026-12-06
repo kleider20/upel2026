@@ -100,6 +100,8 @@ class AdminUserPasswordController extends Controller
             'La contraseña del superadministrador solo se restablece por Artisan.',
         );
 
+        // The superadmin is the only exception to the campus limit and
+        // can also rescue admin, dean, and coordinator users.
         // El superadministrador es la única excepción del límite de núcleo y
         // puede socorrer también a admin, decano y coordinador.
         if ($actor->hasRole(Role::SuperAdmin->value)) {
@@ -112,10 +114,10 @@ class AdminUserPasswordController extends Controller
             'Solo puedes restablecer contraseñas de estudiantes y profesores.',
         );
 
-        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
 
         abort_unless(
-            $target->nucleo_id === $actor->nucleo_id,
+            $target->campus_id === $actor->campus_id,
             403,
             'Solo puedes restablecer contraseñas de usuarios de tu núcleo.',
         );

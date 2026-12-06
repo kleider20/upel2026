@@ -18,12 +18,12 @@ class StudentProfileFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'user_id' => User::factory(),
             'career_id' => Career::factory(),
             'student_code' => strtoupper(fake()->unique()->bothify('EST-####-###')),
             'current_period' => fake()->numberBetween(1, 8),
-            'status' => 'activo',
+            'status' => 'is_active',
             'admission_year' => fake()->numberBetween(2018, 2025),
             'graduation_year' => null,
         ];

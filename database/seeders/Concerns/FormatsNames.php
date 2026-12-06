@@ -3,11 +3,15 @@
 namespace Database\Seeders\Concerns;
 
 /**
+ * Normalizes names written in uppercase for display in title case.
+ *
  * Normaliza los nombres escritos en mayúsculas para mostrarlos en formato de título.
  */
 trait FormatsNames
 {
     /**
+     * Connectors that are written in lowercase within names.
+     *
      * Conectores que se escriben en minúscula dentro de los nombres.
      *
      * @var array<int, string>
@@ -15,6 +19,8 @@ trait FormatsNames
     protected const PARTICLES = ['de', 'del', 'la', 'las', 'los', 'y', 'e'];
 
     /**
+     * Converts "YERLY AYMARA VÁSQUEZ LUCERO" to "Yerly Aymara Vásquez Lucero".
+     *
      * Convierte "YERLY AYMARA VÁSQUEZ LUCERO" en "Yerly Aymara Vásquez Lucero".
      */
     protected function formatDisplayName(string $name): string

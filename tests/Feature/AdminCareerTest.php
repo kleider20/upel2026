@@ -6,7 +6,7 @@ use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -16,6 +16,7 @@ beforeEach(function () {
 });
 
 /**
+ * Administrative user with permissions on careers.
  * Usuario administrativo con permisos sobre carreras.
  */
 function careerManager(): User

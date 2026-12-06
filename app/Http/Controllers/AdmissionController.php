@@ -10,9 +10,13 @@ use App\Http\Requests\StoreAdmissionRequest;
 use App\Mail\AdmissionReceived;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\HighSchool;
+use App\Models\Municipality;
+use App\Models\Parish;
+use App\Models\State;
 use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +52,26 @@ class AdmissionController extends Controller
         }
 
         return Inertia::render('admissions/apply', [
+            'campuses' => Campus::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'full_name', 'code', 'state_id', 'municipality_id', 'parish_id', 'address'])
+                ->map(static fn (Campus $campus): array => [
+                    'id' => $campus->id,
+                    'name' => $campus->name,
+                    'full_name' => $campus->full_name,
+                    'code' => $campus->code,
+                    'state_id' => $campus->state_id,
+                    'municipality_id' => $campus->municipality_id,
+                    'parish_id' => $campus->parish_id,
+                    'address' => $campus->address,
+                ])
+                ->values(),
+            'states' => State::query()->orderBy('name')->get(['id', 'name', 'code'])->values(),
+            'municipalities' => Municipality::query()->orderBy('name')->get(['id', 'state_id', 'name', 'code'])->values(),
+            'parishes' => Parish::query()->orderBy('name')->get(['id', 'municipality_id', 'name', 'code'])->values(),
             'careers' => Career::query()
+                ->withoutGlobalScope('campus')
                 ->where('is_active', true)
                 ->whereHas('offerings', static fn ($query) => $query->where('is_active', true))
                 ->with(['offerings' => static fn ($query) => $query
@@ -60,6 +83,7 @@ class AdmissionController extends Controller
                 ->get()
                 ->map(static fn (Career $career): array => [
                     'id' => $career->id,
+                    'campus_id' => $career->campus_id,
                     'name' => $career->name,
                     'code' => $career->code,
                     'modality' => $career->modality,
@@ -113,7 +137,15 @@ class AdmissionController extends Controller
             'La preinscripción todavía no está abierta.',
         );
 
-        $data = Arr::except($request->validated(), ['terms']);
+        // `address` is composed in StoreAdmissionRequest; these fields only validate, they are not persisted.
+        // `address` se compone en StoreAdmissionRequest; estos campos solo validan, no se persisten.
+        $data = Arr::except($request->validated(), [
+            'terms',
+            'address_detail',
+            'state_id',
+            'municipality_id',
+            'parish_id',
+        ]);
         $periodYear = $this->window->periodYear();
 
         $admission = DB::transaction(function () use ($data, $periodYear): Admission {

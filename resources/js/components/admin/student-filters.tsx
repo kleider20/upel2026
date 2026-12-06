@@ -27,9 +27,7 @@ type StudentFiltersProps = {
     periods: string[];
 };
 
-/**
- * Buscador y filtros del listado de estudiantes (cliente, sobre datos ya cargados).
- */
+/** Search and filters for the student list (client-side, over already loaded data). | Buscador y filtros del listado de estudiantes (cliente, sobre datos ya cargados). */
 export function StudentFilters({
     value,
     onChange,

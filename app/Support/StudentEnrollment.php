@@ -9,7 +9,7 @@ use App\Models\EvaluationPlanScore;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use App\Services\NucleoService;
+use App\Services\CampusService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,7 +37,13 @@ final class StudentEnrollment
     public const KIND_NEXT = 'next';
 
     /**
-     * Veces que puede cursarse una materia reprobada antes de la suspensión.
+     * Maximum times a failed subject can be taken before suspension (third-repeat rule).
+     * Veces que puede cursarse una materia reprobada antes de la suspensión (regla de tercera repitencia).
+     *
+     * Business rule / Regla de negocio: attempts >= MAX_FAILED_ATTEMPTS (3) in the same
+     * subject, with no later approval, triggers suspension and blocks enrollment.
+     * intentos >= MAX_FAILED_ATTEMPTS (3) en la misma materia, sin aprobación posterior,
+     * dispara la suspensión y bloquea la inscripción.
      */
     public const MAX_FAILED_ATTEMPTS = 3;
 
@@ -46,15 +52,19 @@ final class StudentEnrollment
      */
     public const ENTITY = 'EA La Guaira';
 
-    /** Entidad Académica del núcleo activo, con respaldo para instalaciones antiguas. */
+    /**
+     * Academic entity of the active campus, with fallback for legacy installations.
+     * Entidad Académica del núcleo activo, con respaldo para instalaciones antiguas.
+     */
     public static function entity(): string
     {
-        return app(NucleoService::class)->getCurrentNucleoNombreCompleto()
+        return app(CampusService::class)->getCurrentCampusFullName()
             ?? self::ENTITY;
     }
 
     /**
-     * Estado calculado una sola vez por solicitud.
+     * State calculated once per request.
+     * State calculado una sola vez por solicitud.
      *
      * @var array<string, mixed>|null
      */
@@ -63,6 +73,7 @@ final class StudentEnrollment
     public function __construct(private readonly User $student) {}
 
     /**
+     * Enrollment for the authenticated student.
      * Inscripción del estudiante autenticado.
      */
     public static function for(User $student): self
@@ -71,7 +82,13 @@ final class StudentEnrollment
     }
 
     /**
-     * Materias con tres reprobazos consecutivos, calculadas desde las notas.
+     * Subjects with three consecutive failures, calculated from grades.
+     * Materias con tres reprobados, calculadas desde las notas.
+     *
+     * Suspension rule / Regla de suspensión: a subject is suspended when it is failed,
+     * not later approved, and attempts >= MAX_FAILED_ATTEMPTS (3).
+     * Una materia queda suspendida cuando está reprobada, no aprobada después,
+     * y attempts >= MAX_FAILED_ATTEMPTS (3).
      *
      * @return Collection<int, Subject>
      */
@@ -81,6 +98,7 @@ final class StudentEnrollment
     }
 
     /**
+     * Data consumed by the enrollment page.
      * Datos que consume la página de inscripciones.
      *
      * @return array<string, mixed>
@@ -153,6 +171,7 @@ final class StudentEnrollment
     }
 
     /**
+     * Registers the student's subject selection.
      * Registra la selección de materias del estudiante.
      *
      * @param  array<int, int|string>  $subjectIds
@@ -373,6 +392,7 @@ final class StudentEnrollment
     }
 
     /**
+     * Human-readable subject name, with electives resolved.
      * Nombre legible de la materia, con las electivas resueltas.
      */
     private function subjectLabel(Subject $subject): string
@@ -381,6 +401,7 @@ final class StudentEnrollment
     }
 
     /**
+     * Suspension message with subjects failed three times.
      * Mensaje de suspensión con las materias reprobadas tres veces.
      *
      * @param  Collection<int, Subject>  $subjects
@@ -395,6 +416,7 @@ final class StudentEnrollment
     }
 
     /**
+     * First/last names split as required by the institutional form.
      * Nombres y apellidos separados como los exige la planilla.
      *
      * @return array{first_surname: string, second_surname: string, first_name: string, second_name: string}
@@ -495,7 +517,7 @@ final class StudentEnrollment
         $careerSubjects = $careerId !== null
             ? Subject::query()
                 ->where('career_id', $careerId)
-                ->pensumBase()
+                ->curriculumBase()
                 ->with('professors:id,name')
                 ->get()
                 ->sortBy('code')
@@ -581,10 +603,22 @@ final class StudentEnrollment
     }
 
     /**
+     * Final condition of each subject and approved credit units (UC).
      * Condición final de cada materia y UC aprobadas.
      *
+     * A subject approved in any period is no longer pending; a failed subject
+     * with no later approval is considered pending/failed.
      * Una materia aprobada en cualquier período deja de estar aplazada; una
      * materia reprobada sin aprobación posterior se considera pendiente.
+     *
+     * Third-repeat rule / Regla de tercera repitencia: each failed attempt increments
+     * attempts; when attempts >= MAX_FAILED_ATTEMPTS (3) and not approved, the subject
+     * becomes suspended (see suspendedSubjects()).
+     * Cada reprobado incrementa attempts; cuando attempts >= MAX_FAILED_ATTEMPTS (3)
+     * y no está aprobada, la materia queda en suspensión (ver suspendedSubjects()).
+     *
+     * UC count / Conteo de UC: approved_credits sums credits of subjects approved at least once.
+     * Conteo de UC: approved_credits suma créditos de materias aprobadas al menos una vez.
      *
      * @param  Collection<int, Enrollment>  $enrollments
      * @param  array<int, array<string, mixed>>  $grades

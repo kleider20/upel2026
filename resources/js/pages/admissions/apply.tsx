@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Head, Link, useForm, useHttp } from '@inertiajs/react';
 import {
@@ -30,6 +30,7 @@ type CareerOfferingOption = {
 
 type CareerOption = {
     id: number;
+    campus_id: number | null;
     name: string;
     code: string;
     modality: string;
@@ -57,6 +58,11 @@ type AdmissionFormData = {
     email: string;
     phone: string;
     address: string;
+    address_detail: string;
+    campus_id: string;
+    state_id: string;
+    municipality_id: string;
+    parish_id: string;
     career_id: string;
     modality: string;
     schedule: string;
@@ -72,7 +78,26 @@ type IdentityCheckData = {
     email: string;
 };
 
+type CampusOption = {
+    id: number;
+    name: string;
+    full_name: string | null;
+    code: string;
+    state_id: number | null;
+    municipality_id: number | null;
+    parish_id: number | null;
+    address: string | null;
+};
+
+type StateOption = { id: number; name: string; code: string };
+type MunicipalityOption = { id: number; state_id: number; name: string; code: string };
+type ParishOption = { id: number; municipality_id: number; name: string; code: string };
+
 type Props = {
+    campuses: CampusOption[];
+    states: StateOption[];
+    municipalities: MunicipalityOption[];
+    parishes: ParishOption[];
     careers: CareerOption[];
     periodYear: number;
     documentTypes: DocumentTypeOption[];
@@ -81,6 +106,10 @@ type Props = {
 };
 
 const steps = [
+    {
+        title: 'Núcleo / Sede de estudio',
+        description: 'Elige tu núcleo o sede',
+    },
     {
         title: 'Datos personales',
         description: 'Identificación y contacto',
@@ -112,18 +141,25 @@ const maritalStatusOptions = [
     { value: 'otro', label: 'Otro' },
 ];
 
-const stepOneFields: (keyof AdmissionFormData)[] = [
+const stepOneFields: (keyof AdmissionFormData)[] = ['campus_id'];
+
+const stepTwoFields: (keyof AdmissionFormData)[] = [
+    'state_id',
+    'municipality_id',
+    'parish_id',
+    'address_detail',
     'first_name',
     'last_name',
     'nationality',
     'id_number',
     'birth_date',
+    'gender',
     'marital_status',
     'email',
     'phone',
 ];
 
-const stepTwoFields: (keyof AdmissionFormData)[] = [
+const stepThreeFields: (keyof AdmissionFormData)[] = [
     'career_id',
     'modality',
     'schedule',
@@ -157,10 +193,7 @@ function isPersonalInformationValid(data: AdmissionFormData): boolean {
         ['V', 'E'].includes(data.nationality) &&
         /^\d{5,9}$/.test(data.id_number.trim()) &&
         birthDateIsValid &&
-        (data.gender === '' ||
-            ['masculino', 'femenino', 'otro', 'prefiero_no_decir'].includes(
-                data.gender,
-            )) &&
+        ['masculino', 'femenino'].includes(data.gender) &&
         (data.marital_status === '' ||
             maritalStatusOptions.some(
                 (option) => option.value === data.marital_status,
@@ -212,6 +245,10 @@ function normalizeSearch(value: string): string {
  * aspirante los carga desde la página de seguimiento.
  */
 export default function AdmissionApply({
+    campuses,
+    states,
+    municipalities,
+    parishes,
     careers,
     periodYear,
     documentTypes,
@@ -230,11 +267,16 @@ export default function AdmissionApply({
             nationality: 'V',
             id_number: '',
             birth_date: '',
-            gender: '',
+            gender: 'femenino',
             marital_status: '',
             email: '',
             phone: '',
             address: '',
+            address_detail: '',
+            campus_id: '',
+            state_id: '',
+            municipality_id: '',
+            parish_id: '',
             career_id: '',
             modality: '',
             schedule: '',
@@ -262,7 +304,13 @@ export default function AdmissionApply({
             : undefined) ??
         (errors as Record<string, string | undefined>)[field];
 
-    const selectedCareer = careers.find(
+    const campusCareerOptions = careers.filter(
+        (career) =>
+            data.campus_id === '' ||
+            career.campus_id === null ||
+            String(career.campus_id) === data.campus_id,
+    );
+    const selectedCareer = campusCareerOptions.find(
         (career) => String(career.id) === data.career_id,
     );
     const selectedOfferings = selectedCareer?.offerings ?? [];
@@ -273,11 +321,7 @@ export default function AdmissionApply({
             offering.shift === data.shift,
     );
     const identityKey = `${data.id_number.trim()}|${data.email.trim().toLowerCase()}`;
-    const canContinueFromFirstStep =
-        isPersonalInformationValid(data) &&
-        validatedIdentity === identityKey &&
-        !identityCheck.processing &&
-        identityCheckError === null;
+    const canContinueFromFirstStep = data.campus_id !== '';
 
     const updateIdentityField = (
         field: 'id_number' | 'email',
@@ -388,8 +432,46 @@ export default function AdmissionApply({
     /**
      * Cambia la carrera y ajusta modalidad, horario y turno a su primera oferta.
      */
+    const handleCampusChange = (value: string) => {
+        const nucleo = campuses.find((item) => String(item.id) === value);
+        const stateId = nucleo?.state_id ? String(nucleo.state_id) : '';
+        const municipioId = nucleo?.municipality_id ? String(nucleo.municipality_id) : '';
+        const parroquiaId = nucleo?.parish_id ? String(nucleo.parish_id) : '';
+
+        setData((current) => ({
+            ...current,
+            campus_id: value,
+            state_id: stateId,
+            municipality_id: municipioId,
+            parish_id: parroquiaId,
+            career_id: '',
+            modality: '',
+            schedule: '',
+            shift: '',
+        }));
+    };
+
+    const handleStateChange = (value: string) => {
+        setData((current) => ({
+            ...current,
+            state_id: value,
+            municipality_id: '',
+            parish_id: '',
+        }));
+    };
+
+    const handleMunicipalityChange = (value: string) => {
+        setData((current) => ({
+            ...current,
+            municipality_id: value,
+            parish_id: '',
+        }));
+    };
+
     const handleCareerChange = (value: string) => {
-        const career = careers.find((option) => String(option.id) === value);
+        const career = campusCareerOptions.find(
+            (option) => String(option.id) === value,
+        );
         const offering = career?.offerings[0];
 
         setData((current) => ({
@@ -442,6 +524,21 @@ export default function AdmissionApply({
         const nextErrors: Partial<Record<keyof AdmissionFormData, string>> = {};
 
         if (target === 1) {
+            if (data.campus_id === '') {
+                nextErrors.campus_id = 'Selecciona el núcleo o sede.';
+            }
+        }
+
+        if (target === 2) {
+            if (data.state_id === '') {
+                nextErrors.state_id = 'Selecciona el estado.';
+            }
+            if (data.municipality_id === '') {
+                nextErrors.municipality_id = 'Selecciona el municipio.';
+            }
+            if (data.parish_id === '') {
+                nextErrors.parish_id = 'Selecciona la parroquia.';
+            }
             if (
                 data.first_name.trim().length < 2 ||
                 data.first_name.trim().length > 80
@@ -504,7 +601,7 @@ export default function AdmissionApply({
             }
         }
 
-        if (target === 2) {
+        if (target === 3) {
             if (data.career_id === '') {
                 nextErrors.career_id = 'Selecciona la carrera de tu interés.';
             } else if (!selectedCareer) {
@@ -561,7 +658,7 @@ export default function AdmissionApply({
             }
         }
 
-        if (target === 3 && !data.terms) {
+        if (target === 4 && !data.terms) {
             nextErrors.terms = 'Debes aceptar las condiciones del proceso.';
         }
 
@@ -572,7 +669,9 @@ export default function AdmissionApply({
                     ? stepOneFields
                     : target === 2
                       ? stepTwoFields
-                      : (['terms'] as (keyof AdmissionFormData)[]);
+                      : target === 3
+                        ? stepThreeFields
+                        : (['terms'] as (keyof AdmissionFormData)[]);
 
             for (const field of validatedFields) {
                 delete cleaned[field];
@@ -596,11 +695,11 @@ export default function AdmissionApply({
             return;
         }
 
-        if (step === 1 && !(await checkIdentity())) {
+        if (step === 2 && !(await checkIdentity())) {
             return;
         }
 
-        setStep((current) => Math.min(3, current + 1));
+        setStep((current) => Math.min(4, current + 1));
     };
 
     const goBack = () => setStep((current) => Math.max(1, current - 1));
@@ -608,7 +707,7 @@ export default function AdmissionApply({
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        for (const target of [1, 2, 3]) {
+        for (const target of [1, 2, 3, 4]) {
             const result = validateStep(target);
 
             if (!result.valid) {
@@ -634,8 +733,14 @@ export default function AdmissionApply({
                     )
                 ) {
                     setStep(2);
-                } else {
+                } else if (
+                    keys.some((key) =>
+                        stepThreeFields.includes(key as keyof AdmissionFormData),
+                    )
+                ) {
                     setStep(3);
+                } else {
+                    setStep(4);
                 }
             },
         });
@@ -656,7 +761,7 @@ export default function AdmissionApply({
                                 Inicia tu preinscripción
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-upel-slate">
-                                Completa tus datos en tres pasos. Al finalizar
+                                Completa tus datos en cuatro pasos. Al finalizar
                                 recibirás un código de aspirante y un enlace
                                 para cargar tus documentos y consultar el estado
                                 de tu solicitud.
@@ -731,6 +836,60 @@ export default function AdmissionApply({
                     <form onSubmit={submit} className="mt-8" noValidate>
                         {step === 1 ? (
                             <section
+                                aria-labelledby="step-nucleo"
+                                className="animate-fade-up space-y-5"
+                            >
+                                <div>
+                                    <h2
+                                        id="step-nucleo"
+                                        className="text-sm font-extrabold text-upel-navy"
+                                    >
+                                        Núcleo / Sede de estudio
+                                    </h2>
+                                    <p className="mt-1 text-xs text-upel-slate">
+                                        Elige la sede donde realizarás tus
+                                        estudios.
+                                    </p>
+                                </div>
+                                <div>
+                                    <label
+                                        htmlFor="campus_id"
+                                        className="sr-only"
+                                    >
+                                        Núcleo / Sede de estudio
+                                    </label>
+                                    <select
+                                        id="campus_id"
+                                        value={data.campus_id}
+                                        onChange={(event) =>
+                                            handleCampusChange(
+                                                event.target.value,
+                                            )
+                                        }
+                                        className={selectClass}
+                                    >
+                                        <option value="">
+                                            Selecciona un núcleo
+                                        </option>
+                                        {campuses.map((campus) => (
+                                            <option
+                                                key={campus.id}
+                                                value={String(campus.id)}
+                                            >
+                                                {campus.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={fieldError('campus_id')}
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                            </section>
+                        ) : null}
+
+                        {step === 2 ? (
+                            <section
                                 aria-labelledby="step-personal"
                                 className="animate-fade-up space-y-5"
                             >
@@ -774,7 +933,7 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             aria-invalid={Boolean(
                                                 fieldError('first_name'),
                                             )}
@@ -805,7 +964,7 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             aria-invalid={Boolean(
                                                 fieldError('last_name'),
                                             )}
@@ -835,7 +994,7 @@ export default function AdmissionApply({
                                                         event.target.value,
                                                     )
                                                 }
-                                                onBlur={() => validateStep(1)}
+                                                onBlur={() => validateStep(2)}
                                                 className={cn(
                                                     selectClass,
                                                     'w-20 shrink-0',
@@ -860,7 +1019,7 @@ export default function AdmissionApply({
                                                     )
                                                 }
                                                 onBlur={() => {
-                                                    validateStep(1);
+                                                    validateStep(2);
 
                                                     const hasValidIdNumber =
                                                         /^\d{5,9}$/.test(
@@ -913,7 +1072,7 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             aria-invalid={Boolean(
                                                 fieldError('birth_date'),
                                             )}
@@ -944,7 +1103,7 @@ export default function AdmissionApply({
                                                 )
                                             }
                                             onBlur={() => {
-                                                validateStep(1);
+                                                validateStep(2);
 
                                                 const hasValidIdNumber =
                                                     /^\d{5,9}$/.test(
@@ -996,7 +1155,7 @@ export default function AdmissionApply({
                                                     ),
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             aria-invalid={Boolean(
                                                 fieldError('phone'),
                                             )}
@@ -1014,10 +1173,7 @@ export default function AdmissionApply({
                                             htmlFor="gender"
                                             className={labelClass}
                                         >
-                                            Género{' '}
-                                            <span className="font-semibold text-upel-slate">
-                                                (opcional)
-                                            </span>
+                                            Género
                                         </label>
                                         <select
                                             id="gender"
@@ -1028,21 +1184,14 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             className={selectClass}
                                         >
-                                            <option value="">
-                                                Prefiero no indicar
-                                            </option>
                                             <option value="femenino">
                                                 Femenino
                                             </option>
                                             <option value="masculino">
                                                 Masculino
-                                            </option>
-                                            <option value="otro">Otro</option>
-                                            <option value="prefiero_no_decir">
-                                                Prefiero no decir
                                             </option>
                                         </select>
                                     </div>
@@ -1066,7 +1215,7 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             className={selectClass}
                                         >
                                             <option value="">
@@ -1083,6 +1232,138 @@ export default function AdmissionApply({
                                                 ),
                                             )}
                                         </select>
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="state_id"
+                                            className={labelClass}
+                                        >
+                                            Estado
+                                        </label>
+                                        <select
+                                            id="state_id"
+                                            value={data.state_id}
+                                            onChange={(event) =>
+                                                handleStateChange(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            onBlur={() => validateStep(2)}
+                                            aria-invalid={Boolean(
+                                                fieldError('state_id'),
+                                            )}
+                                            className={selectClass}
+                                        >
+                                            <option value="">
+                                                Selecciona un estado
+                                            </option>
+                                            {states.map((state) => (
+                                                <option
+                                                    key={state.id}
+                                                    value={state.id}
+                                                >
+                                                    {state.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={fieldError('state_id')}
+                                            className="mt-1 text-xs"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="municipality_id"
+                                            className={labelClass}
+                                        >
+                                            Municipio
+                                        </label>
+                                        <select
+                                            id="municipality_id"
+                                            value={data.municipality_id}
+                                            onChange={(event) =>
+                                                handleMunicipalityChange(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            onBlur={() => validateStep(2)}
+                                            aria-invalid={Boolean(
+                                                fieldError('municipality_id'),
+                                            )}
+                                            className={selectClass}
+                                        >
+                                            <option value="">
+                                                Selecciona un municipio
+                                            </option>
+                                            {municipalities
+                                                .filter(
+                                                    (municipality) =>
+                                                        municipality.state_id ===
+                                                        Number(data.state_id),
+                                                )
+                                                .map((municipality) => (
+                                                    <option
+                                                        key={municipality.id}
+                                                        value={municipality.id}
+                                                    >
+                                                        {municipality.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError
+                                            message={fieldError('municipality_id')}
+                                            className="mt-1 text-xs"
+                                        />
+                                    </div>
+
+                                    <div className="sm:col-span-2">
+                                        <label
+                                            htmlFor="parish_id"
+                                            className={labelClass}
+                                        >
+                                            Parroquia
+                                        </label>
+                                        <select
+                                            id="parish_id"
+                                            value={data.parish_id}
+                                            onChange={(event) =>
+                                                setData(
+                                                    'parish_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            onBlur={() => validateStep(2)}
+                                            aria-invalid={Boolean(
+                                                fieldError('parish_id'),
+                                            )}
+                                            className={selectClass}
+                                        >
+                                            <option value="">
+                                                Selecciona una parroquia
+                                            </option>
+                                            {parishes
+                                                .filter(
+                                                    (parish) =>
+                                                        parish.municipality_id ===
+                                                        Number(
+                                                            data.municipality_id,
+                                                        ),
+                                                )
+                                                .map((parish) => (
+                                                    <option
+                                                        key={parish.id}
+                                                        value={parish.id}
+                                                    >
+                                                        {parish.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError
+                                            message={fieldError('parish_id')}
+                                            className="mt-1 text-xs"
+                                        />
                                     </div>
 
                                     <div className="sm:col-span-2">
@@ -1105,9 +1386,9 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(1)}
+                                            onBlur={() => validateStep(2)}
                                             className="w-full rounded-[11px] border border-upel-mist bg-upel-cloud/50 px-3 py-2.5 text-sm font-medium text-upel-navy placeholder:text-upel-slate/50 focus:border-upel-blue focus:bg-white focus:ring-2 focus:ring-upel-blue/15 focus:outline-none"
-                                            placeholder="Estado, municipio, parroquia y referencia"
+                                            placeholder="Calle, casa/apartamento y referencia"
                                         />
                                         <InputError
                                             message={fieldError('address')}
@@ -1118,7 +1399,7 @@ export default function AdmissionApply({
                             </section>
                         ) : null}
 
-                        {step === 2 ? (
+                        {step === 3 ? (
                             <section
                                 aria-labelledby="step-academic"
                                 className="animate-fade-up space-y-5"
@@ -1159,7 +1440,7 @@ export default function AdmissionApply({
                                             <option value="">
                                                 Selecciona una carrera
                                             </option>
-                                            {careers.map((career) => (
+                                            {campusCareerOptions.map((career) => (
                                                 <option
                                                     key={career.id}
                                                     value={career.id}
@@ -1477,7 +1758,7 @@ export default function AdmissionApply({
                             </section>
                         ) : null}
 
-                        {step === 3 ? (
+                        {step === 4 ? (
                             <section
                                 aria-labelledby="step-confirm"
                                 className="animate-fade-up space-y-5"

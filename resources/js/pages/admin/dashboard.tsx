@@ -50,8 +50,8 @@ type Props = {
     permissions_count: number;
     summary: SummaryCard[];
     modules: AdminModule[];
-    pensums: CareerPensum[];
-    can_manage_pensums: boolean;
+    curricula: CareerPensum[];
+    can_manage_curricula: boolean;
     active_period?: string | null;
 };
 
@@ -65,8 +65,8 @@ export default function AdminDashboard({
     permissions_count,
     summary,
     modules,
-    pensums,
-    can_manage_pensums,
+    curricula,
+    can_manage_curricula,
     active_period,
 }: Props) {
     const { adminReviewRequests } = usePage<{
@@ -327,9 +327,9 @@ export default function AdminDashboard({
                     </aside>
                 </div>
 
-                {pensums.length > 0 ? (
+                {curricula.length > 0 ? (
                     <section
-                        aria-label="Gestión de pensums"
+                        aria-label="Gestión de curricula"
                         className="space-y-4"
                     >
                         <div>
@@ -337,7 +337,7 @@ export default function AdminDashboard({
                                 Gestión académica
                             </p>
                             <h2 className="mt-1 font-display text-2xl font-bold text-upel-navy dark:text-foreground">
-                                Crear y actualizar pensums
+                                Crear y actualizar curricula
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 Elige una carrera para organizar sus materias y
@@ -346,25 +346,25 @@ export default function AdminDashboard({
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                            {pensums.map((pensum) => (
+                            {curricula.map((curriculum) => (
                                 <article
-                                    key={pensum.id}
+                                    key={curriculum.id}
                                     className="flex flex-col justify-between rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card"
                                 >
                                     <div className="flex items-start gap-3">
                                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-upel-cloud text-xl ring-1 ring-border dark:bg-muted">
                                             <span aria-hidden="true">
-                                                {pensum.icon}
+                                                {curriculum.icon}
                                             </span>
                                         </span>
                                         <div className="min-w-0">
                                             <h3 className="truncate text-sm font-bold text-upel-navy dark:text-foreground">
-                                                {pensum.name}
+                                                {curriculum.name}
                                             </h3>
                                             <p className="mt-1 text-[0.68rem] font-semibold text-muted-foreground">
-                                                {pensum.code} ·{' '}
-                                                {pensum.subjects_count}{' '}
-                                                {pensum.subjects_count === 1
+                                                {curriculum.code} ·{' '}
+                                                {curriculum.subjects_count}{' '}
+                                                {curriculum.subjects_count === 1
                                                     ? 'materia'
                                                     : 'materias'}
                                             </p>
@@ -373,17 +373,17 @@ export default function AdminDashboard({
 
                                     <div className="mt-5 flex flex-wrap items-center gap-2">
                                         <Link
-                                            href={pensum.url}
+                                            href={curriculum.url}
                                             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-[0.68rem] font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
                                         >
                                             <BookOpen className="size-3.5" />
-                                            Ver pensum
+                                            Ver p?nsum
                                         </Link>
-                                        {can_manage_pensums ? (
+                                        {can_manage_curricula ? (
                                             <Link
                                                 href={subjectsCreate.url({
                                                     query: {
-                                                        career_id: pensum.id,
+                                                        career_id: curriculum.id,
                                                     },
                                                 })}
                                                 className="inline-flex items-center gap-1.5 rounded-xl bg-upel-navy px-3 py-2 text-[0.68rem] font-bold text-white transition-colors hover:bg-upel-navy-800"

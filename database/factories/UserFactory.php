@@ -14,18 +14,20 @@ class UserFactory extends Factory
 {
     /**
      * The current password being used by the factory.
+     * La contraseña actual que utiliza la fábrica.
      */
     protected static ?string $password;
 
     /**
      * Define the model's default state.
+     * Define el estado predeterminado del modelo.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
@@ -39,6 +41,7 @@ class UserFactory extends Factory
 
     /**
      * Indicate that the model's email address should be unverified.
+     * Indica que la dirección de correo del modelo no debe estar verificada.
      */
     public function unverified(): static
     {
@@ -49,6 +52,7 @@ class UserFactory extends Factory
 
     /**
      * Indicate that the model has two-factor authentication configured.
+     * Indica que el modelo tiene autenticación de dos factores configurada.
      */
     public function withTwoFactor(): static
     {

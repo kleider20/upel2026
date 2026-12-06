@@ -8,9 +8,7 @@ type ReviewNotificationsProps = {
     requests: AdminReviewRequestsData;
 };
 
-/**
- * Campana con las solicitudes de revisión que los estudiantes envían desde su perfil.
- */
+/** Bell with review requests that students submit from their profile. | Campana con las solicitudes de revisión que los estudiantes envían desde su perfil. */
 export function ReviewNotifications({ requests }: ReviewNotificationsProps) {
     const [open, setOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);

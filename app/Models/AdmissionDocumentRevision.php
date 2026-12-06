@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $deleted_at
- * @property string|null $papelera_original_path
+ * @property string|null $trash_original_path
  */
 #[Fillable([
     'admission_id',
@@ -38,7 +38,7 @@ use Illuminate\Support\Carbon;
     'notes',
     'reviewed_by',
     'reviewed_at',
-    'papelera_original_path',
+    'trash_original_path',
 ])]
 class AdmissionDocumentRevision extends Model
 {

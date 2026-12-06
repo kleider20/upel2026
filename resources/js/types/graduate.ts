@@ -14,7 +14,7 @@ export type GraduateEnrollment = {
     id: number;
     subject: string | null;
     code: string | null;
-    pensum_period: number | null;
+    curriculum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;

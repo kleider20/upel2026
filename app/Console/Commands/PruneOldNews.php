@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 class PruneOldNews extends Command
 {
     /**
+     * Deletes news items older than one year.
      * Elimina las noticias con más de un año de antigüedad.
      */
     public function handle(): int

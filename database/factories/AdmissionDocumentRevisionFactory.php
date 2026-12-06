@@ -15,6 +15,7 @@ class AdmissionDocumentRevisionFactory extends Factory
 {
     /**
      * Define the model's default state.
+     * Define el estado predeterminado del modelo.
      *
      * @return array<string, mixed>
      */
@@ -35,6 +36,7 @@ class AdmissionDocumentRevisionFactory extends Factory
     }
 
     /**
+     * Rejected revision with its reason.
      * Revisión rechazada con su motivo.
      */
     public function rejected(): static

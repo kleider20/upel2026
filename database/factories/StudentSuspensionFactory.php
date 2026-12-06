@@ -18,7 +18,7 @@ class StudentSuspensionFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'subject_ids' => [],
             'resolution' => SuspensionResolution::Pendiente,
             'ends_at' => null,

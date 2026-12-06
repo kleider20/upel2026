@@ -3,9 +3,7 @@ import { usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import type { Flash } from '@/types';
 
-/**
- * Muestra los mensajes flash del backend con el sistema de notificaciones.
- */
+/** Shows backend flash messages with the notification system. | Muestra los mensajes flash del backend con el sistema de notificaciones. */
 export function FlashMessages() {
     const { flash } = usePage<{ flash?: Flash }>().props;
 

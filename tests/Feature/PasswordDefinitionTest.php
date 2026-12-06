@@ -2,7 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -11,6 +11,7 @@ beforeEach(function () {
 });
 
 /**
+ * Newly converted student: initial password is the ID number.
  * Estudiante recién convertido: su contraseña inicial es la cédula.
  */
 function studentWithInitialPassword(array $attributes = []): User

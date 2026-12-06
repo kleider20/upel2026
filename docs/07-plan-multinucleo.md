@@ -3,6 +3,14 @@
 > Fecha de acuerdo: 27 de noviembre de 2026.
 > Este archivo sigue el avance por fases. Se actualiza al terminar cada fase.
 
+> **Actualización del 4 de diciembre de 2026.** Las decisiones de jerarquía de núcleos
+> (`tipo`, `nucleo_padre_id`, principal/secundario/independiente) quedan sustituidas por
+> el esquema de sede única por estado (`estados.principal_nucleo_id`) descrito en el
+> módulo pendiente 23 de [`03-modulos-pendientes.md`](./03-modulos-pendientes.md). Los
+> respaldos de la base ya no usan un disco local: se cifran y suben a Backblaze B2; los
+> documentos viven en un bucket S3 aparte con versionado y Object Lock (sección 22 de
+> [`02-modulos-actuales.md`](./02-modulos-actuales.md)).
+
 ## Decisiones acordadas
 
 - El problema real es **aislar datos por núcleo**, no cambiar de BD en caliente.

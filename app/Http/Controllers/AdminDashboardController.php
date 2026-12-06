@@ -34,7 +34,7 @@ class AdminDashboardController extends Controller
                 ...$module,
                 'href' => match ($key) {
                     'subjects' => route('admin.subjects.index'),
-                    'pensums' => route('admin.pensums.index'),
+                    'curricula' => route('admin.curricula.index'),
                     'schedules' => route('admin.schedules.index'),
                     'careers' => route('admin.careers.index'),
                     'professors' => route('admin.professors.index'),
@@ -52,25 +52,26 @@ class AdminDashboardController extends Controller
             'permissions_count' => $user->getAllPermissions()->count(),
             'summary' => $this->summary($user),
             'modules' => $modules,
-            'pensums' => $this->pensums($user),
-            'can_manage_pensums' => $user->can(PermissionEnum::SubjectsManage->value),
+            'curricula' => $this->curricula($user),
+            'can_manage_curricula' => $user->can(PermissionEnum::SubjectsManage->value),
             'active_period' => AcademicPeriod::query()->where('is_active', true)->value('name'),
         ]);
     }
 
     /**
+     * Careers with curriculum progress for the admin panel.
      * Carreras con su avance de pensum para el panel administrativo.
      *
      * @return array<int, array{id: int, name: string, code: string, icon: string, subjects_count: int, url: string}>
      */
-    private function pensums(User $user): array
+    private function curricula(User $user): array
     {
         if (! $user->can(PermissionEnum::SubjectsView->value)) {
             return [];
         }
 
         return Career::query()
-            ->withCount(['subjects as subjects_count' => static fn ($query) => $query->pensumBase()])
+            ->withCount(['subjects as subjects_count' => static fn ($query) => $query->curriculumBase()])
             ->orderBy('name')
             ->get(['id', 'name', 'code', 'icon'])
             ->map(static fn (Career $career): array => [
@@ -79,7 +80,7 @@ class AdminDashboardController extends Controller
                 'code' => $career->code,
                 'icon' => $career->icon ?? '🎓',
                 'subjects_count' => $career->subjects_count,
-                'url' => route('admin.pensums.show', ['career' => $career->code]),
+                'url' => route('admin.curricula.show', ['career' => $career->code]),
             ])
             ->values()
             ->all();
@@ -97,7 +98,7 @@ class AdminDashboardController extends Controller
         if ($user->can(PermissionEnum::StudentsView->value)) {
             $cards[] = [
                 'label' => 'Estudiantes activos',
-                'value' => (string) StudentProfile::query()->where('status', 'activo')->count(),
+                'value' => (string) StudentProfile::query()->where('status', 'is_active')->count(),
                 'hint' => StudentProfile::query()->count().' expedientes registrados',
                 'tone' => 'blue',
                 'icon' => 'users',

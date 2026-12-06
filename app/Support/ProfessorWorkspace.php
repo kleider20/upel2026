@@ -198,7 +198,7 @@ final class ProfessorWorkspace
         return User::query()
             ->where(static function (Builder $query) use ($subject, $enrolledIds): void {
                 $query->whereHas('studentProfile', static function (Builder $profile) use ($subject): void {
-                    $profile->where('career_id', $subject->career_id)->where('status', 'activo');
+                    $profile->where('career_id', $subject->career_id)->where('status', 'is_active');
                 })->orWhereIn('id', $enrolledIds);
             })
             ->with('studentProfile')

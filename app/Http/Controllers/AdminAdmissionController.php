@@ -351,6 +351,8 @@ class AdminAdmissionController extends Controller
             ]);
         }
 
+        // The incoming cohort is assigned when converting the approved application,
+        // using the academic period current at that moment.
         // La cohorte de ingreso se asigna al convertir la solicitud aprobada,
         // usando el período académico vigente en ese momento.
         $cohort = AcademicPeriod::query()->where('is_active', true)->value('name');
@@ -378,7 +380,7 @@ class AdminAdmissionController extends Controller
                 'career_id' => $admission->career_id,
                 'student_code' => $codes->generate($admission->period_year),
                 'current_period' => 1,
-                'status' => 'activo',
+                'status' => 'is_active',
                 'phone' => $admission->phone,
                 'personal_email' => $admission->email,
                 'address' => $admission->address,

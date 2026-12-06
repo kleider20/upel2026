@@ -18,6 +18,7 @@ class ResetUserPassword extends Command
     protected $description = 'Rescata una contraseña por emergencia y la muestra una sola vez en consola';
 
     /**
+     * Resets the password without storing it in plain text or sending it by email.
      * Restablece la contraseña sin guardarla en claro ni enviarla por correo.
      */
     public function handle(): int

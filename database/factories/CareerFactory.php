@@ -16,7 +16,7 @@ class CareerFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'name' => fake()->unique()->randomElement([
                 'Educación Primaria',
                 'Educación Especial',

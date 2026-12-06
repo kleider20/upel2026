@@ -5,7 +5,7 @@ import {
     type HeroSlide,
 } from '@/components/landing/hero-slider';
 
-/** Medidas del lienzo del baner público; la vista previa se escala a este tamaño. */
+/** Public banner canvas dimensions; the preview is scaled to this size. | Medidas del lienzo del baner público; la vista previa se escala a este tamaño. */
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 
@@ -13,11 +13,7 @@ type Props = {
     slide: HeroSlide;
 };
 
-/**
- * Vista previa en vivo del baner de la landing. Reutiliza el mismo componente
- * de diapositiva que la página pública para mostrar el resultado real antes
- * de publicar la diapositiva.
- */
+/** Live preview of the landing banner. Reuses the same slide component as the public page to show the real result before publishing the slide. | Vista previa en vivo del baner de la landing. Reutiliza el mismo componente de diapositiva que la página pública para mostrar el resultado real antes de publicar la diapositiva. */
 export function BannerPreview({ slide }: Props) {
     const frameRef = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);

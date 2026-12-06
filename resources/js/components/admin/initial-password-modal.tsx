@@ -15,11 +15,7 @@ type RevealResponse = {
     password: string;
 };
 
-/**
- * Muestra la contraseña temporal una sola vez, sea de primer acceso o de un
- * rescate. El token se consume en el servidor en la primera lectura; recargar
- * la página no vuelve a mostrarla.
- */
+/** Shows the temporary password only once, whether for first access or a rescue. The token is consumed on the server on first read; reloading the page does not show it again. | Muestra la contraseña temporal una sola vez, sea de primer acceso o de un rescate. El token se consume en el servidor en la primera lectura; recargar la página no vuelve a mostrarla. */
 export function InitialPasswordModal() {
     const { flash } = usePage<{ flash: Flash }>().props;
     const token = flash.initial_password_token;

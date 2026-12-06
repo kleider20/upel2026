@@ -5,11 +5,11 @@ use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Models\Campus;
 use App\Models\Career;
-use App\Models\Nucleo;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -21,24 +21,26 @@ beforeEach(function () {
 });
 
 /**
+ * User with the directory permission on the given nucleus.
  * Usuario con el permiso del directorio en el núcleo indicado.
  */
 function directoryActor(Role $role, int $nucleoId = 1): User
 {
-    $actor = User::factory()->create(['nucleo_id' => $nucleoId]);
+    $actor = User::factory()->create(['campus_id' => $nucleoId]);
     $actor->assignRole($role->value);
 
     return $actor;
 }
 
 /**
+ * File with a physical folder and a registered document.
  * Expediente con una carpeta física y un documento registrado.
  */
 function directoryAdmission(string $cedula, int $nucleoId = 1, ?string $type = null): Admission
 {
     $admission = Admission::factory()->create([
         'id_number' => $cedula,
-        'nucleo_id' => $nucleoId,
+        'campus_id' => $nucleoId,
     ]);
 
     $dir = 'admissions/'.$nucleoId.'/'.preg_replace('/\D+/', '', $cedula);
@@ -67,7 +69,7 @@ test('coordinador, decano, admin y superadmin pueden gestionar el directorio', f
 });
 
 test('el directorio lista expedientes del núcleo del operador', function () {
-    $otro = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
 
     directoryAdmission('12345678');
     directoryAdmission('87654321', $otro->id);
@@ -84,7 +86,7 @@ test('el directorio lista expedientes del núcleo del operador', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('can_view_all', true)
-            ->has('nucleos')
+            ->has('campuses')
             ->where('admissions.total', 2));
 });
 
@@ -98,7 +100,7 @@ test('el directorio pagina cincuenta expedientes por página', function () {
     $career = Career::factory()->create();
 
     Admission::factory()->count(51)->create([
-        'nucleo_id' => 1,
+        'campus_id' => 1,
         'career_id' => $career->id,
     ]);
 
@@ -112,17 +114,17 @@ test('el directorio pagina cincuenta expedientes por página', function () {
 });
 
 test('la búsqueda del directorio se aplica a todo el conjunto y respeta el núcleo', function () {
-    $otro = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
 
-    Admission::factory()->create(['nucleo_id' => 1, 'first_name' => 'Ana', 'last_name' => 'Pérez']);
-    Admission::factory()->create(['nucleo_id' => $otro->id, 'first_name' => 'Ana', 'last_name' => 'Gómez']);
+    Admission::factory()->create(['campus_id' => 1, 'first_name' => 'Ana', 'last_name' => 'Pérez']);
+    Admission::factory()->create(['campus_id' => $otro->id, 'first_name' => 'Ana', 'last_name' => 'Gómez']);
 
     $this->actingAs(directoryActor(Role::CoordinadorAcademico, 1))
         ->get(route('admin.document-directory.index', ['search' => 'Ana']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('admissions.total', 1)
-            ->where('admissions.data.0.nucleo_id', 1));
+            ->where('admissions.data.0.campus_id', 1));
 
     $this->actingAs(directoryActor(Role::SuperAdmin))
         ->get(route('admin.document-directory.index', ['search' => 'Ana']))
@@ -164,7 +166,7 @@ test('corregir la cédula renombra la carpeta y reescribe todos los registros', 
     ]);
 
     $this->actingAs(directoryActor(Role::Decano))
-        ->post(route('admin.document-directory.correct-cedula', ['admission' => $admission->id]), [
+        ->post(route('admin.document-directory.correct-national-id', ['admission' => $admission->id]), [
             'id_number' => 'V-87654321',
             'reason' => 'Error de dedo en la carga.',
         ])
@@ -186,7 +188,7 @@ test('no se puede corregir una cédula que ya pertenece a otro expediente', func
     $admission = Admission::query()->where('id_number', '12345678')->firstOrFail();
 
     $this->actingAs(directoryActor(Role::Decano))
-        ->post(route('admin.document-directory.correct-cedula', ['admission' => $admission->id]), [
+        ->post(route('admin.document-directory.correct-national-id', ['admission' => $admission->id]), [
             'id_number' => $other->id_number,
             'reason' => 'Corrección errónea.',
         ])
@@ -248,7 +250,7 @@ test('un archivo huérfano puede adjuntarse a un expediente', function () {
 });
 
 test('un coordinador no puede adjuntar archivos de otro núcleo', function () {
-    $otro = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
     $admission = directoryAdmission('12345678', $otro->id);
     Storage::disk('local')->put('admissions/'.$otro->id.'/99999999/cedula/huerfano.pdf', 'sin registro');
 

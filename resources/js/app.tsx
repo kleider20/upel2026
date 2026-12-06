@@ -23,7 +23,6 @@ void createInertiaApp({
             case name === 'auth/reset-password':
             case name === 'auth/define-password':
             case name.startsWith('student/'):
-            case name.startsWith('setup/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -53,5 +52,5 @@ void createInertiaApp({
     },
 });
 
-// This will set light / dark mode on load...
+// This will set light / dark mode on load... | Esto establecerá el modo claro / oscuro al cargar...
 initializeTheme();

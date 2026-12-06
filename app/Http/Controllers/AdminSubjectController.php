@@ -85,7 +85,7 @@ class AdminSubjectController extends Controller
             'stats' => [
                 ['label' => 'Materias', 'value' => (string) Subject::query()->count(), 'tone' => 'blue'],
                 ['label' => 'Activas', 'value' => (string) Subject::query()->where('is_active', true)->count(), 'tone' => 'green'],
-                ['label' => 'Carreras con pensum', 'value' => (string) Subject::query()->distinct()->count('career_id'), 'tone' => 'navy'],
+                ['label' => 'Carreras con p?nsum', 'value' => (string) Subject::query()->distinct()->count('career_id'), 'tone' => 'navy'],
                 ['label' => 'Inscripciones', 'value' => (string) Enrollment::query()->count(), 'tone' => 'gold'],
             ],
             'can_manage' => $request->user()?->can(Permission::SubjectsManage->value) ?? false,
@@ -195,8 +195,8 @@ class AdminSubjectController extends Controller
      */
     private function returnTo(Request $request): ?string
     {
-        return $request->string('return_to')->toString() === 'pensum'
-            ? 'pensum'
+        return $request->string('return_to')->toString() === 'curriculum'
+            ? 'curriculum'
             : null;
     }
 
@@ -208,14 +208,14 @@ class AdminSubjectController extends Controller
         Subject $subject,
         string $message,
     ): RedirectResponse {
-        if ($this->returnTo($request) === 'pensum') {
+        if ($this->returnTo($request) === 'curriculum') {
             $careerCode = Career::query()
                 ->whereKey($subject->career_id)
                 ->value('code');
 
             if ($careerCode !== null) {
                 return redirect()
-                    ->route('admin.pensums.show', ['career' => $careerCode])
+                    ->route('admin.curricula.show', ['career' => $careerCode])
                     ->with('success', $message);
             }
         }

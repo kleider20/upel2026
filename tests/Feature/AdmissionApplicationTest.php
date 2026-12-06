@@ -5,9 +5,13 @@ use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
 use App\Mail\AdmissionReceived;
 use App\Models\Admission;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\HighSchool;
+use App\Models\Municipality;
+use App\Models\Parish;
+use App\Models\State;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -18,6 +22,7 @@ use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
+ * Career with an active offer ready for pre-enrollment.
  * Carrera con una oferta activa lista para la preinscripción.
  *
  * @param  array<string, mixed>  $attributes
@@ -38,6 +43,7 @@ function offeredCareer(array $attributes = []): Career
 }
 
 /**
+ * Valid data for the public pre-enrollment form.
  * Datos válidos para el formulario público de preinscripción.
  *
  * @param  array<string, mixed>  $overrides
@@ -45,6 +51,12 @@ function offeredCareer(array $attributes = []): Career
  */
 function validAdmissionPayload(Career $career, array $overrides = []): array
 {
+    $campus = Campus::query()->where('is_active', true)->first();
+    $nucleoId = $career->campus_id ?? $campus?->id;
+    $estadoId = $campus?->state_id ?? State::query()->value('id');
+    $municipioId = $campus?->municipality_id ?? Municipality::query()->where('state_id', $estadoId)->value('id');
+    $parroquiaId = $campus?->parish_id ?? Parish::query()->where('municipality_id', $municipioId)->value('id');
+
     return array_merge([
         'first_name' => 'María Fernanda',
         'last_name' => 'Rodríguez Pérez',
@@ -55,7 +67,11 @@ function validAdmissionPayload(Career $career, array $overrides = []): array
         'marital_status' => 'soltero',
         'email' => 'maria.rodriguez@example.com',
         'phone' => '0414 1234567',
-        'address' => 'Caracas, Municipio Libertador.',
+        'address' => 'Caracas, Municipality Libertador.',
+        'campus_id' => $nucleoId,
+        'state_id' => $estadoId,
+        'municipality_id' => $municipioId,
+        'parish_id' => $parroquiaId,
         'career_id' => $career->id,
         'modality' => 'mixta',
         'schedule' => 'lunes_viernes',
@@ -163,7 +179,7 @@ test('un aspirante puede registrar su solicitud y recibe su código', function (
         ->and($admission->submitted_at)->not->toBeNull()
         ->and($admission->statusHistories()->count())->toBe(1);
 
-    Storage::disk('local')->assertExists('admissions/'.($admission->nucleo_id ?? 1).'/18765432');
+    Storage::disk('local')->assertExists('admissions/'.($admission->campus_id ?? 1).'/18765432');
     Mail::assertQueued(AdmissionReceived::class);
 });
 
@@ -560,7 +576,7 @@ test('el aspirante puede cargar un documento desde el seguimiento', function () 
     expect($document->type)->toBe('titulo_bachiller')
         ->and($document->status)->toBe('pendiente')
         ->and($document->original_name)->toBe('titulo.pdf')
-        ->and($document->path)->toStartWith('admissions/'.$admission->nucleo_id.'/'.$admission->id_number.'/titulo_bachiller/');
+        ->and($document->path)->toStartWith('admissions/'.$admission->campus_id.'/'.$admission->id_number.'/titulo_bachiller/');
 
     Storage::disk('local')->assertExists($document->path);
 
@@ -836,4 +852,117 @@ test('el seguimiento nunca expone la contraseña inicial', function () {
             ->component('admissions/status')
             ->missing('admission.student.initial_password')
         );
+});
+
+test('la preinscripción requiere un núcleo activo', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer();
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, ['campus_id' => null]))
+        ->assertSessionHasErrors('campus_id');
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, ['campus_id' => 99999]))
+        ->assertSessionHasErrors('campus_id');
+
+    expect(Admission::query()->count())->toBe(0);
+});
+
+test('la preinscripción rechaza un núcleo inactivo', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer();
+    Campus::query()->findOrFail(1)->update(['is_active' => false]);
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, ['campus_id' => 1]))
+        ->assertSessionHasErrors('campus_id');
+
+    expect(Admission::query()->count())->toBe(0);
+});
+
+test('la carrera debe pertenecer al núcleo elegido', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $other = Campus::create([
+        'code' => 'XX',
+        'name' => 'Otro',
+        'full_name' => 'Otro Núcleo',
+        'slug' => 'otro-nucleo',
+        'is_active' => true,
+    ]);
+    $career = offeredCareer(['campus_id' => $other->id]);
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, ['campus_id' => 1]))
+        ->assertSessionHasErrors('career_id');
+
+    expect(Admission::query()->count())->toBe(0);
+});
+
+test('la geografía residencial debe ser coherente', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer();
+
+    $estadoA = State::create(['name' => 'State A', 'code' => 'A']);
+    $estadoB = State::create(['name' => 'State B', 'code' => 'B']);
+    $municipioA = Municipality::create(['state_id' => $estadoA->id, 'name' => 'Municipality A', 'code' => 'MA']);
+    $municipioB = Municipality::create(['state_id' => $estadoB->id, 'name' => 'Municipality B', 'code' => 'MB']);
+    $parroquiaA = Parish::create(['municipality_id' => $municipioA->id, 'name' => 'Parish A', 'code' => 'PA']);
+    $parroquiaB = Parish::create(['municipality_id' => $municipioB->id, 'name' => 'Parish B', 'code' => 'PB']);
+
+    $payload = validAdmissionPayload($career, [
+        'campus_id' => 1,
+        'state_id' => $estadoA->id,
+        'municipality_id' => $municipioA->id,
+        'parish_id' => $parroquiaA->id,
+    ]);
+
+    // Municipality not belonging to the selected state. | Municipality que no pertenece al estado seleccionado.
+    $this->post(route('admissions.store'), [...$payload, 'municipality_id' => $municipioB->id])
+        ->assertSessionHasErrors('municipality_id');
+
+    // Parish not belonging to the selected municipality. | Parish que no pertenece al municipio seleccionado.
+    $this->post(route('admissions.store'), [...$payload, 'parish_id' => $parroquiaB->id])
+        ->assertSessionHasErrors('parish_id');
+
+    expect(Admission::query()->count())->toBe(0);
+});
+
+test('la residencia puede diferir del núcleo y la dirección se compone con el formato oficial', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer(['campus_id' => 1]);
+
+    $state = State::create(['name' => 'Miranda Capital', 'code' => 'MC']);
+    $municipality = Municipality::create(['state_id' => $state->id, 'name' => 'Guaicaipuro', 'code' => 'GU']);
+    $parish = Parish::create(['municipality_id' => $municipality->id, 'name' => 'Los Teques', 'code' => 'LT']);
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'campus_id' => 1,
+        'state_id' => $state->id,
+        'municipality_id' => $municipality->id,
+        'parish_id' => $parish->id,
+        'address_detail' => 'Urbanización Los Pinos Calle 3',
+        'address' => 'texto libre que no debe usarse',
+    ]))->assertSessionHasNoErrors();
+
+    $admission = Admission::query()->firstOrFail();
+
+    expect($admission->address)
+        ->toBe('Miranda Capital, Municipality Guaicaipuro, Parish Los Teques, Urbanización Los Pinos Calle 3')
+        ->and($admission->campus_id)->toBe(1)
+        ->and($admission->getAttributes())->not->toHaveKey('address_detail')
+        ->and($admission->getAttributes())->not->toHaveKey('state_id')
+        ->and($admission->getAttributes())->not->toHaveKey('municipality_id')
+        ->and($admission->getAttributes())->not->toHaveKey('parish_id');
 });

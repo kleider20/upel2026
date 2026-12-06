@@ -16,7 +16,7 @@ class ClassroomFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'code' => strtoupper(fake()->unique()->bothify('AULA-##')),
             'name' => fake()->randomElement(['Sala de clases', 'Laboratorio', 'Auditorio']).' '.fake()->unique()->numberBetween(1, 40),
             'capacity' => fake()->randomElement([20, 30, 40, 60]),

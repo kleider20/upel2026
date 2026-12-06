@@ -151,8 +151,8 @@ corrección.
   códigos históricos para conservar sus pensum y elimina el resto con `delete()` (el
   cascade limpia ofertas y materias). Se actualizaron `PensumSeeder`, `DemoUserSeeder` y
   `AdmissionSeeder` a los códigos nuevos.
-- **Archivos:** `database/seeders/AcademicSeeder.php`, `database/seeders/PensumSeeder.php`,
-  `database/seeders/DemoUserSeeder.php`, `database/seeders/AdmissionSeeder.php`
+- **Archivos:** `database/seeders/Carreras/AcademicSeeder.php`, `database/seeders/PensumSeeder.php`,
+  `database/seeders/DemoUserSeeder.php`, `database/seeders/Admisiones/AdmissionSeeder.php`
 - **Verificación:** `php artisan db:seed` deja 4 carreras con 39 materias cada una y el
   selector de `/admin/subjects/create` solo muestra las oficiales.
 

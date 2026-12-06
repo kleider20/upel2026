@@ -213,7 +213,7 @@ class AdminStudentProfileController extends Controller
                 ])
                 ->values(),
             'statuses' => [
-                ['value' => 'activo', 'label' => 'Activo'],
+                ['value' => 'is_active', 'label' => 'Activo'],
                 ['value' => 'preinscrito', 'label' => 'Preinscrito'],
                 ['value' => 'suspendido', 'label' => 'Suspendido'],
                 ['value' => 'egresado', 'label' => 'Egresado'],

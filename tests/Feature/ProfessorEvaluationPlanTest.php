@@ -13,18 +13,19 @@ use App\Models\Schedule;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 
-    // Las evaluaciones del escenario se programan entre marzo y mayo de 2026;
-    // se fija el reloj antes de esa ventana para poder editarlas.
+    // Scenario evaluations are scheduled between March and May 2026; | Las evaluaciones del escenario se programan entre marzo y mayo de 2026;
+    // the clock is set before that window to allow editing. | se fija el reloj antes de esa ventana para poder editarlas.
     $this->travelTo('2026-03-01 08:00:00');
 });
 
 /**
+ * Class days assigned by the schedule to the scenario subject.
  * Días de clase que el horario asigna a la materia del escenario.
  *
  * @return array<int, string>
@@ -48,6 +49,7 @@ function evaluationClassDates(): array
 }
 
 /**
+ * Base scenario: career, subject, cohort and teacher with ID number.
  * Escenario base: carrera, materia, cohorte y docente con cédula.
  *
  * @return array{professor: User, career: Career, subject: Subject, period: AcademicPeriod, schedule: Schedule}
@@ -93,6 +95,7 @@ function evaluationPlanScenario(): array
 }
 
 /**
+ * Build the creation form with the given evaluations.
  * Arma el formulario de creación con las evaluaciones indicadas.
  *
  * @param  array{subject: Subject, period: AcademicPeriod, schedule: Schedule}  $scenario
@@ -110,6 +113,7 @@ function evaluationPlanPayload(array $scenario, array $items): array
 }
 
 /**
+ * Five 20% evaluations that complete the plan.
  * Cinco evaluaciones del 20 % que completan el plan.
  *
  * @return array<int, array<string, mixed>>
@@ -668,7 +672,7 @@ test('the definitive grade accumulates the contribution of each evaluation', fun
             ->where('header.especialidad', 'Educación Primaria')
             ->where('header.curso', 'TIC-101 - TIC I')
             ->where('header.periodo', '2025-II')
-            ->where('header.horario', 'Sabatino')
+            ->where('header.schedule', 'Sabatino')
             ->where('header.ambiente', 'Presencial')
             ->where('header.cohorte', '2025-II')
             ->where('header.fecha_inicio', '07/03/2026')

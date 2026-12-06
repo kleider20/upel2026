@@ -8,8 +8,12 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
+ * Official pre-enrollment and enrollment window rules.
  * Reglas de la ventana oficial de preinscripción e inscripción.
  *
+ * The date range and manual state are managed by the admin panel
+ * (administrator and dean); the landing, public form, and tests share
+ * exactly the same calculation.
  * El rango de fechas y el estado manual los administra el panel
  * administrativo (administrador y decano); la landing, el formulario público
  * y las pruebas comparten exactamente el mismo cálculo.
@@ -17,11 +21,13 @@ use Illuminate\Support\Facades\Date;
 final class AdmissionWindow
 {
     /**
+     * Official opening hour for each day.
      * Hora oficial de apertura de cada jornada.
      */
     private const OPENING_HOUR = 8;
 
     /**
+     * Current pre-enrollment window settings.
      * Configuración vigente de la ventana de preinscripción.
      */
     public function settings(): AdmissionWindowSetting
@@ -30,6 +36,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Current formal enrollment window settings.
      * Configuración vigente de la ventana de inscripción formal.
      */
     public function enrollmentSettings(): EnrollmentWindowSetting
@@ -38,6 +45,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Pre-enrollment start.
      * Inicio de la preinscripción.
      */
     public function opensAt(): CarbonInterface
@@ -49,6 +57,8 @@ final class AdmissionWindow
     }
 
     /**
+     * Pre-enrollment close: stays open through the whole selected day
+     * and is automatically disabled at end of day.
      * Cierre de la preinscripción: se mantiene abierta durante todo el día
      * elegido y se deshabilita automáticamente al terminar.
      */
@@ -61,6 +71,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Formal enrollment start.
      * Inicio de la inscripción formal.
      */
     public function enrollmentOpensAt(): CarbonInterface
@@ -72,6 +83,8 @@ final class AdmissionWindow
     }
 
     /**
+     * Formal enrollment close: stays open through the whole selected day
+     * and is automatically disabled at end of day.
      * Cierre de la inscripción formal: se mantiene abierta durante todo el día
      * elegido y se deshabilita automáticamente al terminar.
      */
@@ -84,6 +97,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Institutional graduation target date.
      * Meta de graduación institucional.
      */
     public function graduationAt(): CarbonInterface
@@ -92,6 +106,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Current admission period year.
      * Año de la convocatoria vigente.
      */
     public function periodYear(): int
@@ -100,8 +115,11 @@ final class AdmissionWindow
     }
 
     /**
+     * Indicates whether pre-enrollment is open.
      * Indica si la preinscripción está abierta.
      *
+     * Manual mode takes priority; in automatic mode the window is only open
+     * within the configured date range.
      * El modo manual tiene prioridad; en modo automático la ventana solo está
      * abierta dentro del rango de fechas configurado.
      */
@@ -124,8 +142,10 @@ final class AdmissionWindow
     }
 
     /**
+     * Indicates whether formal enrollment is open.
      * Indica si la inscripción formal está abierta.
      *
+     * Manual mode from the panel takes priority over the date range.
      * El modo manual del panel tiene prioridad sobre el rango de fechas.
      */
     public function isEnrollmentOpen(): bool
@@ -147,6 +167,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Closure reason when the window is not open.
      * Motivo del cierre cuando la ventana no está abierta.
      *
      * @return array{reason: string, closes_at: string, opens_at: string}
@@ -171,6 +192,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Closure reason for formal enrollment when it is not open.
      * Motivo del cierre de la inscripción formal cuando no está abierta.
      *
      * @return array{reason: string, closes_at: string, opens_at: string}
@@ -195,6 +217,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Pre-enrollment status for the admin enablement panel.
      * Estado de la preinscripción para el panel de habilitación.
      *
      * @return array{opens_on: string, closes_on: string, mode: string, is_open: bool, status_label: string, status_tone: string, detail: string}
@@ -224,6 +247,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Formal enrollment status for the admin enablement panel.
      * Estado de la inscripción formal para el panel de habilitación.
      *
      * @return array{opens_on: string, closes_on: string, mode: string, is_open: bool, status_label: string, status_tone: string, detail: string}
@@ -253,7 +277,8 @@ final class AdmissionWindow
     }
 
     /**
-     * Fechas y estados de ambas ventanas que consumen las tarjetas del baner.
+     * Dates and states of both windows consumed by banner cards.
+     * Fechas y estados de ambas ventanas que consumen las tarjetas del banner.
      *
      * @return array{opens_at: string, closes_at: string, enrollment_opens_at: string, enrollment_closes_at: string, is_open: bool, is_enrollment_open: bool, preinscripcion_mode: string, inscripcion_mode: string}
      */
@@ -272,6 +297,7 @@ final class AdmissionWindow
     }
 
     /**
+     * Days remaining until pre-enrollment opens.
      * Días restantes para la apertura de la preinscripción.
      */
     public function daysUntilOpen(): int

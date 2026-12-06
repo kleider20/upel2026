@@ -19,7 +19,7 @@ class EnrollmentFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'student_id' => User::factory(),
             'subject_id' => Subject::factory(),
             'academic_period_id' => AcademicPeriod::factory(),

@@ -805,10 +805,10 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 9. Modelo académico y datos
 
-- `AcademicSeeder` carga las 4 carreras oficiales (EDPRI, EDESP, GEHIS y LENLI) con sus
+- `database/seeders/Carreras/AcademicSeeder.php` (`Database\Seeders\Carreras\AcademicSeeder`): `AcademicSeeder` carga las 4 carreras oficiales (EDPRI, EDESP, GEHIS y LENLI) con sus
   ofertas y 9 programas; elimina cualquier otra carrera y reasigna los códigos históricos
   `GEOHIS` y `LENLIT`.
-- `PensumSeeder` carga el pensum base de esas carreras desde los planes oficiales (53
+- `database/seeders/PensumSeeder.php` (`Database\Seeders\PensumSeeder`): `PensumSeeder` orquesta `Pensums\Pensum*Seeder` (`ManagesPensums`) y carga el pensum base de esas carreras desde los planes oficiales (53
   materias y 205 créditos en EDPRI; 39 en el resto) e incluye los bloques de libre elección
   (UNCLE) que el plan reserva por período; las ofertas UNCLE concretas se cargan aparte y no
   forman parte del pensum base.
@@ -816,18 +816,12 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   el código de la materia desde el nombre, el periodo y la modalidad
   (`ApreMateI-PA1PRE`). En creación se recalcula en vivo; la edición manual se respeta y
   puede regenerarse con el botón **Regenerar**.
-- `DemoUserSeeder` crea 13 usuarios, perfiles, inscripciones, notas y pagos de ejemplo.
-- `TicStudentsSeeder` carga la nómina oficial de TIC I (60 estudiantes) tomada de la planilla
-  del curso: crea la cuenta `v{cedula}@estudiante.upel.edu.ve` con la cédula como contraseña
-  inicial y asigna la carrera según la especialidad de la planilla (P → EDPRI, L → LENLI,
-  G → GEHIS), el cohorte y el código de expediente del año correspondiente. Es idempotente:
-  si la cédula ya existe (por perfil o por solicitud convertida) solo completa sus datos y
-  conserva su año de ingreso.
+- `EstudiantesSeeder` (`Database\Seeders\EstudiantesSeeder`) carga el padrón de estudiantes; `TicStudentsSeeder` fue eliminado.
 - `student_profiles` guarda la cédula (`identity_document`) y la cohorte (`cohort`) del
   estudiante. La planilla de evaluación y el perfil administrativo prefieren esos valores y
   solo recurren a la solicitud de admisión o al año de ingreso cuando están vacíos.
 - `ScheduleFactory` genera horarios de prueba por carrera, período y cohorte.
-- `AdmissionSeeder` agrega solicitudes de admisión de muestra con distintos estados y
+- `database/seeders/Admisiones/AdmissionSeeder.php` (`Database\Seeders\Admisiones\AdmissionSeeder`): `AdmissionSeeder` agrega solicitudes de admisión de muestra con distintos estados y
   documentos para probar la bandeja administrativa.
 - `RolePermissionSeeder` crea los 7 roles y todos los permisos, y limpia la caché de
   Spatie después de crearlos.
@@ -854,7 +848,6 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 | `tests/Feature/StudentPortalTest.php`               | Expediente en el dashboard, materias del horario con docente enlazado, perfil del profesor, docentes agrupados por período y actualización de perfil.                                                                                                               |
 | `tests/Feature/AdminStudentReviewTest.php`          | Solicitudes de revisión: campana, badges, validación desde el perfil e historial.                                                                                                                                                                                   |
 | `tests/Feature/AdminStudentAdmissionStatusTest.php` | Estado e historial desde el perfil: permisos, transiciones y solicitudes convertidas.                                                                                                                                                                               |
-| `tests/Feature/TicStudentsSeederTest.php`           | Nómina de TIC I: cédula, cohorte y especialidad, idempotencia y conservación de estudiantes existentes.                                                                                                                                                             |
 | `tests/Feature/ProfessorGradeTest.php`              | Carga de notas, validación y redondeo.                                                                                                                                                                                                                              |
 | `tests/Feature/ProfessorEvaluationPlanTest.php`     | Planes de evaluación: fechas del horario, ponderación, evaluaciones, notas, definitiva, roster de la página Estudiantes, cédula y cohorte del perfil y permisos.                                                                                                    |
 | `tests/Unit/EvaluationPlanGradingTest.php`          | Aportes acumulados, escala de 1 a 10 y nota mínima aprobatoria.                                                                                                                                                                                                     |
@@ -1150,9 +1143,9 @@ más `store`, `update` y `destroy`
 ## 18. Plataforma multi-núcleo (28 de noviembre de 2026)
 
 **Rutas:** `/nucleos`, `/nucleos/{slug}`, `/admin/dashboard/system-settings`,
-`/admin/dashboard/database-manager`, `/setup/step1` a `/setup/step3`
+`/admin/dashboard/database-manager`
 **Servicios:** `NucleoService`, `NucleoContextResolver`, `DatabaseManagerService`,
-`SetupStatusService`
+`CoreSeeder`
 **Trait:** `BelongsToNucleo` aplicado a 15 modelos
 
 - Cada registro puede pertenecer a un núcleo; el contexto se resuelve por URL pública,
@@ -1160,12 +1153,19 @@ más `store`, `update` y `destroy`
 - La landing matriz muestra todos los núcleos y el menú **Núcleos** abre el directorio
   por ciudad/estado; cada landing de núcleo filtra carreras, profesores y noticias.
 - El administrador cambia el núcleo activo desde **Sistema → Configuración**, sin `.env`.
+- Sin asistente `/setup`: `php artisan migrate` + `php artisan db:seed --class=CoreSeeder`
+  + `php artisan superadmin:create`. `nucleos.estado_id`, `nucleos.municipio_id` y
+  `nucleos.parroquia_id` guardan la ubicación (estado → municipio → parroquia); el catálogo
+  de geografía (25 estados, 335 municipios, 1091 parroquias) se siembra desde
+  `EstadosSeeder` (`database/seeders/EstadosSeeder.php`) con los seeders individuales en
+  `database/seeders/Estados/`.
 - **Sistema → Bases de Datos** muestra las tres conexiones, el chequeo de salud y crea respaldos.
 - Los PDF de planilla y horario imprimen la Entidad Académica del núcleo activo y un
   código de verificación `{codigo}-{YmdHis}-{6 hex}`.
 - Se aplanaron las migraciones `add_*`/`grant_*` y los grants viven en `RolePermissionSeeder`.
 - **Pruebas:** `tests/Feature/MultiNucleoTest.php` cubre aislamiento, admin global,
-  cambio de núcleo y código de verificación.
+  cambio de núcleo y código de verificación; `tests/Feature/AdminNucleoTest.php`
+  cubre el CRUD de sedes, geografía, unicidad y alta de decano.
 
 ## 19. Superadministrador y rescate de contraseñas (29 de noviembre de 2026)
 
@@ -1310,3 +1310,37 @@ sus propios permisos.
   operaciones quedan en `system_logs` vía `AuditLogger`.
 - **Pruebas:** `tests/Feature/AdminDocumentDirectoryTest.php`,
   `tests/Feature/AdminDocumentRevisionTest.php`.
+
+## 22. Respaldos cifrados en Backblaze B2 (4 de diciembre de 2026)
+
+**Rutas:** `/admin/dashboard/backups`, `POST /admin/dashboard/backups/run`,
+`POST /admin/dashboard/backups/test-connection`
+**Controlador:** `BackupController` · **Servicio:** `BackupService`
+**Permiso:** `backups.manage`, reservado al superadministrador (`superAdminOnly()`)
+**Paquetes:** `spatie/laravel-backup` y `league/flysystem-aws-s3-v3`
+
+- El respaldo cubre **solo la base de datos**. Los expedientes e imágenes viven en su
+  propio bucket S3 y se protegen con versionado y Object Lock, no con Spatie.
+- `config/backup.php` usa `source.files.include = []`, `destination.disks = [backblaze]`,
+  cifrado AES con `BACKUP_PASSWORD`, verificación del ZIP y limpieza por antigüedad.
+- El disco `backblaze` de `config/filesystems.php` lee únicamente variables de entorno:
+  `B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `B2_DEFAULT_REGION`, `B2_BUCKET` y
+  `B2_ENDPOINT` (regional, por ejemplo `https://s3.us-west-004.backblazeb2.com`).
+  Las credenciales nunca se guardan en la base de datos que se respalda.
+- El scheduler ejecuta `backup:clean` a la 01:00, `backup:run` a la 01:30 y
+  `backup:monitor` a las 02:30, todos con `withoutOverlapping`. `db:backup` (VACUUM INTO)
+  queda solo para SQLite local.
+- **Sistema → Respaldos** muestra último respaldo, copias conservadas, tamaño total,
+  cifrado, estado de conexión, las diez copias recientes y la programación. Permite
+  **Respaldar ahora** y **Probar conexión** (escritura, lectura y borrado reales en el
+  bucket); cada ejecución manual queda en `system_logs` vía `AuditLogger`. Si el motor
+  necesita un binario externo (`mysqldump` o `pg_dump`) y no está disponible, la pantalla
+  lo advierte y bloquea el respaldo en lugar de fallar a mitad de camino.
+- **Pruebas:** `tests/Feature/AdminBackupTest.php` cubre el permiso exclusivo, el acceso,
+  el respaldo manual correcto y fallido, la prueba de conexión sin credenciales y el
+  bloqueo para admin/decano.
+mp`) y no está disponible, la pantalla
+  lo advierte y bloquea el respaldo en lugar de fallar a mitad de camino.
+- **Pruebas:** `tests/Feature/AdminBackupTest.php` cubre el permiso exclusivo, el acceso,
+  el respaldo manual correcto y fallido, la prueba de conexión sin credenciales y el
+  bloqueo para admin/decano.

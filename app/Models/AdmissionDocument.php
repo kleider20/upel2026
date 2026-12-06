@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $review_requested_at
  * @property Carbon|null $deleted_at
- * @property string|null $papelera_original_path
+ * @property string|null $trash_original_path
  */
 #[Fillable([
     'admission_id',
@@ -40,7 +40,7 @@ use Illuminate\Support\Carbon;
     'reviewed_by',
     'reviewed_at',
     'review_requested_at',
-    'papelera_original_path',
+    'trash_original_path',
 ])]
 class AdmissionDocument extends Model
 {
@@ -78,6 +78,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Typed document type.
      * Tipo de documento tipado.
      */
     public function typeEnum(): AdmissionDocumentType
@@ -86,6 +87,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Typed review status.
      * Estado de revisión tipado.
      */
     public function statusEnum(): AdmissionDocumentStatus
@@ -94,6 +96,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Document type label.
      * Etiqueta del tipo de documento.
      */
     public function typeLabel(): string
@@ -102,6 +105,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Review status label.
      * Etiqueta del estado de revisión.
      */
     public function statusLabel(): string
@@ -110,6 +114,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Visual tone of the review status.
      * Tono visual del estado de revisión.
      */
     public function statusTone(): string
@@ -118,6 +123,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Human-readable size for the interface.
      * Tamaño legible para la interfaz.
      */
     public function humanSize(): string
@@ -132,6 +138,7 @@ class AdmissionDocument extends Model
     }
 
     /**
+     * Indicates whether the file can be previewed in the browser.
      * Indica si el archivo puede previsualizarse en el navegador.
      */
     public function isPreviewable(): bool

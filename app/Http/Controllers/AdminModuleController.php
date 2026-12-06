@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\Permission;
 use App\Enums\Role as RoleEnum;
-use App\Models\Career;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Program;
@@ -41,12 +40,17 @@ class AdminModuleController extends Controller
         );
 
         $user = $request->user();
+        // Careers have their own page; the generic module delegates to it.
+        // Carreras tiene su propia página; el módulo genérico la delega.
+        if ($module === 'careers') {
+            return app(AdminCareerController::class)->index($request);
+        }
+
         $canManage = $user->can(Permission::StudentsManage->value);
         $canReview = $user->can(Permission::StudentsViewPrivate->value);
 
         $data = match ($module) {
             'students' => $this->students($canManage, $canReview),
-            'careers' => $this->careers(),
             'subjects' => $this->subjects(),
             'grades' => $this->grades(),
             'finance' => $this->finance(),
@@ -120,48 +124,9 @@ class AdminModuleController extends Controller
             ])->values(),
             'stats' => [
                 ['label' => 'Expedientes', 'value' => (string) $profiles->count(), 'tone' => 'blue'],
-                ['label' => 'Activos', 'value' => (string) $profiles->where('status', 'activo')->count(), 'tone' => 'green'],
+                ['label' => 'Activos', 'value' => (string) $profiles->where('status', 'is_active')->count(), 'tone' => 'green'],
                 ['label' => 'Egresados', 'value' => (string) $profiles->where('status', 'egresado')->count(), 'tone' => 'navy'],
                 ['label' => 'Promedio general', 'value' => $average !== null ? number_format((float) $average, 1, ',', '.').' / 10' : '—', 'tone' => 'gold'],
-            ],
-        ];
-    }
-
-    /**
-     * @return array{columns: array<int, array{key: string, label: string}>, rows: mixed, stats: array<int, array<string, string>>}
-     */
-    private function careers(): array
-    {
-        $careers = Career::query()
-            ->withCount(['subjects', 'studentProfiles'])
-            ->orderBy('name')
-            ->get();
-
-        return [
-            'columns' => [
-                ['key' => 'career', 'label' => 'Carrera'],
-                ['key' => 'code', 'label' => 'Código'],
-                ['key' => 'modality', 'label' => 'Modalidad'],
-                ['key' => 'duration', 'label' => 'Duración'],
-                ['key' => 'subjects', 'label' => 'Materias'],
-                ['key' => 'students', 'label' => 'Estudiantes'],
-            ],
-            'rows' => $careers->map(static fn (Career $career): array => [
-                'id' => $career->id,
-                'cells' => [
-                    'career' => $career->name,
-                    'code' => $career->code,
-                    'modality' => $career->modalityLabel(),
-                    'duration' => $career->duration_periods.' periodos',
-                    'subjects' => (string) $career->subjects_count,
-                    'students' => (string) $career->student_profiles_count,
-                ],
-            ])->values(),
-            'stats' => [
-                ['label' => 'Carreras', 'value' => (string) $careers->count(), 'tone' => 'blue'],
-                ['label' => 'Activas', 'value' => (string) $careers->where('is_active', true)->count(), 'tone' => 'green'],
-                ['label' => 'Materias', 'value' => (string) $careers->sum('subjects_count'), 'tone' => 'gold'],
-                ['label' => 'Estudiantes', 'value' => (string) $careers->sum('student_profiles_count'), 'tone' => 'navy'],
             ],
         ];
     }

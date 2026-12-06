@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use App\Models\Concerns\HasImageGallery;
 use Database\Factories\NewsPostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * @property string $visibility
  */
 #[Fillable([
-    'nucleo_id',
+    'campus_id',
     'category',
     'date',
     'title',
@@ -44,7 +44,7 @@ use Illuminate\Support\Str;
 ])]
 class NewsPost extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<NewsPostFactory> */
     use HasFactory;
@@ -108,7 +108,7 @@ class NewsPost extends Model
     }
 
     /** Las noticias con núcleo nulo pertenecen al núcleo principal. */
-    public function inheritsPrincipalNucleo(): bool
+    public function inheritsPrincipalCampus(): bool
     {
         return true;
     }

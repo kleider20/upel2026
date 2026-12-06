@@ -53,11 +53,11 @@ class BannerSlide extends Model
     /** @use HasFactory<BannerSlideFactory> */
     use HasFactory;
 
-    public const VISUAL_IMAGEN = 'imagen';
+    public const VISUAL_IMAGE = 'imagen';
 
     public const VISUAL_COUNTDOWN = 'countdown';
 
-    public const VISUAL_IMAGEN_COUNTDOWN = 'imagen_countdown';
+    public const VISUAL_IMAGE_COUNTDOWN = 'imagen_countdown';
 
     /**
      * Tarjetas decorativas disponibles, con su etiqueta para el formulario.
@@ -67,9 +67,9 @@ class BannerSlide extends Model
     public static function visualOptions(): array
     {
         return [
-            self::VISUAL_IMAGEN => 'Imagen del banner',
+            self::VISUAL_IMAGE => 'Imagen del banner',
             self::VISUAL_COUNTDOWN => 'Cuenta regresiva',
-            self::VISUAL_IMAGEN_COUNTDOWN => 'Imagen y cuenta regresiva',
+            self::VISUAL_IMAGE_COUNTDOWN => 'Imagen y cuenta regresiva',
         ];
     }
 

@@ -25,6 +25,7 @@ class FortifyServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
+     * Registra cualquier servicio de la aplicación.
      */
     public function register(): void
     {
@@ -33,6 +34,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap any application services.
+     * Arranca cualquier servicio de la aplicación.
      */
     public function boot(): void
     {
@@ -43,6 +45,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
+     * Authenticate the user by validating the portal they are trying to enter from.
      * Autentica al usuario validando el portal desde el que intenta ingresar.
      */
     private function configureAuthentication(): void
@@ -78,6 +81,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
+     * Error message when the email does not belong to the chosen portal.
      * Mensaje de error cuando el correo no pertenece al portal elegido.
      */
     private function portalErrorMessage(string $portal): string
@@ -93,6 +97,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Configure Fortify actions.
+     * Configura las acciones de Fortify.
      */
     private function configureActions(): void
     {
@@ -102,6 +107,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Configure Fortify views.
+     * Configura las vistas de Fortify.
      */
     private function configureViews(): void
     {
@@ -139,6 +145,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Configure rate limiting.
+     * Configura la limitación de tasa.
      */
     private function configureRateLimiting(): void
     {

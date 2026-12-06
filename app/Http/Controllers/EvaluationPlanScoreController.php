@@ -127,7 +127,7 @@ class EvaluationPlanScoreController extends Controller
         $belongsToCareer = $careerId === null || StudentProfile::query()
             ->where('user_id', (int) $studentId)
             ->where('career_id', $careerId)
-            ->where('status', 'activo')
+            ->where('status', 'is_active')
             ->exists();
 
         if (! $belongsToCareer) {

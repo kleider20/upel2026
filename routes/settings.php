@@ -6,24 +6,33 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'password.defined'])->group(function () {
-    Route::redirect('settings', '/settings/profile');
+    // Backward compatibility: /settings -> /configuracion | Retrocompatibilidad: /settings -> /configuracion
+    Route::redirect('settings', '/configuracion/perfil');
 
-    Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('configuracion/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('configuracion/perfil', [ProfileController::class, 'update'])->name('profile.update');
+
+    // Old URLs -> new | URLs antiguas -> nuevas
+    Route::redirect('settings/profile', '/configuracion/perfil');
 });
 
 Route::middleware(['auth', 'verified', 'password.defined'])->group(function () {
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('configuracion/perfil', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('settings/security', [SecurityController::class, 'edit'])
+    Route::get('configuracion/seguridad', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)
         ->name('security.edit');
 
-    Route::put('settings/password', [SecurityController::class, 'update'])
+    Route::put('configuracion/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
-        ->name('user-password.update');
+        ->name('security.password.update');
 
-    Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+    Route::inertia('configuracion/apariencia', 'settings/appearance')->name('appearance.edit');
+
+    // Old URLs -> new | URLs antiguas -> nuevas
+    Route::redirect('settings/security', '/configuracion/seguridad');
+    Route::redirect('settings/password', '/configuracion/password');
+    Route::redirect('settings/appearance', '/configuracion/apariencia');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

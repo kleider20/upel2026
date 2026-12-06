@@ -1,14 +1,12 @@
 import { Clock, TableProperties } from 'lucide-react';
-import { ScheduleTable } from '@/components/student/modules/MiHorario';
+import { ScheduleTable } from '@/components/student/modules/MySchedule';
 import type { StudentScheduleData } from '@/types/student';
 
 type Props = {
     schedule: StudentScheduleData;
 };
 
-/**
- * Vista previa del formato oficial del horario para el portal administrativo.
- */
+/** Preview of the official schedule format for the administrative portal. | Vista previa del formato oficial del horario para el portal administrativo. */
 export function SchedulePreview({ schedule }: Props) {
     return (
         <div className="overflow-hidden rounded-2xl border border-border/80 bg-white shadow-sm dark:bg-card">

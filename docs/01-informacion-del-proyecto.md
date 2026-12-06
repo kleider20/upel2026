@@ -223,22 +223,25 @@ y deja constancia en `system_logs`. Nunca envía la contraseña por correo.
 
 ### Docentes de demostración (horario de Educación Primaria)
 
-`DemoProfessorSeeder` crea siete docentes con acceso al portal de profesores. Todos entran
-con la contraseña **`test123`** y el sistema les exige cambiarla en el primer inicio de
-sesión (`must_change_password`).
+Seeders por profesor en `database/seeders/Profesores/` crean siete docentes con acceso al
+portal (`AmadaPrimSeeder`, `EdiliaDiazSeeder`, `MariaDeAbreuSeeder`, `BenildeFigueroaSeeder`,
+`LeonardoDiazSeeder`, `JosePenalozaSeeder`, `ChristianAlviarezSeeder`; `ManagesUsersProfiles::seedProfessor`).
+Todos entran con la contraseña **`test123`** (`ManagesUsersProfiles::DEMO_PASSWORD`) y el
+sistema les exige cambiarla en el primer inicio de sesión (`must_change_password`).
 
 | Docente            | Correo                              |
 | ------------------ | ----------------------------------- |
-| Edilia Díaz        | `edilia.diaz.demo@upel.test`        |
+| Edilia Díaz        | `edilia.diaz@upel.edu.ve`           |
 | María De Abreu     | `maria.deabreu.demo@upel.test`      |
-| Amada Prim         | `amada.prim.demo@upel.test`         |
+| Amada Prim         | `amada.prim@upel.edu.ve`            |
 | Benilde Figueroa   | `benilde.figueroa.demo@upel.test`   |
 | Leonardo Díaz      | `leonardo.diaz.demo@upel.test`      |
 | José Peñaloza      | `jose.penaloza.demo@upel.test`      |
 | Christian Alviarez | `christian.alviarez.demo@upel.test` |
 
-> Volver a ejecutar `php artisan db:seed --class=DemoProfessorSeeder` restablece la
-> contraseña `test123` y vuelve a pedir el cambio en el próximo acceso.
+> Volver a ejecutar `php artisan db:seed` restablece la contraseña `test123` y vuelve a pedir
+> el cambio en el próximo acceso; también puedes sembrar cada docente con
+> `php artisan db:seed --class="Database\Seeders\Profesores\NombreApellidoSeeder"`.
 
 ## 8. Modelo de datos
 
@@ -349,3 +352,10 @@ bajo `prefix('admin')` → `prefix('dashboard')` y las landings por núcleo en
 - Uso obligatorio de **Wayfinder** para rutas en el frontend (`@/routes`, `@/actions`).
 - Formato PHP con **Pint** y tipado estricto en TypeScript.
 - No crear carpetas base nuevas sin aprobación.
+
+
+## Estandarizaci?n interna (dic 2026)
+
+- Identificadores internos (clases, m?todos, rutas internas, columnas/tablas de sede/geograf?a, seeders) en **ingl?s**; textos visibles al usuario (UI, validaciones, correos, PDFs, rutas visibles) en **espa?ol**.
+- Tablas de sede/geograf?a normalizadas: `states`, `municipalities`, `parishes`, `campuses`, `campus_transfers`, `campus_move_operations` (con FKs `state_id/municipality_id/parish_id/campus_id` y columnas `trash_*` en documentos/admisiones).
+- Seeders organizados en ingl?s (`Database\Seeders\States/Campuses/Curricula/...`), con `CoreSeeder` para producci?n y `DatabaseSeeder` para demo.

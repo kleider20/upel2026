@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 /**
+ * Documents the applicant must provide to complete their admission file.
  * Documentos que el aspirante debe consignar para completar su expediente.
  */
 enum AdmissionDocumentType: string
@@ -13,6 +14,7 @@ enum AdmissionDocumentType: string
     case Foto = 'foto';
 
     /**
+     * Human-readable label for the interface.
      * Etiqueta legible para la interfaz.
      */
     public function label(): string
@@ -26,6 +28,7 @@ enum AdmissionDocumentType: string
     }
 
     /**
+     * Instructions for the applicant.
      * Indicaciones para el aspirante.
      */
     public function description(): string
@@ -39,6 +42,7 @@ enum AdmissionDocumentType: string
     }
 
     /**
+     * Indicates whether the document is required to approve the application.
      * Indica si el documento es obligatorio para aprobar la solicitud.
      */
     public function isRequired(): bool
@@ -47,6 +51,7 @@ enum AdmissionDocumentType: string
     }
 
     /**
+     * Accepted formats per document type.
      * Formatos aceptados por tipo de documento.
      *
      * @return array<int, string>
@@ -60,6 +65,7 @@ enum AdmissionDocumentType: string
     }
 
     /**
+     * All types as options for forms.
      * Todos los tipos como opciones para formularios.
      *
      * @return array<int, array{value: string, label: string, description: string, required: bool, accept: string}>

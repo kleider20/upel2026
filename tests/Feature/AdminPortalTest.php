@@ -5,7 +5,7 @@ use App\Models\Career;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -60,12 +60,12 @@ test('academic managers can create a career pensum from the dashboard', function
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/dashboard')
-            ->has('pensums', 1)
-            ->where('pensums.0.id', $career->id)
-            ->where('pensums.0.name', 'Educación Primaria')
-            ->where('pensums.0.subjects_count', 1)
-            ->where('pensums.0.url', route('admin.pensums.show', ['career' => 'EDPRI']))
-            ->where('can_manage_pensums', true)
+            ->has('curricula', 1)
+            ->where('curricula.0.id', $career->id)
+            ->where('curricula.0.name', 'Educación Primaria')
+            ->where('curricula.0.subjects_count', 1)
+            ->where('curricula.0.url', route('admin.curricula.show', ['career' => 'EDPRI']))
+            ->where('can_manage_curricula', true)
         );
 });
 
@@ -77,8 +77,8 @@ test('users without academic permissions do not see pensum management', function
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('pensums', 0)
-            ->where('can_manage_pensums', false)
+            ->has('curricula', 0)
+            ->where('can_manage_curricula', false)
         );
 });
 
@@ -122,6 +122,19 @@ test('academic coordinators can access modules granted by permissions', function
     $this->actingAs($user)
         ->get(route('admin.module', ['module' => 'students']))
         ->assertOk();
+});
+
+test('finance module is served at the spanish kebab uri finanzas', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Admin->value);
+
+    $this->actingAs($user)
+        ->get(route('admin.finance.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/resource')
+            ->where('module', 'finance')
+        );
 });
 
 test('administrative staff can access finance but not academic modules', function () {
@@ -172,6 +185,19 @@ test('deans can access academic finance and student modules', function () {
         ->assertOk();
 });
 
+test('students module is served at the spanish kebab uri estudiantes', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Admin->value);
+
+    $this->actingAs($user)
+        ->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/resource')
+            ->where('module', 'students')
+        );
+});
+
 test('administrators can access student lists and profiles', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::Admin->value);
@@ -207,6 +233,32 @@ test('students module exposes cedula and cohort for filtering', function () {
             ->component('admin/resource')
             ->where('rows.0.cells.cedula', 'V-12345678')
             ->where('rows.0.cells.cohort', '2025-I')
+        );
+});
+
+test('grades module is served at the spanish kebab uri notas', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Admin->value);
+
+    $this->actingAs($user)
+        ->get(route('admin.grades.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/resource')
+            ->where('module', 'grades')
+        );
+});
+
+test('users module is served at the spanish kebab uri usuarios', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::Admin->value);
+
+    $this->actingAs($user)
+        ->get(route('admin.users.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/resource')
+            ->where('module', 'users')
         );
 });
 

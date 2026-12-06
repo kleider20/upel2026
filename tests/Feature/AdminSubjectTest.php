@@ -5,7 +5,7 @@ use App\Models\Career;
 use App\Models\Enrollment;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -13,6 +13,7 @@ beforeEach(function () {
 });
 
 /**
+ * Administrative user with permissions on subjects.
  * Usuario administrativo con permisos sobre materias.
  */
 function academicManager(): User
@@ -46,8 +47,8 @@ test('academic managers can list subjects with filters and stats', function () {
         'modality' => 'online',
     ]);
     Subject::factory()->create(['name' => 'Otra materia', 'modality' => 'presencial']);
-    // Cada materia de prueba vive en su propia carrera, así que el filtro
-    // ofrece las dos carreras disponibles.
+    // Each test subject lives in its own career, so the filter | Cada materia de prueba vive en su propia carrera, así que el filtro
+    // offers both available careers. | ofrece las dos carreras disponibles.
     $careers = Career::query()->count();
 
     $this->actingAs(academicManager())
@@ -313,9 +314,9 @@ test('subjects saved from the pensum return to that pensum', function () {
             'theory_hours' => 2,
             'practice_hours' => 4,
             'is_active' => true,
-            'return_to' => 'pensum',
+            'return_to' => 'curriculum',
         ])
-        ->assertRedirect(route('admin.pensums.show', ['career' => $career->code]));
+        ->assertRedirect(route('admin.curricula.show', ['career' => $career->code]));
 
     $this->actingAs(academicManager())
         ->put(route('admin.subjects.update', $subject), [
@@ -328,9 +329,9 @@ test('subjects saved from the pensum return to that pensum', function () {
             'theory_hours' => 2,
             'practice_hours' => 4,
             'is_active' => true,
-            'return_to' => 'pensum',
+            'return_to' => 'curriculum',
         ])
-        ->assertRedirect(route('admin.pensums.show', ['career' => $career->code]));
+        ->assertRedirect(route('admin.curricula.show', ['career' => $career->code]));
 });
 
 test('subjects deleted from the pensum return to that pensum', function () {
@@ -340,9 +341,9 @@ test('subjects deleted from the pensum return to that pensum', function () {
     $this->actingAs(academicManager())
         ->delete(route('admin.subjects.destroy', [
             'subject' => $subject,
-            'return_to' => 'pensum',
+            'return_to' => 'curriculum',
         ]))
-        ->assertRedirect(route('admin.pensums.show', ['career' => $career->code]));
+        ->assertRedirect(route('admin.curricula.show', ['career' => $career->code]));
 
     expect(Subject::query()->find($subject->id))->toBeNull();
 });
@@ -354,22 +355,22 @@ test('subject forms keep the return to pensum flag', function () {
     $this->actingAs(academicManager())
         ->get(route('admin.subjects.create', [
             'career_id' => $career->id,
-            'return_to' => 'pensum',
+            'return_to' => 'curriculum',
         ]))
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/subjects/form')
-            ->where('returnTo', 'pensum')
+            ->where('returnTo', 'curriculum')
             ->where('defaultCareerId', $career->id)
         );
 
     $this->actingAs(academicManager())
         ->get(route('admin.subjects.edit', [
             'subject' => $subject,
-            'return_to' => 'pensum',
+            'return_to' => 'curriculum',
         ]))
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/subjects/form')
-            ->where('returnTo', 'pensum')
+            ->where('returnTo', 'curriculum')
         );
 });
 

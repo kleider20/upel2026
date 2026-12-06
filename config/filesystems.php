@@ -60,6 +60,22 @@ return [
             'report' => false,
         ],
 
+        /*
+         * Backblaze B2 (API compatible con S3) para los respaldos cifrados.
+         * El endpoint debe ser regional: https://s3.<region>.backblazeb2.com
+         */
+        'backblaze' => [
+            'driver' => 's3',
+            'key' => env('B2_ACCESS_KEY_ID'),
+            'secret' => env('B2_SECRET_ACCESS_KEY'),
+            'region' => env('B2_DEFAULT_REGION'),
+            'bucket' => env('B2_BUCKET'),
+            'endpoint' => env('B2_ENDPOINT'),
+            'use_path_style_endpoint' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

@@ -7,14 +7,14 @@ use App\Models\ProfessorProfile;
 use App\Models\Schedule;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 });
 
-/** Administrador con permisos de horarios. */
+/** Administrator with schedule permissions. | Administrador con permisos de horarios. */
 function roomManager(): User
 {
     $user = User::factory()->create();
@@ -23,7 +23,7 @@ function roomManager(): User
     return $user;
 }
 
-/** Carrera y dos materias del primer período para probar choques. */
+/** Career and two subjects from the first period to test clashes. | Carrera y dos materias del primer período para probar choques. */
 function roomScenario(): array
 {
     $career = Career::factory()->create([
@@ -43,7 +43,7 @@ function roomScenario(): array
     return compact('career', 'first', 'second');
 }
 
-/** Docente con perfil y materias asignadas en el banco docente. */
+/** Teacher with profile and assigned subjects in the teacher pool. | Docente con perfil y materias asignadas en el banco docente. */
 function roomProfessor(array $subjectIds): User
 {
     $user = User::factory()->create();

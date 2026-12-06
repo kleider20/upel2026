@@ -1,12 +1,10 @@
 <?php
 
-use App\Http\Middleware\BlockSetupWizard;
 use App\Http\Middleware\DatabaseFallbackMiddleware;
-use App\Http\Middleware\EnsureInstanceIsConfigured;
 use App\Http\Middleware\EnsurePasswordIsDefined;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\ResolveNucleoContext;
+use App\Http\Middleware\ResolveCampusContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'password.defined' => EnsurePasswordIsDefined::class,
         ]);
 
-        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin', 'admin/*')
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('administracion', 'administracion/*')
             ? route('admin.login')
             : route('login'));
 
@@ -45,9 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             DatabaseFallbackMiddleware::class,
-            EnsureInstanceIsConfigured::class,
-            BlockSetupWizard::class,
-            ResolveNucleoContext::class,
+            ResolveCampusContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -16,7 +16,7 @@ class ProgramFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'name' => fake()->unique()->sentence(4),
             'type' => fake()->randomElement(array_keys(Program::typeLabels())),
             'description' => fake()->sentence(14),

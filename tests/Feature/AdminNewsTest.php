@@ -3,8 +3,8 @@
 use App\Enums\Role;
 use App\Models\NewsPost;
 use App\Models\User;
-use Database\Seeders\NewsPostSeeder;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
+use Database\Seeders\News\NewsPostSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -18,6 +18,7 @@ test('el seeder genera slugs aunque los eventos del modelo estén desactivados',
 });
 
 /**
+ * User with permissions to manage landing news.
  * Usuario con permisos para gestionar las noticias de la landing.
  */
 function newsManager(): User

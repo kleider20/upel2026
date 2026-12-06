@@ -7,13 +7,14 @@ use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 });
 
 /**
+ * Create an enrollment with its teacher, subject and period.
  * Crea una inscripción con su profesor, materia y período.
  *
  * @return array{professor: User, student: User, enrollment: Enrollment}

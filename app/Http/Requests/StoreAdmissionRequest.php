@@ -5,6 +5,9 @@ namespace App\Http\Requests;
 use App\Models\Admission;
 use App\Models\Career;
 use App\Models\CareerOffering;
+use App\Models\Municipality;
+use App\Models\Parish;
+use App\Models\State;
 use App\Support\AcademicOptions;
 use App\Support\AdmissionIdentity;
 use Illuminate\Foundation\Http\FormRequest;
@@ -40,6 +43,44 @@ class StoreAdmissionRequest extends FormRequest
                 ? trim((string) $this->input('marital_status'))
                 : null,
         ]);
+
+        $this->mergeComposedAddress();
+    }
+
+    /**
+     * Compone `address` con el formato oficial a partir de la geografía seleccionada.
+     *
+     * `{State}, Municipality {Municipality}, Parish {Parish}, {Detalle}`.
+     */
+    protected function mergeComposedAddress(): void
+    {
+        $estadoId = $this->input('state_id');
+        $municipioId = $this->input('municipality_id');
+        $parroquiaId = $this->input('parish_id');
+
+        if (! is_numeric($estadoId) || ! is_numeric($municipioId) || ! is_numeric($parroquiaId)) {
+            return;
+        }
+
+        $state = State::query()->find((int) $estadoId);
+        $municipality = Municipality::query()->find((int) $municipioId);
+        $parish = Parish::query()->find((int) $parroquiaId);
+
+        if ($state === null || $municipality === null || $parish === null) {
+            return;
+        }
+
+        $detail = Str::of((string) $this->input('address_detail'))->squish()->toString();
+
+        $this->merge([
+            'address' => sprintf(
+                '%s, Municipality %s, Parish %s, %s',
+                $state->name,
+                $municipality->name,
+                $parish->name,
+                $detail,
+            ),
+        ]);
     }
 
     /**
@@ -66,7 +107,7 @@ class StoreAdmissionRequest extends FormRequest
                 'after_or_equal:1940-01-01',
                 'before_or_equal:'.now()->subYears(15)->toDateString(),
             ],
-            'gender' => ['nullable', Rule::in(['masculino', 'femenino', 'otro', 'prefiero_no_decir'])],
+            'gender' => ['nullable', Rule::in(['masculino', 'femenino'])],
             'marital_status' => ['nullable', Rule::in(array_keys(Admission::MARITAL_STATUSES))],
             'email' => [
                 'required',
@@ -78,6 +119,12 @@ class StoreAdmissionRequest extends FormRequest
             ],
             'phone' => ['required', 'string', 'regex:/^[0-9+()\-\s]{7,30}$/'],
             'address' => ['nullable', 'string', 'max:500'],
+            'address_detail' => ['nullable', 'string', 'max:200'],
+
+            'campus_id' => ['required', 'integer', Rule::exists('campuses', 'id')->where('is_active', true)],
+            'state_id' => ['required', 'integer', 'exists:states,id'],
+            'municipality_id' => ['required', 'integer', 'exists:municipalities,id'],
+            'parish_id' => ['required', 'integer', 'exists:parishes,id'],
 
             'career_id' => ['required', 'integer', 'exists:careers,id'],
             'modality' => ['required', Rule::in(array_keys(AcademicOptions::MODALITIES))],
@@ -117,6 +164,7 @@ class StoreAdmissionRequest extends FormRequest
                 }
 
                 $career = Career::query()
+                    ->withoutGlobalScope('campus')
                     ->with(['offerings' => static fn ($query) => $query
                         ->where('is_active', true)])
                     ->find($this->integer('career_id'));
@@ -178,6 +226,31 @@ class StoreAdmissionRequest extends FormRequest
                         'El turno seleccionado no está disponible para esta carrera, modalidad y horario.',
                     );
                 }
+
+                $nucleoId = $this->integer('campus_id');
+
+                if ($nucleoId !== 0 && $career->campus_id !== null && $career->campus_id !== $nucleoId) {
+                    $validator->errors()->add(
+                        'career_id',
+                        'La carrera seleccionada no pertenece al núcleo elegido.',
+                    );
+                }
+            },
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['state_id', 'municipality_id', 'parish_id'])) {
+                    return;
+                }
+
+                $municipality = Municipality::query()->find($this->integer('municipality_id'));
+                $parish = Parish::query()->find($this->integer('parish_id'));
+
+                if ($municipality !== null && $municipality->state_id !== $this->integer('state_id')) {
+                    $validator->errors()->add('municipality_id', 'El municipio no pertenece al estado seleccionado.');
+                }
+
+                if ($parish !== null && $municipality !== null && $parish->municipality_id !== $municipality->id) {
+                    $validator->errors()->add('parish_id', 'La parroquia no pertenece al municipio seleccionado.');
+                }
             },
         ];
     }
@@ -231,7 +304,7 @@ class StoreAdmissionRequest extends FormRequest
             'phone' => 'teléfono',
             'career_id' => 'carrera',
             'modality' => 'modalidad',
-            'schedule' => 'horario',
+            'schedule' => 'schedule',
             'shift' => 'turno',
             'high_school' => 'plantel de bachillerato',
             'high_school_year' => 'año de graduación',

@@ -16,7 +16,7 @@ class NewsPostFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'category' => 'Académico',
             'date' => fake()->dateTimeBetween('-11 months', 'now')->format('Y-m-d'),
             'title' => fake()->sentence(8),

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use Database\Factories\ProfessorProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,10 +22,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $photo_path
  */
 #[Fillable([
-    'nucleo_id', 'user_id', 'employee_code', 'identity_document', 'department', 'academic_title', 'position', 'bio', 'photo_path'])]
+    'campus_id', 'user_id', 'employee_code', 'identity_document', 'department', 'academic_title', 'position', 'bio', 'photo_path'])]
 class ProfessorProfile extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<ProfessorProfileFactory> */
     use HasFactory;

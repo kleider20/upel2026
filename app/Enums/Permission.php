@@ -39,8 +39,8 @@ enum Permission: string
     case AdmissionsDelete = 'admissions.delete';
     case AdmissionsReview = 'admissions.review';
     case AdmissionsWindow = 'admissions.window';
-    case AdmissionsMoveNucleo = 'admissions.move-nucleo';
-    case UsersMoveNucleo = 'users.move-nucleo';
+    case AdmissionsMoveCampus = 'admissions.move-nucleo';
+    case UsersMoveCampus = 'users.move-nucleo';
     case DocumentsDirectoryManage = 'documents.directory.manage';
 
     case FinanceView = 'finance.view';
@@ -62,10 +62,14 @@ enum Permission: string
     case UsersManage = 'users.manage';
     case PasswordReset = 'users.password.reset';
 
+    case CampusesView = 'nucleos.view';
+    case CampusesManage = 'nucleos.manage';
     case RolesManage = 'roles.manage';
     case SettingsManage = 'settings.manage';
+    case BackupsManage = 'backups.manage';
 
     /**
+     * Human-readable label for the administrative interface.
      * Etiqueta legible para la interfaz administrativa.
      */
     public function label(): string
@@ -98,8 +102,8 @@ enum Permission: string
             self::AdmissionsDelete => 'Eliminar solicitudes de admisión',
             self::AdmissionsReview => 'Revisar solicitudes de admisión',
             self::AdmissionsWindow => 'Habilitar o deshabilitar las inscripciones',
-            self::AdmissionsMoveNucleo => 'Cambiar expedientes de núcleo',
-            self::UsersMoveNucleo => 'Cambiar usuarios de núcleo',
+            self::AdmissionsMoveCampus => 'Cambiar expedientes de núcleo',
+            self::UsersMoveCampus => 'Cambiar usuarios de núcleo',
             self::DocumentsDirectoryManage => 'Gestionar el directorio documental de admisiones',
             self::FinanceView => 'Ver finanzas',
             self::FinanceManage => 'Gestionar finanzas',
@@ -113,13 +117,17 @@ enum Permission: string
             self::NewsManage => 'Gestionar las noticias de la landing',
             self::UsersView => 'Ver usuarios',
             self::UsersManage => 'Gestionar usuarios',
+            self::CampusesView => 'Ver sedes',
+            self::CampusesManage => 'Gestionar sedes y decanos',
             self::PasswordReset => 'Restablecer contraseñas de estudiantes y profesores',
             self::RolesManage => 'Gestionar roles y permisos',
             self::SettingsManage => 'Gestionar configuración',
+            self::BackupsManage => 'Gestionar respaldos cifrados',
         };
     }
 
     /**
+     * Administrative portal permissions (all except user portal ones).
      * Permisos del portal administrativo (todos salvo los de los portales de usuario).
      *
      * @return array<int, self>
@@ -137,6 +145,7 @@ enum Permission: string
     }
 
     /**
+     * Academic permissions shared by dean and coordinator.
      * Permisos académicos compartidos por decano y coordinador.
      *
      * @return array<int, self>
@@ -165,6 +174,7 @@ enum Permission: string
     }
 
     /**
+     * Financial permissions.
      * Permisos financieros.
      *
      * @return array<int, self>
@@ -179,6 +189,7 @@ enum Permission: string
     }
 
     /**
+     * Permissions exclusive to the system administrator.
      * Permisos exclusivos del administrador del sistema.
      *
      * @return array<int, self>
@@ -188,22 +199,28 @@ enum Permission: string
         return [
             self::UsersView,
             self::UsersManage,
+            self::CampusesView,
+            self::CampusesManage,
             self::RolesManage,
             self::SettingsManage,
         ];
     }
 
     /**
+     * Permissions reserved for the superadministrator and not grantable from the editor.
      * Permisos reservados al superadministrador y no otorgables desde el editor.
      *
      * @return array<int, self>
      */
     public static function superAdminOnly(): array
     {
-        return [];
+        return [
+            self::BackupsManage,
+        ];
     }
 
     /**
+     * All permissions as strings for Spatie.
      * Todos los permisos como cadenas para Spatie.
      *
      * @param  array<int, self>  $permissions

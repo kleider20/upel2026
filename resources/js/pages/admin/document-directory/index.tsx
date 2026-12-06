@@ -34,7 +34,7 @@ import {
 import { cn } from '@/lib/utils';
 import { orphans as orphansIndex } from '@/routes/admin/document-directory';
 
-type SortKey = 'code' | 'applicant' | 'id_number' | 'nucleo' | 'documents' | 'created_at';
+type SortKey = 'code' | 'applicant' | 'id_number' | 'campus' | 'documents' | 'created_at';
 
 type DocumentRow = {
     id: number;
@@ -74,12 +74,12 @@ type AdmissionRow = {
     id_number: string;
     formatted_id_number: string;
     is_duplicated: boolean;
-    nucleo: string;
-    nucleo_id: number;
+    campus: string;
+    campus_id: number;
     documents_count: number;
     documents: DocumentRow[];
     revisions: RevisionRow[];
-    move_nucleo_url: string;
+    move_campus_url: string;
     correct_url: string;
     trash_url: string;
 };
@@ -90,8 +90,8 @@ type DestinationResult = {
     id_number: string;
     formatted_id_number: string;
     applicant: string;
-    nucleo_id: number;
-    nucleo_label: string;
+    campus_id: number;
+    campus_label: string;
 };
 
 type Props = {
@@ -106,13 +106,13 @@ type Props = {
     };
     filters: {
         search: string;
-        nucleo_id: number | null;
+        campus_id: number | null;
         sort: SortKey;
         direction: 'asc' | 'desc';
     };
-    nucleos: { id: number; label: string }[];
+    campuses: { id: number; label: string }[];
     can_view_all: boolean;
-    can_move_nucleo: boolean;
+    can_move_campus: boolean;
     types: { value: string; label: string }[];
     move_url: string;
     move_document_url: string;
@@ -136,9 +136,9 @@ const documentStatusMeta: Record<string, { label: string; tone: Tone }> = {
 export default function AdminDocumentDirectoryIndex({
     admissions,
     filters,
-    nucleos,
+    campuses,
     can_view_all,
-    can_move_nucleo,
+    can_move_campus,
     move_url,
     move_document_url,
     destinations_url,
@@ -146,11 +146,11 @@ export default function AdminDocumentDirectoryIndex({
     orphans_url,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
-    const [nucleoId, setNucleoId] = useState(String(filters.nucleo_id ?? ''));
+    const [campusId, setCampusId] = useState(String(filters.campus_id ?? ''));
     const [expanded, setExpanded] = useState<number[]>([]);
     const [correcting, setCorrecting] = useState<AdmissionRow | null>(null);
     const [moving, setMoving] = useState<AdmissionRow | null>(null);
-    const [movingNucleo, setMovingNucleo] = useState<AdmissionRow | null>(null);
+    const [movingCampus, setMovingNucleo] = useState<AdmissionRow | null>(null);
     const [trashing, setTrashing] = useState<AdmissionRow | null>(null);
     const [movingDocument, setMovingDocument] = useState<{
         admission: AdmissionRow;
@@ -166,19 +166,19 @@ export default function AdminDocumentDirectoryIndex({
 
     const correctForm = useForm({ id_number: '', reason: '' });
     const moveForm = useForm({ source_id: 0, target_id: 0, target_cedula: '' });
-    const moveNucleoForm = useForm({ nucleo_id: 0 });
+    const moveCampusForm = useForm({ campus_id: 0 });
     const rejectForm = useForm({ notes: '' });
 
     const activeFilters = (): Record<string, string | number> => ({
         ...(search.trim() ? { search: search.trim() } : {}),
-        ...(nucleoId ? { nucleo_id: Number(nucleoId) } : {}),
+        ...(campusId ? { campus_id: Number(campusId) } : {}),
         ...(filters.sort !== 'created_at' ? { sort: filters.sort } : {}),
         ...(filters.direction !== 'desc' ? { direction: filters.direction } : {}),
     });
 
     const visit = (params: Record<string, string | number>) => {
         setExpanded([]);
-        router.get('/admin/dashboard/document-directory', params, {
+        router.get('/administracion/panel/document-directory', params, {
             preserveScroll: true,
             replace: true,
         });
@@ -347,18 +347,18 @@ export default function AdminDocumentDirectoryIndex({
         );
     };
 
-    const submitMoveNucleo = (event: FormEvent<HTMLFormElement>) => {
+    const submitMoveCampus = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!movingNucleo || moveNucleoForm.data.nucleo_id === 0) {
+        if (!movingCampus || moveCampusForm.data.campus_id === 0) {
             return;
         }
 
-        moveNucleoForm.post(movingNucleo.move_nucleo_url, {
+        moveCampusForm.post(movingCampus.move_campus_url, {
             preserveScroll: true,
             onSuccess: () => {
                 setMovingNucleo(null);
-                moveNucleoForm.reset();
+                moveCampusForm.reset();
             },
         });
     };
@@ -430,17 +430,17 @@ export default function AdminDocumentDirectoryIndex({
                         </div>
                         {can_view_all ? (
                             <div>
-                                <label htmlFor="directory-nucleo" className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">
+                                <label htmlFor="directory-campus" className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">
                                     Núcleo
                                 </label>
                                 <select
-                                    id="directory-nucleo"
-                                    value={nucleoId}
-                                    onChange={(event) => setNucleoId(event.target.value)}
+                                    id="directory-campus"
+                                    value={campusId}
+                                    onChange={(event) => setCampusId(event.target.value)}
                                     className="h-10 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground dark:bg-muted"
                                 >
                                     <option value="">Todos los núcleos</option>
-                                    {nucleos.map((nucleo) => (
+                                    {campuses.map((nucleo) => (
                                         <option key={nucleo.id} value={nucleo.id}>{nucleo.label}</option>
                                     ))}
                                 </select>
@@ -481,7 +481,7 @@ export default function AdminDocumentDirectoryIndex({
                                             {renderSortHeader('Cédula', 'id_number')}
                                         </th>
                                         <th scope="col" className="px-4 py-3">
-                                            {renderSortHeader('Núcleo', 'nucleo')}
+                                            {renderSortHeader('Núcleo', 'campus')}
                                         </th>
                                         <th scope="col" className="px-4 py-3">
                                             {renderSortHeader('N.º docs', 'documents')}
@@ -527,7 +527,7 @@ export default function AdminDocumentDirectoryIndex({
                                                         {admission.formatted_id_number}
                                                     </td>
                                                     <td className="px-4 py-3.5 text-[0.68rem] font-semibold text-muted-foreground">
-                                                        {admission.nucleo}
+                                                        {admission.campus}
                                                     </td>
                                                     <td className="px-4 py-3.5">
                                                         <ToneBadge tone={admission.documents_count > 0 ? 'navy' : 'slate'}>
@@ -624,7 +624,7 @@ export default function AdminDocumentDirectoryIndex({
                                                                             >
                                                                                 <option value={0}>Selecciona un expediente</option>
                                                                                 {admissions.data
-                                                                                    .filter((row) => row.id !== admission.id && row.nucleo_id === admission.nucleo_id)
+                                                                                    .filter((row) => row.id !== admission.id && row.campus_id === admission.campus_id)
                                                                                     .map((row) => (
                                                                                         <option key={row.id} value={row.id}>{row.code} · {row.formatted_id_number} · {row.applicant}</option>
                                                                                     ))}
@@ -638,17 +638,17 @@ export default function AdminDocumentDirectoryIndex({
                                                                 </DialogContent>
                                                             </Dialog>
 
-                                                            {can_move_nucleo ? (
+                                                            {can_move_campus ? (
                                                                 <Dialog
-                                                                    open={movingNucleo?.id === admission.id}
+                                                                    open={movingCampus?.id === admission.id}
                                                                     onOpenChange={(isOpen) => { if (!isOpen) setMovingNucleo(null); }}
                                                                 >
                                                                     <DialogTrigger asChild>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {
-                                                                                moveNucleoForm.reset();
-                                                                                moveNucleoForm.clearErrors();
+                                                                                moveCampusForm.reset();
+                                                                                moveCampusForm.clearErrors();
                                                                                 setMovingNucleo(admission);
                                                                             }}
                                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
@@ -662,29 +662,29 @@ export default function AdminDocumentDirectoryIndex({
                                                                         <DialogDescription>
                                                                             Se moverán la carpeta, los documentos y el estudiante al núcleo destino. Las inscripciones, calificaciones y el historial académico conservan el núcleo donde se cursaron.
                                                                         </DialogDescription>
-                                                                        <form onSubmit={submitMoveNucleo} className="space-y-4">
+                                                                        <form onSubmit={submitMoveCampus} className="space-y-4">
                                                                             <div>
                                                                                 <label htmlFor={`nucleo-target-${admission.id}`} className="mb-1 block text-xs font-bold text-foreground">Núcleo destino</label>
                                                                                 <select
                                                                                     id={`nucleo-target-${admission.id}`}
-                                                                                    value={moveNucleoForm.data.nucleo_id}
-                                                                                    onChange={(event) => moveNucleoForm.setData('nucleo_id', Number(event.target.value))}
+                                                                                    value={moveCampusForm.data.campus_id}
+                                                                                    onChange={(event) => moveCampusForm.setData('campus_id', Number(event.target.value))}
                                                                                     className="h-10 w-full rounded-xl border border-border bg-white px-3 text-xs dark:bg-muted"
                                                                                 >
                                                                                     <option value={0}>Selecciona el núcleo destino</option>
-                                                                                    {nucleos
-                                                                                        .filter((nucleo) => nucleo.id !== admission.nucleo_id)
+                                                                                    {campuses
+                                                                                        .filter((nucleo) => nucleo.id !== admission.campus_id)
                                                                                         .map((nucleo) => (
                                                                                             <option key={nucleo.id} value={nucleo.id}>{nucleo.label}</option>
                                                                                         ))}
                                                                                 </select>
-                                                                                {moveNucleoForm.errors.nucleo_id ? (
-                                                                                    <p className="mt-1 text-xs font-semibold text-red-600">{moveNucleoForm.errors.nucleo_id}</p>
+                                                                                {moveCampusForm.errors.campus_id ? (
+                                                                                    <p className="mt-1 text-xs font-semibold text-red-600">{moveCampusForm.errors.campus_id}</p>
                                                                                 ) : null}
                                                                             </div>
                                                                             <DialogFooter className="gap-2">
                                                                                 <button type="button" onClick={() => setMovingNucleo(null)} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
-                                                                                <button type="submit" disabled={moveNucleoForm.processing || moveNucleoForm.data.nucleo_id === 0} className="rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Cambiar de núcleo</button>
+                                                                                <button type="submit" disabled={moveCampusForm.processing || moveCampusForm.data.campus_id === 0} className="rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Cambiar de núcleo</button>
                                                                             </DialogFooter>
                                                                         </form>
                                                                     </DialogContent>
@@ -970,7 +970,7 @@ export default function AdminDocumentDirectoryIndex({
                                                     >
                                                         <span className="text-[0.68rem] font-bold text-foreground">{destination.applicant}</span>
                                                         <span className="text-[0.64rem] font-semibold text-muted-foreground">
-                                                            {destination.code} · {destination.formatted_id_number} · {destination.nucleo_label}
+                                                            {destination.code} · {destination.formatted_id_number} · {destination.campus_label}
                                                         </span>
                                                     </button>
                                                 </li>
@@ -1030,3 +1030,4 @@ export default function AdminDocumentDirectoryIndex({
         </>
     );
 }
+

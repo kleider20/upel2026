@@ -14,6 +14,7 @@ class NotifyMatchingStudents
 {
     /**
      * Notify active students whose academic profile matches the published schedule.
+     * Notifica a los estudiantes activos cuyo perfil académico coincide con el horario publicado.
      */
     public function handle(Schedule $schedule): void
     {
@@ -26,7 +27,7 @@ class NotifyMatchingStudents
             ->whereHas('studentProfile', static fn (Builder $query) => $query
                 ->where('career_id', $schedule->career_id)
                 ->where('current_period', $schedule->period)
-                ->where('status', 'activo'))
+                ->where('status', 'is_active'))
             ->whereHas('admission', static fn (Builder $query) => $query
                 ->where('career_id', $schedule->career_id)
                 ->where('modality', $schedule->modality)

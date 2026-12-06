@@ -6,7 +6,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
 import { generateSubjectCode } from '@/lib/subject-code';
 import { cn } from '@/lib/utils';
-import { show as pensumsShow } from '@/routes/admin/pensums';
+import { show as curriculaShow } from '@/routes/admin/curricula';
 import {
     index as subjectsIndex,
     store as subjectsStore,
@@ -127,7 +127,7 @@ export default function AdminSubjectForm({
         practice_hours: subject ? String(subject.practice_hours) : '8',
         prerequisites: subject?.prerequisites ?? '',
         is_active: subject?.is_active ?? true,
-        return_to: returnTo === 'pensum' ? 'pensum' : '',
+        return_to: returnTo === 'curriculum' ? 'curriculum' : '',
     });
 
     const [isCodeManuallyEdited, setIsCodeManuallyEdited] = useState(false);
@@ -150,12 +150,12 @@ export default function AdminSubjectForm({
         careers.find((career) => career.id === selectedCareerId)?.code ?? null;
 
     const backUrl =
-        returnTo === 'pensum' && selectedCareerCode !== null
-            ? pensumsShow.url({ career: selectedCareerCode })
+        returnTo === 'curriculum' && selectedCareerCode !== null
+            ? curriculaShow.url({ career: selectedCareerCode })
             : subjectsIndex();
 
     const backLabel =
-        returnTo === 'pensum' ? 'Volver al pensum' : 'Volver al listado';
+        returnTo === 'curriculum' ? 'Volver al curriculum' : 'Volver al listado';
 
     const prerequisiteOptions = showPrerequisites
         ? subjects
@@ -273,7 +273,7 @@ export default function AdminSubjectForm({
                         </h2>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Carrera, código, nombre, periodo y modalidad de la
-                            materia dentro del pensum.
+                            materia dentro del p?nsum.
                         </p>
 
                         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -488,7 +488,7 @@ export default function AdminSubjectForm({
                                         }
                                         className="size-4 rounded border-border text-upel-navy focus:ring-upel-blue"
                                     />
-                                    Materia activa en el pensum
+                                    Materia activa en el p?nsum
                                 </label>
                                 <InputError
                                     message={form.errors.is_active}

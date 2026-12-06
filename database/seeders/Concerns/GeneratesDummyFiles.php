@@ -6,11 +6,15 @@ use App\Enums\AdmissionDocumentType;
 use Illuminate\Support\Facades\Storage;
 
 /**
+ * Generates and stores demonstration files for admission records.
+ *
  * Genera y guarda archivos de demostración para los expedientes de admisión.
  */
 trait GeneratesDummyFiles
 {
     /**
+     * Stores a dummy file of the given type inside the admission record.
+     *
      * Guarda un archivo falso del tipo indicado dentro del expediente.
      *
      * @return array{path: string, mime_type: string, size: int, original_name: string}
@@ -37,6 +41,8 @@ trait GeneratesDummyFiles
     }
 
     /**
+     * Transparent 1x1 pixel PNG.
+     *
      * PNG transparente de 1x1 píxel.
      */
     protected function generateDummyImage(): string
@@ -48,6 +54,8 @@ trait GeneratesDummyFiles
     }
 
     /**
+     * Minimal valid PDF that identifies the document type.
+     *
      * PDF mínimo válido que identifica el tipo de documento.
      */
     protected function generateDummyPdf(AdmissionDocumentType $type): string

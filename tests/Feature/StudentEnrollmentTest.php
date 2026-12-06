@@ -8,7 +8,7 @@ use App\Models\EnrollmentWindowSetting;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -16,6 +16,8 @@ beforeEach(function () {
 });
 
 /**
+ * Base scenario: a first-period student with period 2025-II
+ * completed and 2026-II active as the next period.
  * Escenario base: un estudiante de primer período con el período 2025-II
  * cursado y el 2026-II activo como siguiente período.
  *
@@ -84,6 +86,7 @@ function enrollmentScenario(): array
 }
 
 /**
+ * Enable the enrollment window regardless of system date.
  * Habilita la ventana de inscripciones sin depender de la fecha del sistema.
  */
 function openEnrollmentWindow(): EnrollmentWindowSetting
@@ -110,7 +113,7 @@ test('la página de inscripción expone las materias y las UC del siguiente per�
         ->get(route('student.enrollment.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('student/inscripciones/index')
+            ->component('student/enrollments/index')
             ->where('enrollment.window.is_open', true)
             ->where('enrollment.period.name', '2026-II')
             ->where('enrollment.pensum_period', 2)
@@ -374,7 +377,7 @@ test('el modo abierto muestra el menú y permite acceder a la inscripción de ma
         ->get(route('student.enrollment.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('student/inscripciones/index')
+            ->component('student/enrollments/index')
         );
 });
 

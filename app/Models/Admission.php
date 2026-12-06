@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use App\Support\AcademicOptions;
 use Database\Factories\AdmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -49,13 +49,13 @@ use Illuminate\Support\Str;
  * @property int|null $converted_user_id
  * @property Carbon|null $converted_at
  * @property Carbon|null $submitted_at
- * @property int|null $nucleo_id
+ * @property int|null $campus_id
  * @property Carbon|null $deleted_at
- * @property string|null $papelera_original_folder
- * @property string|null $papelera_trash_folder
+ * @property string|null $trash_original_folder
+ * @property string|null $trash_folder
  */
 #[Fillable([
-    'nucleo_id',
+    'campus_id',
     'code',
     'period_year',
     'first_name',
@@ -82,12 +82,12 @@ use Illuminate\Support\Str;
     'converted_user_id',
     'converted_at',
     'submitted_at',
-    'papelera_original_folder',
-    'papelera_trash_folder',
+    'trash_original_folder',
+    'trash_folder',
 ])]
 class Admission extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<AdmissionFactory> */
     use HasFactory;
@@ -95,7 +95,7 @@ class Admission extends Model
     use SoftDeletes;
 
     /**
-     * Estados civiles aceptados en la preinscripción y su etiqueta legible.
+     * States civiles aceptados en la preinscripción y su etiqueta legible.
      *
      * @var array<string, string>
      */
@@ -149,7 +149,7 @@ class Admission extends Model
     }
 
     /**
-     * Directorio privado del expediente: admissions/{nucleo_id}/{cedula}.
+     * Directorio privado del expediente: admissions/{campus_id}/{cedula}.
      *
      * El núcleo va en la ruta para aislar los expedientes; se usa el id y no el
      * código porque el código es editable. El directorio admite rutas legadas
@@ -164,7 +164,7 @@ class Admission extends Model
         }
 
         return trim((string) config('admissions.documents.path'), '/')
-            .'/'.(int) ($this->nucleo_id ?? 1)
+            .'/'.(int) ($this->campus_id ?? 1)
             .'/'.$idNumber;
     }
 
@@ -195,7 +195,7 @@ class Admission extends Model
     }
 
     /**
-     * Estado tipado de la solicitud.
+     * State tipado de la solicitud.
      */
     public function statusEnum(): AdmissionStatus
     {

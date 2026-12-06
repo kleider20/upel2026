@@ -10,6 +10,7 @@ trait ProfileValidationRules
 {
     /**
      * Get the validation rules used to validate user profiles.
+     * Obtiene las reglas de validación usadas para validar perfiles de usuario.
      *
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>
      */
@@ -23,6 +24,7 @@ trait ProfileValidationRules
 
     /**
      * Get the validation rules used to validate user names.
+     * Obtiene las reglas de validación usadas para validar nombres de usuario.
      *
      * @return array<int, ValidationRule|array<mixed>|string>
      */
@@ -33,6 +35,7 @@ trait ProfileValidationRules
 
     /**
      * Get the validation rules used to validate user emails.
+     * Obtiene las reglas de validación usadas para validar correos electrónicos de usuario.
      *
      * @return array<int, ValidationRule|array<mixed>|string>
      */

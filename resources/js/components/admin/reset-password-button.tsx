@@ -19,9 +19,7 @@ type Props = {
     iconOnly?: boolean;
 };
 
-/**
- * Pide confirmación dentro de la aplicación antes de generar una contraseña temporal.
- */
+/** Asks for in-app confirmation before generating a temporary password. | Pide confirmación dentro de la aplicación antes de generar una contraseña temporal. */
 export function ResetPasswordButton({ url, name, className, iconOnly = false }: Props) {
     const [open, setOpen] = useState(false);
 

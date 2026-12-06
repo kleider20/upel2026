@@ -18,7 +18,7 @@ return new class extends Migration
         Schema::create('student_suspensions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('nucleo_id')->nullable()->constrained('nucleos')->nullOnDelete()->index();
+            $table->foreignId('campus_id')->nullable()->constrained('campuses')->nullOnDelete()->index();
             $table->json('subject_ids');
             $table->string('resolution', 30)->default(SuspensionResolution::Pendiente->value);
             $table->timestamp('ends_at')->nullable();

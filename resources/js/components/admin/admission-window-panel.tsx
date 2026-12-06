@@ -79,10 +79,7 @@ const labels: Record<
     },
 };
 
-/**
- * Tarjeta del panel administrativo para habilitar o deshabilitar las ventanas
- * de inscripción o preinscripción y definir su rango de fechas.
- */
+/** Administrative panel card to enable or disable enrollment or pre-enrollment windows and define their date range. | Tarjeta del panel administrativo para habilitar o deshabilitar las ventanas de inscripción o preinscripción y definir su rango de fechas. */
 export function AdmissionWindowPanel({
     admissionWindow,
     variant,

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $grade_updated_at
  */
 #[Fillable([
-    'nucleo_id',
+    'campus_id',
     'student_id',
     'subject_id',
     'academic_period_id',
@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
 ])]
 class Enrollment extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<EnrollmentFactory> */
     use HasFactory;

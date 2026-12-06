@@ -12,7 +12,7 @@ class CourseFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'name' => fake()->unique()->sentence(3),
             'description' => fake()->sentence(12),
             'modality' => fake()->randomElement(array_keys(Course::modalities())),

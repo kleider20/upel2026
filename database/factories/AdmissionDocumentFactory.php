@@ -15,6 +15,7 @@ class AdmissionDocumentFactory extends Factory
 {
     /**
      * Define the model's default state.
+     * Define el estado predeterminado del modelo.
      *
      * @return array<string, mixed>
      */
@@ -35,6 +36,7 @@ class AdmissionDocumentFactory extends Factory
     }
 
     /**
+     * Document validated by the admissions team.
      * Documento validado por el equipo de admisión.
      */
     public function validated(): static
@@ -46,6 +48,7 @@ class AdmissionDocumentFactory extends Factory
     }
 
     /**
+     * Rejected document with its reason.
      * Documento rechazado con su motivo.
      */
     public function rejected(): static

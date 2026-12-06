@@ -393,11 +393,13 @@ class AdminRoleController extends Controller
 
     private function canManageRole(?User $actor, SpatieRole $role): bool
     {
+        // The superadmin role is not edited from the panel.
         // El rol superadministrador no se edita desde el panel.
         if ($role->name === RoleEnum::SuperAdmin->value || $actor === null) {
             return false;
         }
 
+        // Hierarchy: SuperAdmin > Admin > Dean > rest.
         // Jerarquía: SuperAdmin > Admin > Decano > resto.
         if ($actor->hasRole(RoleEnum::SuperAdmin->value)) {
             return true;
@@ -408,6 +410,7 @@ class AdminRoleController extends Controller
         }
 
         if ($actor->hasRole(RoleEnum::Decano->value)) {
+            // Dean cannot touch admin, dean, or superadmin.
             // Decano no puede tocar admin, decano ni superadmin.
             return ! in_array($role->name, [
                 RoleEnum::Admin->value,

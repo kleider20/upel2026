@@ -1,8 +1,9 @@
 <?php
 
-use App\Services\NucleoContextResolver;
-use Database\Seeders\NucleoSeeder;
-use Database\Seeders\SystemSettingSeeder;
+use App\Services\CampusContextResolver;
+use Database\Seeders\Campuses\CampusSeeder;
+use Database\Seeders\StatesSeeder;
+use Database\Seeders\System\SystemSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +16,14 @@ use Tests\TestCase;
 | case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
 | need to change it using the "pest()" function to bind different classes or traits.
 |
+| Caso de prueba (Test Case)
+|--------------------------------------------------------------------------
+|
+| El cierre (closure) que pasas a tus funciones de prueba siempre queda vinculado a una
+| clase de caso de prueba de PHPUnit concreta. Por defecto, esa clase es
+| "PHPUnit\Framework\TestCase". Puedes cambiarla con la funci?n "pest()" para enlazar
+| otras clases o traits.
+|
 */
 
 pest()->extend(TestCase::class)
@@ -22,9 +31,10 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 pest()->beforeEach(function () {
-    $this->seed(NucleoSeeder::class);
+    $this->seed(StatesSeeder::class);
+    $this->seed(CampusSeeder::class);
     $this->seed(SystemSettingSeeder::class);
-    app(NucleoContextResolver::class)->useNucleo(1);
+    app(CampusContextResolver::class)->useCampus(1);
 })->in('Feature');
 
 /*
@@ -35,6 +45,14 @@ pest()->beforeEach(function () {
 | When you're writing tests, you often need to check that values meet certain conditions. The
 | "expect()" function gives you access to a set of "expectations" methods that you can use
 | to assert different things. Of course, you may extend the Expectation API at any time.
+|
+| Expectativas
+|--------------------------------------------------------------------------
+|
+| Al escribir pruebas, a menudo necesitas comprobar que los valores cumplen ciertas
+| condiciones. La funci?n "expect()" te da acceso a un conjunto de m?todos de "expectativas"
+| que puedes usar para afirmar distintas cosas. Por supuesto, puedes ampliar la API de
+| expectativas en cualquier momento.
 |
 */
 
@@ -50,6 +68,14 @@ expect()->extend('toBeOne', function () {
 | While Pest is very powerful out-of-the-box, you may have some testing code specific to your
 | project that you don't want to repeat in every file. Here you can also expose helpers as
 | global functions to help you to reduce the number of lines of code in your test files.
+|
+| Funciones
+|--------------------------------------------------------------------------
+|
+| Aunque Pest es muy potente desde el primer momento, puede que tengas c?digo de pruebas
+| espec?fico de tu proyecto que no quieras repetir en cada archivo. Aqu? tambi?n puedes
+| exponer ayudantes como funciones globales para reducir el n?mero de l?neas de c?digo en
+| tus archivos de prueba.
 |
 */
 

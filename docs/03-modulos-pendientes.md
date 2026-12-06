@@ -53,6 +53,80 @@ al cerrar sesión.
 - Notificación al estudiante cuando el documento esté listo.
 - Historial descargable.
 
+### 23. Instalador multi-sede y aislamiento por núcleo
+
+**Estado:** parcial. Sin instalador: `/setup` eliminado; arranque con
+`php artisan migrate` + `php artisan db:seed --class=CoreSeeder` + `php artisan superadmin:create`.
+Geografía completa `estado → municipio → parroquia` (25 estados, 335 municipios, 1091
+parroquias) sembrada desde `EstadosSeeder` (`database/seeders/Estados/`); `nucleos.estado_id`,
+`nucleos.municipio_id`, `nucleos.parroquia_id`; `estados.principal_nucleo_id`; `tipo`/
+`nucleo_padre_id` eliminados. CRUD de sedes `/admin/dashboard/nucleos` (`nucleos.manage`)
+con unicidad y código/slug automático; alta de decano con contraseña temporal de un solo
+uso. Siguen pendientes la oferta por período, carreras/materias globales, uniques con
+`nucleo_id` y los traslados. Completa el aislamiento por sede iniciado en el módulo 18 de
+[`02-modulos-actuales.md`](./02-modulos-actuales.md).
+
+**Decisión de infraestructura:** **una sola aplicación, una sola base de datos y un solo
+bucket S3**. No se despliega una app por sede ni se comparte la base entre instalaciones.
+Agregar una sede es una operación del panel administrativo, no una reinstalación.
+
+**Instalador (`/install`):**
+
+- `/setup` se sustituye por `/install`, protegido por un **token de un solo uso** y un
+  **lock de instalación** que impide reejecutarlo cuando ya existe una sede.
+- Pasos: verificar PHP/extensiones y conexión a la base, validar credenciales del bucket,
+  capturar los datos de la sede inicial (estado, municipio, parroquia, código y slug) y
+  crear **solo el decano de esa sede**.
+- El **superadministrador se crea por CLI** (comando dedicado), nunca desde el navegador.
+- Sin seeders de demostración: la instalación nueva no crea estudiantes, admisiones ni
+  noticias de ejemplo. `DatabaseSeeder` debe separar datos mínimos de datos demo.
+- Si la instalación falla a mitad de camino, el lock debe liberarse de forma segura y el
+  token no debe reutilizarse.
+
+**Geografía:**
+
+- Jerarquía `estado → municipio → parroquia`; **23 estados + Distrito Capital = 24**.
+- El seeder de parroquias se genera al implementar el módulo; no se transcribe a mano en
+  la documentación.
+- `nucleos` referencia estado, municipio y parroquia; `nucleo_id` **siempre** apunta a
+  `nucleos.id`, nunca al estado.
+
+**Modelo multi-sede:**
+
+- `careers` y `subjects` son catálogo **global**: dejan de usar `BelongsToNucleo` para que
+  el pensum se vea en todas las sedes.
+- La oferta se administra por sede. `career_offerings` sigue siendo el programa y se le
+  añade la tabla hija `career_offering_periods` (`career_offering_id`,
+  `academic_period_id`, `is_active`, `capacity?`) para pausar o reanudar carreras por
+  período.
+- `estados` incorpora `principal_nucleo_id` para garantizar **un solo núcleo principal por
+  estado**; se eliminan `tipo` y `nucleo_padre_id`.
+- Los `unique` deben incluir `nucleo_id` en `schedules`, `career_offerings` y
+  `classrooms.code`. El unique de `admissions` `(id_number, period_year)` se deja como
+  está por ahora.
+- Los códigos y slugs de sede deben ser únicos: dos sedes «LG» usan `LG-01`/`LG-02` y
+  slugs como `lg-01-macuto`.
+
+**Traslados:**
+
+- El traslado inmediato actual se conserva como herramienta de control de estudios.
+- La solicitud con aprobaciones es trabajo futuro. El cambio de sede aplica al período
+  siguiente y exige que la sede destino **oferte la carrera** del estudiante.
+
+**Criterios de aceptación:**
+
+- [ ] Una instalación nueva se completa desde `/install` sin seeders demo y crea solo el
+      decano de la sede; el superadministrador nace por CLI.
+- [ ] El token y el lock impiden reinstalar o reutilizar el asistente.
+- [ ] Geografía completa `estado → municipio → parroquia` con 24 estados.
+- [ ] Carreras y materias globales visibles en todas las sedes; oferta y períodos por sede.
+- [ ] Uniques con `nucleo_id` y un solo núcleo principal por estado.
+- [ ] Agregar una sede desde el panel no requiere tocar `.env` ni reinstalar.
+- [ ] Pruebas de instalación, aislamiento, oferta por período y traslado entre sedes.
+
+**Dependencias recomendadas:** definir primero el esquema de geografía y el comando de
+superadministrador; después el instalador y la pantalla de alta de sedes.
+
 ## Prioridad media
 
 ### 6. CMS de noticias, eventos y banners

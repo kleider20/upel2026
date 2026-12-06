@@ -3,10 +3,9 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Services\CampusContextResolver;
+use App\Services\CampusService;
 use App\Services\DatabaseManagerService;
-use App\Services\NucleoContextResolver;
-use App\Services\NucleoService;
-use App\Services\SetupStatusService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -19,22 +18,25 @@ class AppServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
+     * Registra cualquier servicio de la aplicación.
      */
     public function register(): void
     {
-        $this->app->singleton(NucleoService::class);
-        $this->app->singleton(NucleoContextResolver::class);
-        $this->app->singleton(SetupStatusService::class);
+        $this->app->singleton(CampusService::class);
+        $this->app->singleton(CampusContextResolver::class);
         $this->app->singleton(DatabaseManagerService::class);
     }
 
     /**
      * Bootstrap any application services.
+     * Arranca cualquier servicio de la aplicación.
      */
     public function boot(): void
     {
         $this->configureDefaults();
 
+        // The superadministrator is the master role: it answers "yes" to any
+        // permission without depending on the row existing in the database.
         // El superadministrador es el rol maestro: responde "sí" a cualquier
         // permiso sin depender de que la fila exista en la base de datos.
         Gate::before(static function (object $user, string $ability): ?bool {
@@ -50,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Configure default behaviors for production-ready applications.
+     * Configura comportamientos por defecto para aplicaciones listas para producción.
      */
     protected function configureDefaults(): void
     {

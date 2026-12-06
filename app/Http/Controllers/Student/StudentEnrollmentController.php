@@ -46,7 +46,7 @@ class StudentEnrollmentController extends Controller
             $enrollment['suspension'],
         );
 
-        return Inertia::render('student/inscripciones/index', [
+        return Inertia::render('student/enrollments/index', [
             'enrollment' => $enrollment,
         ]);
     }

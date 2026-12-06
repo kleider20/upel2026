@@ -8,6 +8,7 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     * Ejecutar las migraciones.
      */
     public function up(): void
     {
@@ -22,9 +23,10 @@ return new class extends Migration
 
         /**
          * See `docs/prerequisites.md` for suggested lengths on 'name' and 'guard_name' if "1071 Specified key was too long" errors are encountered.
+         * Ver `docs/prerequisites.md` para conocer las longitudes sugeridas de 'name' y 'guard_name' si se producen errores "1071 Specified key was too long".
          */
         Schema::create($tableNames['permissions'], static function (Blueprint $table) {
-            $table->id(); // permission id
+            $table->id(); // permission id | ID de permiso
             $table->string('name');
             $table->string('guard_name');
             $table->timestamps();
@@ -34,10 +36,11 @@ return new class extends Migration
 
         /**
          * See `docs/prerequisites.md` for suggested lengths on 'name' and 'guard_name' if "1071 Specified key was too long" errors are encountered.
+         * Ver `docs/prerequisites.md` para conocer las longitudes sugeridas de 'name' y 'guard_name' si se producen errores "1071 Specified key was too long".
          */
         Schema::create($tableNames['roles'], static function (Blueprint $table) use ($teams, $columnNames) {
-            $table->id(); // role id
-            if ($teams || config('permission.testing')) { // permission.testing is a fix for sqlite testing
+            $table->id(); // role id | ID de rol
+            if ($teams || config('permission.testing')) { // permission.testing is a fix for sqlite testing | permission.testing es una corrección para pruebas con sqlite
                 $table->unsignedBigInteger($columnNames['team_foreign_key'])->nullable();
                 $table->index($columnNames['team_foreign_key'], 'roles_team_foreign_key_index');
             }
@@ -59,7 +62,7 @@ return new class extends Migration
             $table->index([$columnNames['model_morph_key'], 'model_type'], 'model_has_permissions_model_id_model_type_index');
 
             $table->foreign($pivotPermission)
-                ->references('id') // permission id
+                ->references('id') // permission id | ID de permiso
                 ->on($tableNames['permissions'])
                 ->cascadeOnDelete();
             if ($teams) {
@@ -102,7 +105,7 @@ return new class extends Migration
             $table->unsignedBigInteger($pivotRole);
 
             $table->foreign($pivotPermission)
-                ->references('id') // permission id
+                ->references('id') // permission id | ID de permiso
                 ->on($tableNames['permissions'])
                 ->cascadeOnDelete();
 
@@ -121,6 +124,7 @@ return new class extends Migration
 
     /**
      * Reverse the migrations.
+     * Revertir las migraciones.
      */
     public function down(): void
     {

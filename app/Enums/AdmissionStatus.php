@@ -3,7 +3,8 @@
 namespace App\Enums;
 
 /**
- * Estados por los que atraviesa una solicitud de preinscripción.
+ * States a pre-enrollment application goes through.
+ * States por los que atraviesa una solicitud de preinscripción.
  */
 enum AdmissionStatus: string
 {
@@ -15,6 +16,7 @@ enum AdmissionStatus: string
     case Convertida = 'convertida';
 
     /**
+     * Human-readable label for the interface.
      * Etiqueta legible para la interfaz.
      */
     public function label(): string
@@ -30,6 +32,7 @@ enum AdmissionStatus: string
     }
 
     /**
+     * Description of the status for the applicant.
      * Descripción del estado para el aspirante.
      */
     public function description(): string
@@ -45,6 +48,7 @@ enum AdmissionStatus: string
     }
 
     /**
+     * Visual tone of the status.
      * Tono visual del estado.
      */
     public function tone(): string
@@ -60,6 +64,7 @@ enum AdmissionStatus: string
     }
 
     /**
+     * Indicates whether the status closes the process.
      * Indica si el estado cierra el proceso.
      */
     public function isFinal(): bool
@@ -68,6 +73,7 @@ enum AdmissionStatus: string
     }
 
     /**
+     * Indicates whether the applicant can upload or replace documents.
      * Indica si el aspirante puede subir o reemplazar documentos.
      */
     public function allowsDocumentUpload(): bool
@@ -80,7 +86,8 @@ enum AdmissionStatus: string
     }
 
     /**
-     * Estados a los que puede pasar una solicitud.
+     * States an application can move to.
+     * States a los que puede pasar una solicitud.
      *
      * @return array<int, self>
      */
@@ -96,6 +103,7 @@ enum AdmissionStatus: string
     }
 
     /**
+     * Indicates whether the requested transition is valid.
      * Indica si la transición solicitada es válida.
      */
     public function canTransitionTo(self $target): bool
@@ -104,7 +112,8 @@ enum AdmissionStatus: string
     }
 
     /**
-     * Estados que el administrador puede fijar manualmente.
+     * States the administrator can set manually.
+     * States que el administrador puede fijar manualmente.
      *
      * @return array<int, self>
      */

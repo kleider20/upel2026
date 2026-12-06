@@ -17,7 +17,7 @@ class PaymentFactory extends Factory
     public function definition(): array
     {
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'student_id' => User::factory(),
             'concept' => fake()->randomElement([
                 'Inscripción semestral',

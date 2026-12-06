@@ -51,6 +51,9 @@ class StudentProfessorController extends Controller
 
         $taught = ProfessorAssignments::subjects($professor);
 
+        // Subjects the professor teaches the student: first those assigned in
+        // their schedule and, if the schedule records no teachers, those of
+        // the student's career.
         // Materias que el profesor dicta al estudiante: primero las que tiene
         // asignadas en su horario y, si el horario no registra docentes, las de
         // la carrera del estudiante.
@@ -90,7 +93,7 @@ class StudentProfessorController extends Controller
                     ->all(),
             ],
             'dashboard_url' => route('dashboard', absolute: false),
-            'subjects_url' => route('student.materias', absolute: false),
+            'subjects_url' => route('student.subjects', absolute: false),
         ]);
     }
 }

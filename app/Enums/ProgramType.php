@@ -3,8 +3,11 @@
 namespace App\Enums;
 
 /**
+ * Academic program type a career belongs to.
  * Tipo de programa académico al que pertenece una carrera.
  *
+ * It is printed on the evaluation sheet as "Programa" and allows separating
+ * undergraduate, graduate, courses and workshops.
  * Se imprime en la planilla de evaluación como «Programa» y permite separar
  * pregrado, postgrado, cursos y talleres.
  */
@@ -16,6 +19,7 @@ enum ProgramType: string
     case Taller = 'taller';
 
     /**
+     * Human-readable label for the interface.
      * Etiqueta legible para la interfaz.
      */
     public function label(): string
@@ -29,6 +33,7 @@ enum ProgramType: string
     }
 
     /**
+     * Human-readable label of a stored value.
      * Etiqueta legible de un valor almacenado.
      */
     public static function labelFor(?string $value): string
@@ -37,6 +42,7 @@ enum ProgramType: string
     }
 
     /**
+     * Valid values for validation rules.
      * Valores válidos para las reglas de validación.
      *
      * @return array<int, string>
@@ -50,6 +56,7 @@ enum ProgramType: string
     }
 
     /**
+     * Options for forms.
      * Opciones para los formularios.
      *
      * @return array<int, array{value: string, label: string}>

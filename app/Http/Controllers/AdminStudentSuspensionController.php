@@ -40,16 +40,16 @@ class AdminStudentSuspensionController extends Controller
 
         $query = StudentSuspension::query()
             ->with([
-                'student:id,name,email,nucleo_id',
+                'student:id,name,email,campus_id',
                 'student.studentProfile:user_id,student_code',
                 'resolvedBy:id,name',
             ]);
 
         if (! $actor->hasRole(Role::SuperAdmin->value)) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
 
             $query->whereHas('student', static fn ($query) => $query
-                ->where('users.nucleo_id', $actor->nucleo_id));
+                ->where('users.campus_id', $actor->campus_id));
         }
 
         $query->when($filter === 'pending', static fn ($query) => $query
@@ -62,6 +62,7 @@ class AdminStudentSuspensionController extends Controller
 
         $suspensions = $query->latest()->paginate(12)->withQueryString();
 
+        // A single query resolves the names of all subjects on the page.
         // Una sola consulta resuelve los nombres de todas las materias de la página.
         $subjectIds = $suspensions->getCollection()
             ->flatMap(static fn (StudentSuspension $suspension): array => $suspension->subject_ids)
@@ -143,8 +144,8 @@ class AdminStudentSuspensionController extends Controller
         abort_unless($actor?->can(Permission::EnrollmentsManage->value), 403);
 
         if (! $actor->hasRole(Role::SuperAdmin->value)) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-            abort_unless($student->user?->nucleo_id === $actor->nucleo_id, 403, 'El estudiante no pertenece a tu núcleo.');
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_unless($student->user?->campus_id === $actor->campus_id, 403, 'El estudiante no pertenece a tu núcleo.');
         }
 
         $validated = $request->validated();
@@ -193,8 +194,8 @@ class AdminStudentSuspensionController extends Controller
             return;
         }
 
-        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-        abort_unless($suspension->student?->nucleo_id === $actor->nucleo_id, 403, 'El caso no pertenece a tu núcleo.');
+        abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_unless($suspension->student?->campus_id === $actor->campus_id, 403, 'El caso no pertenece a tu núcleo.');
     }
 
     /**

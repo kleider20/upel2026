@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $user_id
- * @property int|null $nucleo_id
+ * @property int|null $campus_id
  * @property array<int, int> $subject_ids
  * @property SuspensionResolution $resolution
  * @property Carbon|null $ends_at
@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'nucleo_id', 'subject_ids', 'resolution', 'ends_at', 'resolved_at', 'resolved_by', 'notes', 'notified_at'])]
+#[Fillable(['user_id', 'campus_id', 'subject_ids', 'resolution', 'ends_at', 'resolved_at', 'resolved_by', 'notes', 'notified_at'])]
 class StudentSuspension extends Model
 {
     /** @use HasFactory<StudentSuspensionFactory> */

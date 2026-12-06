@@ -7,11 +7,15 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
+ * Registers a student's payments from a list of concepts.
+ *
  * Registra los pagos de un estudiante a partir de una lista de conceptos.
  */
 trait ManagesPayments
 {
     /**
+     * Creates or updates the given payments for the student.
+     *
      * Crea o actualiza los pagos indicados del estudiante.
      *
      * @param  array<int, array{0: string, 1: float, 2: string, 3: string, 4: string|null}>  $payments
@@ -35,6 +39,8 @@ trait ManagesPayments
     }
 
     /**
+     * Demo payments for period 2026-II.
+     *
      * Pagos de demostración del período 2026-II.
      */
     protected function seedDemoPayments(User $student): void

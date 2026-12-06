@@ -19,8 +19,8 @@ const tabTitles: Record<StudentTab, string> = {
     materias: 'Mis Materias',
     calificaciones: 'Mis Calificaciones',
     profesores: 'Mis Profesores',
-    pensum: 'Mi Carrera y Pénsum',
-    horario: 'Mi Horario',
+    curriculum: 'Mi Carrera y Pénsum',
+    schedule: 'Mi Horario',
     perfil: 'Mi Perfil',
     seguridad: 'Seguridad de la Cuenta',
     tramites: 'Mis Trámites y Constancias',
@@ -70,7 +70,7 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
                     const tab = destination !== null && destination !== undefined
                         && destination in studentTabHrefs
                         ? (destination as StudentTab)
-                        : 'horario';
+                        : 'schedule';
                     router.visit(studentTabHrefs[tab]);
                 },
             },

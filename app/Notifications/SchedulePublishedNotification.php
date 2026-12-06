@@ -9,11 +9,13 @@ class SchedulePublishedNotification extends Notification
 {
     /**
      * Create a notification for the published schedule.
+     * Crea una notificación para el horario publicado.
      */
     public function __construct(private readonly Schedule $schedule) {}
 
     /**
      * Get the notification's delivery channels.
+     * Obtiene los canales de entrega de la notificación.
      *
      * @return array<int, string>
      */
@@ -24,6 +26,7 @@ class SchedulePublishedNotification extends Notification
 
     /**
      * Get the database representation of the notification.
+     * Obtiene la representación en base de datos de la notificación.
      *
      * @return array<string, int|string>
      */
@@ -33,7 +36,7 @@ class SchedulePublishedNotification extends Notification
             'title' => 'Horario de clases',
             'message' => 'Se ha publicado tu horario de clases.',
             'schedule_id' => $this->schedule->id,
-            'destination' => 'horario',
+            'destination' => 'schedule',
         ];
     }
 }

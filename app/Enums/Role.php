@@ -14,6 +14,7 @@ enum Role: string
     case PersonalAdministrativo = 'personal_administrativo';
 
     /**
+     * Human-readable label for the interface.
      * Etiqueta legible para la interfaz.
      */
     public function label(): string
@@ -31,6 +32,7 @@ enum Role: string
     }
 
     /**
+     * Description of the scope of the administrative role.
      * Descripción del alcance del rol administrativo.
      */
     public function description(): string
@@ -46,6 +48,7 @@ enum Role: string
     }
 
     /**
+     * Indicates whether the role belongs to the administrative portal.
      * Indica si el rol pertenece al portal administrativo.
      */
     public function isAdminPortal(): bool
@@ -54,6 +57,7 @@ enum Role: string
     }
 
     /**
+     * Roles that can authenticate in the administrative portal.
      * Roles que pueden autenticarse en el portal administrativo.
      *
      * @return array<int, self>
@@ -70,6 +74,7 @@ enum Role: string
     }
 
     /**
+     * Administrative portal roles as strings for Spatie.
      * Roles del portal administrativo como cadenas para Spatie.
      *
      * @return array<int, string>
@@ -83,6 +88,7 @@ enum Role: string
     }
 
     /**
+     * Roles available in the landing access modal.
      * Roles disponibles en el modal de acceso de la landing.
      *
      * @return array<int, self>
@@ -97,6 +103,7 @@ enum Role: string
     }
 
     /**
+     * Public portal roles as strings for Spatie.
      * Roles del portal público como cadenas para Spatie.
      *
      * @return array<int, string>

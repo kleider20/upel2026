@@ -14,6 +14,7 @@ class AdmissionFactory extends Factory
 {
     /**
      * Define the model's default state.
+     * Define el estado predeterminado del modelo.
      *
      * @return array<string, mixed>
      */
@@ -22,7 +23,7 @@ class AdmissionFactory extends Factory
         $periodYear = (int) config('admissions.period_year');
 
         return [
-            'nucleo_id' => 1,
+            'campus_id' => 1,
             'code' => 'ASP-'.$periodYear.'-'.fake()->unique()->numerify('######'),
             'period_year' => $periodYear,
             'first_name' => fake()->firstName(),
@@ -47,6 +48,7 @@ class AdmissionFactory extends Factory
     }
 
     /**
+     * Application approved, ready to be converted into a student.
      * Solicitud aprobada, lista para convertirse en estudiante.
      */
     public function approved(): static
@@ -58,6 +60,7 @@ class AdmissionFactory extends Factory
     }
 
     /**
+     * Application flagged as observed by the admissions team.
      * Solicitud observada por el equipo de admisión.
      */
     public function observed(): static

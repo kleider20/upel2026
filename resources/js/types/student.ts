@@ -56,7 +56,7 @@ export type StudentEnrollment = {
     is_latest?: boolean;
     subject: string | null;
     code: string | null;
-    pensum_period: number | null;
+    curriculum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;
@@ -75,7 +75,7 @@ export type StudentSubject = {
     id: number;
     subject: string | null;
     code: string;
-    pensum_period: number | null;
+    curriculum_period: number | null;
     credits: number | null;
     career: string | null;
     period: string | null;
@@ -102,7 +102,7 @@ export type StudentTeacher = {
     profile_url: string | null;
 };
 
-export type StudentPensumSubject = {
+export type StudentCurriculumSubject = {
     id: number;
     name: string;
     code: string;
@@ -282,7 +282,7 @@ export type StudentDashboardProps = {
     };
     subjects: StudentSubject[];
     teachers: StudentTeacher[];
-    pensum: { period: number; subjects: StudentPensumSubject[] }[];
+    curriculum: { period: number; subjects: StudentCurriculumSubject[] }[];
     schedule: StudentScheduleData | null;
     tramites: StudentTramite[];
     active_period?: string | null;
@@ -426,7 +426,7 @@ export type StudentEnrollmentPayload = {
     window: StudentEnrollmentWindow;
     period: StudentEnrollmentPeriod | null;
     student: StudentEnrollmentStudent;
-    pensum_period: number;
+    curriculum_period: number;
     credits: StudentEnrollmentCredits;
     subjects: StudentEnrollmentSubjectOption[];
     suspension: StudentEnrollmentSuspension;

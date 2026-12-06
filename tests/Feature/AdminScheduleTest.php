@@ -11,7 +11,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Support\ScheduleCalendar;
 use App\Support\StudentSchedulePdf;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -87,6 +87,7 @@ test('schedule pdf abbreviates month names only when the month cell is too narro
 });
 
 /**
+ * Administrative user with permissions on schedules.
  * Usuario administrativo con permisos sobre horarios.
  */
 function scheduleManager(): User
@@ -98,6 +99,7 @@ function scheduleManager(): User
 }
 
 /**
+ * Schedule subject with valid date and time by default.
  * Materia del horario con fecha y hora válidas por defecto.
  *
  * @param  array<string, mixed>  $overrides
@@ -126,6 +128,7 @@ function scheduleSubject(int $position, int $subjectId, array $overrides = []): 
 }
 
 /**
+ * Base data to publish a Saturday schedule of 16 Saturdays.
  * Datos base para publicar un horario sabatino de 16 sábados.
  *
  * @param  array<int, array<string, mixed>>  $subjects
@@ -148,6 +151,7 @@ function schedulePayload(int $careerId, array $subjects, array $overrides = []):
 }
 
 /**
+ * Saturdays between two dates, to mark all schedule columns.
  * Sábados entre dos fechas, para marcar todas las columnas del horario.
  *
  * @return array<int, string>
@@ -231,7 +235,7 @@ it('notifies only active students matching the published career, period, modalit
         string $modality = 'mixta',
         string $studySchedule = 'sabatino',
         int $period = 1,
-        string $profileStatus = 'activo',
+        string $profileStatus = 'is_active',
     ): User {
         $user = User::factory()->create(['must_change_password' => false]);
         $user->assignRole(Role::Estudiante->value);
@@ -273,7 +277,7 @@ it('notifies only active students matching the published career, period, modalit
         ->and($matchingStudent->notifications()->first()->data)->toMatchArray([
             'title' => 'Horario de clases',
             'message' => 'Se ha publicado tu horario de clases.',
-            'destination' => 'horario',
+            'destination' => 'schedule',
         ]);
 
     expect($wrongModalityStudent->notifications()->count())->toBe(0)

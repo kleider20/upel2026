@@ -9,6 +9,7 @@ trait PasswordValidationRules
 {
     /**
      * Get the validation rules used to validate passwords.
+     * Obtiene las reglas de validación usadas para validar contraseñas.
      *
      * @return array<int, Password|ValidationRule|array<mixed>|string>
      */
@@ -19,6 +20,7 @@ trait PasswordValidationRules
 
     /**
      * Get the validation rules used to validate the current password.
+     * Obtiene las reglas de validación usadas para validar la contraseña actual.
      *
      * @return array<int, Password|ValidationRule|array<mixed>|string>
      */

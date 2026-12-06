@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use App\Support\StudentSchedule;
 use Database\Factories\ScheduleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,10 +28,10 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Subject> $subjects
  */
 #[Fillable([
-    'nucleo_id', 'career_id', 'period', 'cohort', 'starts_on', 'ends_on', 'study_schedule', 'modality'])]
+    'campus_id', 'career_id', 'period', 'cohort', 'starts_on', 'ends_on', 'study_schedule', 'modality'])]
 class Schedule extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<ScheduleFactory> */
     use HasFactory;

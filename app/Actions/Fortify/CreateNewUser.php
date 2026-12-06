@@ -14,6 +14,7 @@ class CreateNewUser implements CreatesNewUsers
 
     /**
      * Validate and create a newly registered user.
+     * Valida y crea un usuario recién registrado.
      *
      * @param  array<string, string>  $input
      */

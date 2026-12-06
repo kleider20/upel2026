@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use Database\Factories\StudentProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,7 +35,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $graduation_year
  */
 #[Fillable([
-    'nucleo_id',
+    'campus_id',
     'user_id',
     'identity_document',
     'career_id',
@@ -57,7 +57,7 @@ use Illuminate\Support\Carbon;
 ])]
 class StudentProfile extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<StudentProfileFactory> */
     use HasFactory;

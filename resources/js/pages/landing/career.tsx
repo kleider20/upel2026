@@ -13,7 +13,7 @@ import { Footer } from '@/components/landing/footer';
 import { LandingErrorBoundary } from '@/components/landing/landing-error-boundary';
 import { Navbar } from '@/components/landing/navbar';
 import { Reveal } from '@/components/landing/reveal';
-import { PensumTable } from '@/components/pensum/pensum-table';
+import { CurriculumTable } from '@/components/curriculum/curriculum-table';
 import { cn } from '@/lib/utils';
 import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import { create as admissionCreate } from '@/routes/admissions';
@@ -21,7 +21,7 @@ import {
     modalityLabels,
     modalityStyles,
     type CareerModality,
-    type LandingPensumPeriod,
+    type LandingCurriculumPeriod,
 } from '@/data/careers';
 
 type CareerOffering = {
@@ -56,11 +56,11 @@ type Props = {
     preEnrollmentClosesAt: string;
     preEnrollmentStatus: PreEnrollmentStatus;
     career: CareerDetail;
-    pensum: LandingPensumPeriod[];
+    curriculum: LandingCurriculumPeriod[];
 };
 
 /**
- * Página pública con la información ampliada y el pensum de una carrera.
+ * Página pública con la información ampliada y el curriculum de una carrera.
  */
 export default function LandingCareer({
     canRegister,
@@ -68,9 +68,9 @@ export default function LandingCareer({
     preEnrollmentClosesAt,
     preEnrollmentStatus,
     career,
-    pensum,
+    curriculum,
 }: Props) {
-    const periods = pensum.length;
+    const periods = curriculum.length;
 
     return (
         <>
@@ -79,7 +79,7 @@ export default function LandingCareer({
                     name="description"
                     content={
                         career.description ??
-                        `Conoce el pensum y las modalidades de ${career.name} en la UPEL.`
+                        `Conoce el p?nsum y las modalidades de ${career.name} en la UPEL.`
                     }
                 />
             </Head>
@@ -201,14 +201,14 @@ export default function LandingCareer({
                                             />
                                         </a>
                                         <a
-                                            href="#pensum"
+                                            href="#curriculum"
                                             className="inline-flex items-center gap-2 rounded-[13px] border border-white/25 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-white/45 hover:bg-white/10"
                                         >
                                             <BookOpen
                                                 className="size-4"
                                                 aria-hidden="true"
                                             />
-                                            Ver pensum
+                                            Ver p?nsum
                                         </a>
                                     </div>
                                 </div>
@@ -317,7 +317,7 @@ export default function LandingCareer({
                         </section>
 
                         <section
-                            id="pensum"
+                            id="curriculum"
                             className="scroll-mt-24 bg-white py-16 sm:py-20"
                         >
                             <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
@@ -337,7 +337,7 @@ export default function LandingCareer({
                                     </div>
                                 </Reveal>
 
-                                {pensum.length === 0 ? (
+                                {curriculum.length === 0 ? (
                                     <div className="mt-8 rounded-2xl border border-dashed border-upel-mist bg-upel-cloud/60 px-6 py-12 text-center">
                                         <BookOpen
                                             className="mx-auto size-8 text-upel-blue"
@@ -354,10 +354,10 @@ export default function LandingCareer({
                                     </div>
                                 ) : (
                                     <Reveal className="mt-8">
-                                        <PensumTable
-                                            id="pensum-preview"
+                                        <CurriculumTable
+                                            id="curriculum-preview"
                                             career={career}
-                                            pensum={pensum}
+                                            curriculum={curriculum}
                                         />
                                     </Reveal>
                                 )}

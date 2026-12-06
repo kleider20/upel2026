@@ -42,7 +42,7 @@ class StudentSecurityController extends Controller
             );
         }
 
-        return Inertia::render('student/seguridad/index', $props);
+        return Inertia::render('student/security/index', $props);
     }
 
     /**

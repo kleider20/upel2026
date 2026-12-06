@@ -100,10 +100,10 @@ test('la landing solo lista carreras con ofertas académicas activas', function 
         'is_active' => true,
     ]);
 
-    // Carrera activa sin ofertas registradas.
+    // Active career with no registered offers. | Carrera activa sin ofertas registradas.
     Career::factory()->create(['name' => 'Carrera sin oferta', 'code' => 'SINOFR']);
 
-    // Carrera activa cuyas ofertas están desactivadas.
+    // Active career whose offers are disabled. | Carrera activa cuyas ofertas están desactivadas.
     $withInactiveOffer = Career::factory()->create([
         'name' => 'Carrera con oferta inactiva',
         'code' => 'OFIACT',
@@ -112,7 +112,7 @@ test('la landing solo lista carreras con ofertas académicas activas', function 
         'is_active' => false,
     ]);
 
-    // Carrera desactivada aunque tenga oferta activa.
+    // Disabled career even with an active offer. | Carrera desactivada aunque tenga oferta activa.
     $inactiveCareer = Career::factory()->create([
         'name' => 'Carrera desactivada',
         'code' => 'DESACT',
@@ -217,13 +217,13 @@ test('la página pública de una carrera muestra su pensum agrupado por período
             ->has('career.offerings', 1)
             ->where('career.offerings.0.modality_label', 'Online')
             ->where('career.offerings.0.schedule_label', 'Lunes a viernes')
-            ->has('pensum', 2)
-            ->where('pensum.0.period', 1)
-            ->where('pensum.0.label', 'I')
-            ->where('pensum.0.credits', 7)
-            ->has('pensum.0.subjects', 2)
-            ->where('pensum.1.period', 2)
-            ->where('pensum.1.credits', 5)
+            ->has('curricula', 2)
+            ->where('curricula.0.period', 1)
+            ->where('curricula.0.label', 'I')
+            ->where('curricula.0.credits', 7)
+            ->has('curricula.0.subjects', 2)
+            ->where('curricula.1.period', 2)
+            ->where('curricula.1.credits', 5)
         );
 });
 
@@ -267,13 +267,13 @@ test('la página pública de una carrera muestra los bloques de libre elección 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('landing/career')
-            ->has('pensum.0.subjects', 2)
-            ->where('pensum.0.subjects.0.name', 'Didáctica General')
-            ->where('pensum.0.subjects.0.code', 'DID-101')
-            ->where('pensum.0.subjects.0.is_elective_slot', false)
-            ->where('pensum.0.subjects.1.name', 'Uncle Del Componente De Formación Contextualizada')
-            ->where('pensum.0.subjects.1.code', '')
-            ->where('pensum.0.subjects.1.is_elective_slot', true)
+            ->has('curricula.0.subjects', 2)
+            ->where('curricula.0.subjects.0.name', 'Didáctica General')
+            ->where('curricula.0.subjects.0.code', 'DID-101')
+            ->where('curricula.0.subjects.0.is_elective_slot', false)
+            ->where('curricula.0.subjects.1.name', 'Uncle Del Componente De Formación Contextualizada')
+            ->where('curricula.0.subjects.1.code', '')
+            ->where('curricula.0.subjects.1.is_elective_slot', true)
         );
 });
 

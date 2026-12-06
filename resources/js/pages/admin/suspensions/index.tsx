@@ -77,7 +77,7 @@ export default function AdminSuspensionsIndex({
     const applyFilter = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         router.get(
-            '/admin/dashboard/suspensions',
+            '/administracion/panel/suspensions',
             filter === 'pending' ? {} : { status: filter },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -373,3 +373,4 @@ export default function AdminSuspensionsIndex({
         </>
     );
 }
+

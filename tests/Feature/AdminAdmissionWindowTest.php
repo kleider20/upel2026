@@ -5,7 +5,7 @@ use App\Models\AdmissionWindowSetting;
 use App\Models\EnrollmentWindowSetting;
 use App\Models\User;
 use App\Support\AdmissionWindow;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -14,6 +14,7 @@ beforeEach(function () {
 });
 
 /**
+ * Create the pre-enrollment window with the given range and mode.
  * Crea la ventana de preinscripción con el rango y el modo indicados.
  */
 function admissionWindow(array $attributes = []): AdmissionWindowSetting
@@ -27,6 +28,7 @@ function admissionWindow(array $attributes = []): AdmissionWindowSetting
 }
 
 /**
+ * Create the formal enrollment window with the given range and mode.
  * Crea la ventana de inscripción formal con el rango y el modo indicados.
  */
 function enrollmentWindow(array $attributes = []): EnrollmentWindowSetting
@@ -39,12 +41,12 @@ function enrollmentWindow(array $attributes = []): EnrollmentWindowSetting
     ]);
 }
 
-test('el administrador actualiza la ventana de preinscripciones', function () {
+test('the administrator updates the pre-enrollment window', function () {
     $admin = User::factory()->create();
     $admin->assignRole(Role::Admin->value);
 
     $this->actingAs($admin)
-        ->put(route('admin.preinscripciones.update'), [
+        ->put(route('admin.applications.update'), [
             'opens_on' => '2026-11-20',
             'closes_on' => '2026-12-15',
             'mode' => AdmissionWindowSetting::MODE_CLOSED,
@@ -70,7 +72,7 @@ test('el administrador actualiza la ventana de inscripciones sin tocar la preins
     ]);
 
     $this->actingAs($admin)
-        ->put(route('admin.inscripciones.update'), [
+        ->put(route('admin.enrollments.update'), [
             'opens_on' => '2027-01-12',
             'closes_on' => '2027-02-28',
             'mode' => EnrollmentWindowSetting::MODE_CLOSED,
@@ -86,12 +88,12 @@ test('el administrador actualiza la ventana de inscripciones sin tocar la preins
         ->and($preinscripcion->refresh()->opens_on->toDateString())->toBe('2026-11-02');
 });
 
-test('el decano puede habilitar y deshabilitar ambas ventanas', function () {
+test('the dean can enable and disable both windows', function () {
     $dean = User::factory()->create();
     $dean->assignRole(Role::Decano->value);
 
     $this->actingAs($dean)
-        ->put(route('admin.preinscripciones.update'), [
+        ->put(route('admin.applications.update'), [
             'opens_on' => '2026-11-01',
             'closes_on' => '2026-11-30',
             'mode' => AdmissionWindowSetting::MODE_OPEN,
@@ -99,7 +101,7 @@ test('el decano puede habilitar y deshabilitar ambas ventanas', function () {
         ->assertRedirect();
 
     $this->actingAs($dean)
-        ->put(route('admin.inscripciones.update'), [
+        ->put(route('admin.enrollments.update'), [
             'opens_on' => '2026-11-01',
             'closes_on' => '2026-11-30',
             'mode' => EnrollmentWindowSetting::MODE_OPEN,
@@ -114,7 +116,7 @@ test('los coordinadores académicos no pueden cambiar ninguna ventana', function
     $coordinator = User::factory()->create();
     $coordinator->assignRole(Role::CoordinadorAcademico->value);
 
-    foreach (['admin.inscripciones.update', 'admin.preinscripciones.update'] as $route) {
+    foreach (['admin.enrollments.update', 'admin.applications.update'] as $route) {
         $this->actingAs($coordinator)
             ->put(route($route), [
                 'opens_on' => '2026-11-01',
@@ -125,11 +127,11 @@ test('los coordinadores académicos no pueden cambiar ninguna ventana', function
     }
 });
 
-test('la fecha de cierre debe ser posterior a la fecha de inicio en ambas ventanas', function () {
+test('the closing date must be after the start date in both windows', function () {
     $admin = User::factory()->create();
     $admin->assignRole(Role::Admin->value);
 
-    foreach (['admin.inscripciones.update', 'admin.preinscripciones.update'] as $route) {
+    foreach (['admin.enrollments.update', 'admin.applications.update'] as $route) {
         $this->actingAs($admin)
             ->put(route($route), [
                 'opens_on' => '2026-12-15',
@@ -158,12 +160,12 @@ test('el apartado de inscripciones muestra la ventana de inscripción formal', f
     ]);
 
     $this->actingAs($admin)
-        ->get(route('admin.inscripciones.index'))
+        ->get(route('admin.enrollments.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/inscripciones/index')
+            ->component('admin/enrollments/index')
             ->where('variant', 'inscripcion')
-            ->where('update_url', '/admin/dashboard/inscripciones')
+            ->where('update_url', '/administracion/panel/inscripciones')
             ->where('admission_window.can_manage', true)
             ->where('admission_window.opens_on', '2027-01-12')
             ->where('admission_window.closes_on', '2027-02-28')
@@ -173,7 +175,7 @@ test('el apartado de inscripciones muestra la ventana de inscripción formal', f
         );
 });
 
-test('el apartado de preinscripciones muestra su propia ventana y sus textos', function () {
+test('the pre-enrollments section shows its own window and texts', function () {
     $admin = User::factory()->create();
     $admin->assignRole(Role::Admin->value);
     admissionWindow([
@@ -183,12 +185,12 @@ test('el apartado de preinscripciones muestra su propia ventana y sus textos', f
     ]);
 
     $this->actingAs($admin)
-        ->get(route('admin.preinscripciones.index'))
+        ->get(route('admin.applications.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/inscripciones/index')
+            ->component('admin/enrollments/index')
             ->where('variant', 'preinscripcion')
-            ->where('update_url', '/admin/dashboard/preinscripciones')
+            ->where('update_url', '/administracion/panel/preinscripciones')
             ->where('admission_window.can_manage', true)
             ->where('admission_window.opens_on', '2026-11-20')
             ->where('admission_window.closes_on', '2026-12-15')
@@ -205,11 +207,11 @@ test('el resto de los roles no puede abrir ningún apartado de admisión', funct
     enrollmentWindow();
 
     $this->actingAs($coordinator)
-        ->get(route('admin.preinscripciones.index'))
+        ->get(route('admin.applications.index'))
         ->assertForbidden();
 
     $this->actingAs($coordinator)
-        ->get(route('admin.inscripciones.index'))
+        ->get(route('admin.enrollments.index'))
         ->assertForbidden();
 });
 
@@ -252,7 +254,7 @@ test('en modo automático la inscripción solo abre dentro de su rango de fechas
     expect($window->isEnrollmentOpen())->toBeFalse();
 });
 
-test('el cierre y la apertura manuales tienen prioridad sobre las fechas en ambas ventanas', function () {
+test('manual closing and opening take priority over dates in both windows', function () {
     $matrix = [
         [AdmissionWindowSetting::MODE_CLOSED, '2026-11-15T12:00:00-04:00', false],
         [AdmissionWindowSetting::MODE_CLOSED, '2026-12-20T12:00:00-04:00', false],
@@ -312,7 +314,7 @@ test('el formulario público indica el cierre automático al pasar la fecha fina
         );
 });
 
-test('la landing expone ambas ventanas para las cuentas regresivas del baner', function () {
+test('the landing page exposes both windows for banner countdowns', function () {
     admissionWindow([
         'opens_on' => '2026-11-20',
         'closes_on' => '2027-01-12',

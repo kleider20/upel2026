@@ -35,7 +35,7 @@ class ProfessorStudentController extends Controller
             ->whereIn('subject_id', $assignedSubjectIds)
             ->exists();
 
-        $isInCohort = $student->status === 'activo'
+        $isInCohort = $student->status === 'is_active'
             && $student->career_id !== null
             && in_array($student->career_id, $assignedCareerIds, true);
 

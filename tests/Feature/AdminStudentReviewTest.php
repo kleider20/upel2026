@@ -8,7 +8,7 @@ use App\Enums\Role;
 use App\Models\Admission;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -18,6 +18,7 @@ beforeEach(function () {
 });
 
 /**
+ * Converted student with a file ready to receive applications.
  * Estudiante convertido con un expediente listo para recibir solicitudes.
  *
  * @return array{User, StudentProfile, Admission}
@@ -42,6 +43,7 @@ function reviewRequestStudent(string $name = 'Ana Estudiante'): array
 }
 
 /**
+ * Administrative user with a given role.
  * Usuario administrativo con un rol determinado.
  */
 function reviewRequestStaff(string $role): User

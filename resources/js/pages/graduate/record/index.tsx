@@ -102,7 +102,7 @@ export default function GraduateRecordPage({
                                         <tr className="bg-upel-cloud/70 dark:bg-muted/50">
                                             {[
                                                 'Materia',
-                                                'Período del pensum',
+                                                'Período del curriculum',
                                                 'Período académico',
                                                 'Créditos',
                                                 'Nota',

@@ -14,9 +14,7 @@ const benefits = [
     'Acompañamiento académico y bienestar estudiantil',
 ];
 
-/**
- * Sección institucional: historia, beneficios y sellos UPEL / IMPM.
- */
+/** Institutional section: history, benefits, and UPEL / IMPM seals. | Sección institucional: historia, beneficios y sellos UPEL / IMPM. */
 export function About() {
     return (
         <section
@@ -108,7 +106,7 @@ export function About() {
                     </Reveal>
                 </div>
 
-                {/* Sellos institucionales */}
+                {/* Institutional seals | Sellos institucionales */}
                 <div className="mt-20 sm:mt-24">
                     <Reveal>
                         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">

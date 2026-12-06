@@ -3,7 +3,7 @@
 use App\Enums\Role;
 use App\Models\ProfessorProfile;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -13,6 +13,7 @@ beforeEach(function () {
 });
 
 /**
+ * Demo teacher profile with its associated account.
  * Perfil docente de demostración con su cuenta asociada.
  *
  * @return array{user: User, profile: ProfessorProfile}

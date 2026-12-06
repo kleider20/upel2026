@@ -4,11 +4,11 @@ use App\Console\Commands\ResetUserPassword;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Mail\PasswordResetByAdmin;
-use App\Models\Nucleo;
+use App\Models\Campus;
 use App\Models\User;
-use App\Services\NucleoContextResolver;
-use Database\Seeders\RolePermissionSeeder;
-use Database\Seeders\SuperAdminSeeder;
+use App\Services\CampusContextResolver;
+use Database\Seeders\Core\RolePermissionSeeder;
+use Database\Seeders\SuperAdmin\SuperAdminSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -19,11 +19,12 @@ beforeEach(function () {
 });
 
 /**
+ * Create a user with a specific role and nucleus.
  * Crea un usuario con un rol y un núcleo concretos.
  */
 function createPasswordResetUser(Role $role, ?int $nucleoId = 1): User
 {
-    $user = User::factory()->create(['nucleo_id' => $nucleoId]);
+    $user = User::factory()->create(['campus_id' => $nucleoId]);
     $user->assignRole($role->value);
 
     return $user;
@@ -39,18 +40,18 @@ test('los roles con permiso de reseteo son admin, decano, coordinador y superadm
 
 test('el seeder crea un superadministrador con contraseña aleatoria y la muestra una vez', function () {
     $this->artisan('db:seed', [
-        '--class' => 'SuperAdminSeeder',
+        '--class' => SuperAdminSeeder::class,
         '--force' => true,
     ])
         ->expectsOutputToContain('Contraseña inicial del superadministrador:')
         ->assertSuccessful();
 
-    app(NucleoContextResolver::class)->seeAll();
+    app(CampusContextResolver::class)->seeAll();
 
     $superAdmin = User::query()->where('email', SuperAdminSeeder::SUPERADMIN_EMAIL)->firstOrFail();
 
     expect($superAdmin->hasRole(Role::SuperAdmin->value))->toBeTrue()
-        ->and($superAdmin->sees_all_nucleos)->toBeTrue()
+        ->and($superAdmin->sees_all_campuses)->toBeTrue()
         ->and($superAdmin->must_change_password)->toBeTrue()
         ->and(Hash::check('Admin12345!', $superAdmin->password))->toBeFalse();
 });
@@ -61,7 +62,7 @@ test('el seeder no sobrescribe la contraseña de un superadministrador existente
     $originalHash = $superAdmin->password;
 
     $this->artisan('db:seed', [
-        '--class' => 'SuperAdminSeeder',
+        '--class' => SuperAdminSeeder::class,
         '--force' => true,
     ])
         ->expectsOutputToContain('ya existía')
@@ -109,15 +110,15 @@ it('niega el reseteo de cuentas administrativas', function (Role $targetRole) {
     'personal administrativo' => Role::PersonalAdministrativo,
 ]);
 
-test('el administrador con sees_all_nucleos sigue limitado a su núcleo', function () {
+test('el administrador con sees_all_campuses sigue limitado a su núcleo', function () {
     Mail::fake();
 
     $admin = createPasswordResetUser(Role::Admin);
-    $admin->forceFill(['sees_all_nucleos' => true])->save();
-    app(NucleoContextResolver::class)->seeAll();
+    $admin->forceFill(['sees_all_campuses' => true])->save();
+    app(CampusContextResolver::class)->seeAll();
 
-    $otroNucleo = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
-    $student = createPasswordResetUser(Role::Estudiante, $otroNucleo->id);
+    $otroCampus = Campus::query()->where('code', 'CR')->firstOrFail();
+    $student = createPasswordResetUser(Role::Estudiante, $otroCampus->id);
 
     $this->actingAs($admin)
         ->post(route('admin.users.password.reset', ['user' => $student->id]))
@@ -130,11 +131,11 @@ test('el superadministrador puede socorrer a un decano de otro núcleo', functio
     Mail::fake();
 
     $superAdmin = createPasswordResetUser(Role::SuperAdmin);
-    $superAdmin->forceFill(['sees_all_nucleos' => true])->save();
-    app(NucleoContextResolver::class)->seeAll();
+    $superAdmin->forceFill(['sees_all_campuses' => true])->save();
+    app(CampusContextResolver::class)->seeAll();
 
-    $otroNucleo = Nucleo::query()->where('codigo', 'CR')->firstOrFail();
-    $dean = createPasswordResetUser(Role::Decano, $otroNucleo->id);
+    $otroCampus = Campus::query()->where('code', 'CR')->firstOrFail();
+    $dean = createPasswordResetUser(Role::Decano, $otroCampus->id);
 
     $this->actingAs($superAdmin)
         ->post(route('admin.users.password.reset', ['user' => $dean->id]))

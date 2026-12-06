@@ -23,6 +23,7 @@ class AdmissionConverted extends Mailable implements ShouldQueue
     ) {}
 
     /**
+     * Welcome subject.
      * Asunto de bienvenida.
      */
     public function envelope(): Envelope
@@ -33,6 +34,7 @@ class AdmissionConverted extends Mailable implements ShouldQueue
     }
 
     /**
+     * Email content with the initial credentials.
      * Contenido del correo con las credenciales iniciales.
      */
     public function content(): Content
@@ -48,6 +50,9 @@ class AdmissionConverted extends Mailable implements ShouldQueue
     }
 
     /**
+     * Attachments for the email.
+     * Adjuntos del correo.
+     *
      * @return array<int, Attachment>
      */
     public function attachments(): array

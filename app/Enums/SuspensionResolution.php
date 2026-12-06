@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 /**
+ * Academic control decision on a detected suspension.
  * Decisión de control de estudios sobre una suspensión detectada.
  */
 enum SuspensionResolution: string
@@ -23,6 +24,7 @@ enum SuspensionResolution: string
     }
 
     /**
+     * Decisions that keep the student inactive.
      * Decisiones que mantienen al estudiante inactivo.
      *
      * @return array<int, self>

@@ -2,7 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -37,10 +37,10 @@ test('el estudiante ve el apartado de seguridad con el estado real de la 2FA', f
 
     $this->actingAs($user)
         ->withSession(['auth.password_confirmed_at' => time()])
-        ->get(route('student.seguridad'))
+        ->get(route('student.security'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('student/seguridad/index')
+            ->component('student/security/index')
             ->where('email', $user->email)
             ->where('canManageTwoFactor', true)
             ->where('twoFactorEnabled', true)
@@ -60,7 +60,7 @@ test('la confirmación de contraseña usa el layout del portal del estudiante', 
 
 test('el apartado de seguridad exige confirmar la contraseña', function () {
     $this->actingAs(securityStudent())
-        ->get(route('student.seguridad'))
+        ->get(route('student.security'))
         ->assertRedirect(route('password.confirm'));
 });
 
@@ -70,7 +70,7 @@ test('un usuario que no es estudiante no puede acceder a la seguridad', function
 
     $this->actingAs($user)
         ->withSession(['auth.password_confirmed_at' => time()])
-        ->get(route('student.seguridad'))
+        ->get(route('student.security'))
         ->assertForbidden();
 });
 
@@ -78,7 +78,7 @@ test('el estudiante puede cambiar su contraseña desde el portal', function () {
     $user = securityStudent();
 
     $this->actingAs($user)
-        ->put(route('user-password.update'), [
+        ->put(route('security.password.update'), [
             'current_password' => 'password',
             'password' => 'Nueva-Clave-Segura-123',
             'password_confirmation' => 'Nueva-Clave-Segura-123',
@@ -94,7 +94,7 @@ test('el estudiante puede solicitar el restablecimiento de su contraseña', func
     $user = securityStudent();
 
     $this->actingAs($user)
-        ->post(route('student.seguridad.reset'))
+        ->post(route('student.security.reset'))
         ->assertRedirect()
         ->assertSessionHas('success', fn (string $message): bool => str_contains($message, 'enlace'));
 

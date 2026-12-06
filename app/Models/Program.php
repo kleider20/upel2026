@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToNucleo;
+use App\Models\Concerns\BelongsToCampus;
 use Database\Factories\ProgramFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,10 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $is_active
  */
 #[Fillable([
-    'nucleo_id', 'name', 'type', 'description', 'duration', 'modality', 'is_active'])]
+    'campus_id', 'name', 'type', 'description', 'duration', 'modality', 'is_active'])]
 class Program extends Model
 {
-    use BelongsToNucleo;
+    use BelongsToCampus;
 
     /** @use HasFactory<ProgramFactory> */
     use HasFactory;

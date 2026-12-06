@@ -112,4 +112,14 @@ final class AdminModuleCatalog
     {
         return self::all()[$module] ?? null;
     }
+
+    /**
+     * Claves válidas del módulo genérico `admin.{module}`.
+     *
+     * @return array<int, string>
+     */
+    public static function keys(): array
+    {
+        return array_keys(self::all());
+    }
 }

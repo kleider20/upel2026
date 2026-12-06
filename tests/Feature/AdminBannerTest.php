@@ -3,7 +3,7 @@
 use App\Enums\Role;
 use App\Models\BannerSlide;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -13,6 +13,7 @@ beforeEach(function () {
 });
 
 /**
+ * User with permission to manage banner publications.
  * Usuario con permisos para gestionar las publicaciones del baner.
  */
 function bannerManager(): User
@@ -34,7 +35,7 @@ function bannerPayload(): array
         'title_highlight' => 'maestros',
         'title_end' => 'que construyen el futuro de Venezuela',
         'description' => 'Más de 40 años formando a los educadores de Venezuela.',
-        'visual' => BannerSlide::VISUAL_IMAGEN,
+        'visual' => BannerSlide::VISUAL_IMAGE,
         'primary_label' => 'Explora nuestras carreras',
         'primary_url' => '#carreras',
         'secondary_label' => 'Conoce la UPEL',
@@ -170,12 +171,12 @@ test('se rechazan tarjetas inválidas y enlaces inseguros', function () {
 test('la landing publica solo las diapositivas activas en el orden indicado', function () {
     BannerSlide::factory()->create([
         'tag' => '📰 Noticia del día',
-        'visual' => BannerSlide::VISUAL_IMAGEN,
+        'visual' => BannerSlide::VISUAL_IMAGE,
         'sort_order' => 2,
     ]);
     BannerSlide::factory()->create([
         'tag' => '🎓 Educación que transforma',
-        'visual' => BannerSlide::VISUAL_IMAGEN,
+        'visual' => BannerSlide::VISUAL_IMAGE,
         'sort_order' => 1,
     ]);
     BannerSlide::factory()->create([
@@ -306,7 +307,7 @@ test('una publicación puede combinar imagen y cuenta regresiva', function () {
     $this->actingAs(bannerManager())
         ->post(route('admin.banners.store'), [
             ...bannerPayload(),
-            'visual' => BannerSlide::VISUAL_IMAGEN_COUNTDOWN,
+            'visual' => BannerSlide::VISUAL_IMAGE_COUNTDOWN,
             'image' => UploadedFile::fake()->image('banner.png'),
             'countdown_at' => '2026-11-20T08:00',
             'countdown_label' => 'Gran evento',

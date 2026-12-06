@@ -12,6 +12,8 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
+ * Centralizes synchronization of roles, permissions and users in seeders.
+ *
  * Centraliza la sincronización de roles, permisos y usuarios en los seeders.
  *
  * @mixin Seeder
@@ -19,11 +21,15 @@ use Spatie\Permission\PermissionRegistrar;
 trait SyncsRolePermissions
 {
     /**
+     * Guard used by system roles and permissions.
+     *
      * Guard usado por los roles y permisos del sistema.
      */
     protected const SYNC_GUARD = 'web';
 
     /**
+     * Invalidates Spatie's permission cache.
+     *
      * Invalida la caché de permisos de Spatie.
      */
     protected function forgetPermissionCache(): void
@@ -32,6 +38,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Creates permissions declared in the enum that do not yet exist.
+     *
      * Crea los permisos declarados en el enum que aún no existan.
      */
     protected function syncPermissions(): void
@@ -44,6 +52,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Creates the enum role if it does not exist and returns it.
+     *
      * Crea el rol del enum si no existe y lo devuelve.
      */
     protected function syncRole(RoleEnum $role): Role
@@ -52,6 +62,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Creates the role and synchronizes the permissions assigned to it.
+     *
      * Crea el rol y sincroniza los permisos que le corresponden.
      */
     protected function syncRolePermissions(RoleEnum $role): Role
@@ -64,6 +76,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Synchronizes permissions for several roles at once.
+     *
      * Sincroniza los permisos de varios roles a la vez.
      *
      * @param  array<int, RoleEnum>  $roles
@@ -78,6 +92,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Indicates whether the role already exists with the system guard.
+     *
      * Indica si el rol ya existe con el guard del sistema.
      */
     protected function ensureRoleExists(RoleEnum $role): bool
@@ -89,6 +105,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Assigns the given roles to the user that already exist in the database.
+     *
      * Asigna al usuario los roles indicados que ya existen en la base de datos.
      *
      * @param  array<int, RoleEnum>  $roles
@@ -113,6 +131,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Creates or updates a user and assigns a single role.
+     *
      * Crea o actualiza un usuario y le asigna un único rol.
      */
     protected function createUserWithRole(string $name, string $email, string $password, RoleEnum $role): User
@@ -121,6 +141,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Creates or updates a user and assigns multiple roles.
+     *
      * Crea o actualiza un usuario y le asigna varios roles.
      *
      * @param  array<int, RoleEnum>  $roles
@@ -145,6 +167,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Synchronizes roles with their permissions and then creates the user.
+     *
      * Sincroniza los roles con sus permisos y luego crea el usuario.
      *
      * @param  array<int, RoleEnum>  $roles
@@ -162,6 +186,8 @@ trait SyncsRolePermissions
     }
 
     /**
+     * Permissions assigned to each system role.
+     *
      * Permisos que corresponden a cada rol del sistema.
      *
      * @return array<int, string>

@@ -6,16 +6,16 @@ use App\Enums\AdmissionDocumentType;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Requests\ApplyDocumentRequest;
-use App\Http\Requests\CorrectCedulaRequest;
+use App\Http\Requests\CorrectNationalIdRequest;
 use App\Http\Requests\DiscardDocumentRequest;
-use App\Http\Requests\MoveAdmissionNucleoRequest;
+use App\Http\Requests\MoveAdmissionCampusRequest;
 use App\Http\Requests\MoveDocumentRequest;
 use App\Http\Requests\MoveDocumentsRequest;
 use App\Http\Requests\RejectDocumentRevisionRequest;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
 use App\Models\AdmissionDocumentRevision;
-use App\Models\Nucleo;
+use App\Models\Campus;
 use App\Models\User;
 use App\Services\DocumentDirectoryService;
 use Illuminate\Http\JsonResponse;
@@ -40,19 +40,19 @@ class AdminDocumentDirectoryController extends Controller
         abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
 
         $isSuperAdmin = $actor->hasRole(Role::SuperAdmin->value);
-        $canMoveNucleo = $actor->can(Permission::DocumentsDirectoryManage->value)
-            && $actor->can(Permission::AdmissionsMoveNucleo->value)
-            && $actor->can(Permission::UsersMoveNucleo->value)
+        $canMoveCampus = $actor->can(Permission::DocumentsDirectoryManage->value)
+            && $actor->can(Permission::AdmissionsMoveCampus->value)
+            && $actor->can(Permission::UsersMoveCampus->value)
             && $actor->can(Permission::UsersManage->value);
         $search = trim($request->string('search')->toString());
-        $nucleoFilter = $request->integer('nucleo_id') ?: null;
+        $nucleoFilter = $request->integer('campus_id') ?: null;
 
         /** @var array<string, string> $sortable */
         $sortable = [
             'code' => 'code',
             'applicant' => 'first_name',
             'id_number' => 'id_number',
-            'nucleo' => 'nucleo_id',
+            'campus' => 'campus_id',
             'documents' => 'documents_count',
             'created_at' => 'created_at',
         ];
@@ -67,21 +67,21 @@ class AdminDocumentDirectoryController extends Controller
 
         $query = Admission::query()
             ->with([
-                'nucleo:id,codigo,nombre',
+                'campus:id,code,name',
                 'documents' => static fn ($query) => $query->orderBy('type'),
                 'revisions' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             ])
             ->withCount('documents');
 
         if (! $isSuperAdmin) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-            $query->where('nucleo_id', $actor->nucleo_id);
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            $query->where('campus_id', $actor->campus_id);
         } else {
             // El superadministrador ve todos los núcleos, no solo el activo.
-            $query->withoutGlobalScope('nucleo');
+            $query->withoutGlobalScope('campus');
 
             if ($nucleoFilter !== null) {
-                $query->where('nucleo_id', $nucleoFilter);
+                $query->where('campus_id', $nucleoFilter);
             }
         }
 
@@ -101,7 +101,7 @@ class AdminDocumentDirectoryController extends Controller
         $query->orderBy('id', $direction);
 
         $duplicatedFormatted = Admission::query()
-            ->withoutGlobalScope('nucleo')
+            ->withoutGlobalScope('campus')
             ->whereNull('deleted_at')
             ->get(['nationality', 'id_number'])
             ->map(static fn (Admission $admission): string => $admission->formattedIdNumber())
@@ -121,10 +121,10 @@ class AdminDocumentDirectoryController extends Controller
                     'id_number' => $admission->id_number,
                     'formatted_id_number' => $admission->formattedIdNumber(),
                     'is_duplicated' => in_array($admission->formattedIdNumber(), $duplicatedFormatted, true),
-                    'nucleo' => $admission->nucleo
-                        ? $admission->nucleo->codigo.' · '.$admission->nucleo->nombre
+                    'campus' => $admission->campus
+                        ? $admission->campus->code.' · '.$admission->campus->name
                         : '—',
-                    'nucleo_id' => (int) $admission->nucleo_id,
+                    'campus_id' => (int) $admission->campus_id,
                     'documents_count' => (int) $admission->documents_count,
                     'documents' => $admission->documents->map(fn ($document): array => [
                         'id' => $document->id,
@@ -158,8 +158,8 @@ class AdminDocumentDirectoryController extends Controller
                         'reject_url' => route('admin.document-directory.revisions.reject', ['revision' => $revision->id]),
                         'retry_url' => route('admin.document-directory.revisions.retry', ['revision' => $revision->id]),
                     ])->values()->all(),
-                    'move_nucleo_url' => route('admin.document-directory.move-nucleo', ['admission' => $admission->id]),
-                    'correct_url' => route('admin.document-directory.correct-cedula', ['admission' => $admission->id]),
+                    'move_campus_url' => route('admin.document-directory.move-campus', ['admission' => $admission->id]),
+                    'correct_url' => route('admin.document-directory.correct-national-id', ['admission' => $admission->id]),
                     'trash_url' => route('admin.document-directory.trash', ['admission' => $admission->id]),
                 ];
             });
@@ -168,24 +168,24 @@ class AdminDocumentDirectoryController extends Controller
             'admissions' => $admissions,
             'filters' => [
                 'search' => $search,
-                'nucleo_id' => $nucleoFilter,
+                'campus_id' => $nucleoFilter,
                 'sort' => $sort,
                 'direction' => $direction,
             ],
-            'nucleos' => ($isSuperAdmin || $canMoveNucleo)
-                ? Nucleo::query()->orderBy('codigo')->get()->map(static fn (Nucleo $nucleo): array => [
-                    'id' => $nucleo->id,
-                    'label' => $nucleo->codigo.' · '.$nucleo->nombre,
+            'campuses' => ($isSuperAdmin || $canMoveCampus)
+                ? Campus::query()->orderBy('code')->get()->map(static fn (Campus $campus): array => [
+                    'id' => $campus->id,
+                    'label' => $campus->code.' · '.$campus->name,
                 ])->values()->all()
                 : [],
             'can_view_all' => $isSuperAdmin,
-            'can_move_nucleo' => $canMoveNucleo,
+            'can_move_campus' => $canMoveCampus,
             'can_manage' => true,
             'types' => AdmissionDocumentType::options(),
             'move_url' => route('admin.document-directory.move'),
             'move_document_url' => route('admin.document-directory.move-document'),
             'destinations_url' => route('admin.document-directory.destinations'),
-            'papelera_url' => route('admin.document-directory.papelera'),
+            'papelera_url' => route('admin.document-directory.trash.index'),
             'orphans_url' => $isSuperAdmin
                 ? route('admin.document-directory.orphans')
                 : null,
@@ -220,11 +220,11 @@ class AdminDocumentDirectoryController extends Controller
     /**
      * Corrige la cédula en la BD y en la carpeta física.
      */
-    public function correctCedula(CorrectCedulaRequest $request, Admission $admission)
+    public function correctNationalId(CorrectNationalIdRequest $request, Admission $admission)
     {
         $this->authorizeAdmission($request, $admission);
 
-        $this->directory->correctCedula(
+        $this->directory->correctNationalId(
             $admission,
             $request->string('id_number')->toString(),
             $request->user(),
@@ -278,15 +278,15 @@ class AdminDocumentDirectoryController extends Controller
             return response()->json(['results' => []]);
         }
 
-        $crossNucleo = $actor->hasRole(Role::SuperAdmin->value)
-            || ($actor->can(Permission::AdmissionsMoveNucleo->value)
-                && $actor->can(Permission::UsersMoveNucleo->value)
+        $crossCampus = $actor->hasRole(Role::SuperAdmin->value)
+            || ($actor->can(Permission::AdmissionsMoveCampus->value)
+                && $actor->can(Permission::UsersMoveCampus->value)
                 && $actor->can(Permission::UsersManage->value));
 
         $results = $this->directory->searchDestinations(
             $search,
-            $crossNucleo,
-            $actor->nucleo_id,
+            $crossCampus,
+            $actor->campus_id,
             $request->integer('exclude_id') ?: null,
         );
 
@@ -300,22 +300,22 @@ class AdminDocumentDirectoryController extends Controller
     {
         $actor = $request->user();
         $document = AdmissionDocument::query()->findOrFail($request->integer('document_id'));
-        $source = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($document->admission_id);
-        $target = Admission::query()->withoutGlobalScope('nucleo')->findOrFail($request->integer('target_id'));
+        $source = Admission::query()->withoutGlobalScope('campus')->findOrFail($document->admission_id);
+        $target = Admission::query()->withoutGlobalScope('campus')->findOrFail($request->integer('target_id'));
 
         $this->authorizeAdmission($request, $source);
         $this->authorizeDestination($request, $target, $actor);
 
-        $allowCrossNucleo = $source->nucleo_id !== $target->nucleo_id
-            && ($actor?->can(Permission::AdmissionsMoveNucleo->value) ?? false)
-            && ($actor?->can(Permission::UsersMoveNucleo->value) ?? false)
+        $allowCrossCampus = $source->campus_id !== $target->campus_id
+            && ($actor?->can(Permission::AdmissionsMoveCampus->value) ?? false)
+            && ($actor?->can(Permission::UsersMoveCampus->value) ?? false)
             && ($actor?->can(Permission::UsersManage->value) ?? false);
 
         $result = $this->directory->moveDocument(
             $document,
             $source,
             $target,
-            $allowCrossNucleo,
+            $allowCrossCampus,
             $actor,
         );
 
@@ -330,17 +330,17 @@ class AdminDocumentDirectoryController extends Controller
     /**
      * Cambia un expediente completo de núcleo. Exclusivo del superadministrador.
      */
-    public function moveNucleo(MoveAdmissionNucleoRequest $request)
+    public function moveCampus(MoveAdmissionCampusRequest $request)
     {
         $admission = Admission::query()
-            ->withoutGlobalScope('nucleo')
+            ->withoutGlobalScope('campus')
             ->findOrFail((int) $request->route('admission'));
 
         $this->authorizeAdmission($request, $admission);
 
-        $counts = $this->directory->moveAdmissionToNucleo(
+        $counts = $this->directory->moveAdmissionToCampus(
             $admission,
-            $request->integer('nucleo_id'),
+            $request->integer('campus_id'),
             $request->user(),
         );
 
@@ -363,7 +363,7 @@ class AdminDocumentDirectoryController extends Controller
     {
         $this->authorizeAdmission(
             $request,
-            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+            Admission::query()->withoutGlobalScope('campus')->findOrFail($revision->admission_id),
         );
 
         $this->directory->approveRevision($revision, $request->user());
@@ -378,7 +378,7 @@ class AdminDocumentDirectoryController extends Controller
     {
         $this->authorizeAdmission(
             $request,
-            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+            Admission::query()->withoutGlobalScope('campus')->findOrFail($revision->admission_id),
         );
 
         $this->directory->rejectRevision(
@@ -397,7 +397,7 @@ class AdminDocumentDirectoryController extends Controller
     {
         $this->authorizeAdmission(
             $request,
-            Admission::query()->withoutGlobalScope('nucleo')->findOrFail($revision->admission_id),
+            Admission::query()->withoutGlobalScope('campus')->findOrFail($revision->admission_id),
         );
 
         $this->directory->retryRevision($revision, $request->user());
@@ -408,7 +408,7 @@ class AdminDocumentDirectoryController extends Controller
     /**
      * Mueve una carpeta a la papelera, sin borrado físico.
      */
-    public function trash(Request $request, Admission $admission)
+    public function trashAdmission(Request $request, Admission $admission)
     {
         $this->authorizeAdmission($request, $admission);
         $this->directory->trashFolder($admission, $request->user());
@@ -419,27 +419,27 @@ class AdminDocumentDirectoryController extends Controller
     /**
      * Papelera: expedientes movidos a papelera con días restantes y `missing`.
      */
-    public function papelera(Request $request): Response
+    public function trash(Request $request): Response
     {
         $actor = $request->user();
         abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
 
         $isSuperAdmin = $actor->hasRole(Role::SuperAdmin->value);
-        $nucleoFilter = $isSuperAdmin ? ($request->integer('nucleo_id') ?: null) : $actor->nucleo_id;
+        $nucleoFilter = $isSuperAdmin ? ($request->integer('campus_id') ?: null) : $actor->campus_id;
 
         if (! $isSuperAdmin) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
         }
 
-        return Inertia::render('admin/document-directory/papelera', [
-            'entries' => $this->directory->papeleraList($nucleoFilter, $isSuperAdmin),
-            'history' => $this->directory->papeleraHistory(100),
+        return Inertia::render('admin/document-directory/trash', [
+            'entries' => $this->directory->trashList($nucleoFilter, $isSuperAdmin),
+            'history' => $this->directory->trashHistory(100),
             'retention_days' => $this->directory->trashRetentionDays(),
-            'nucleo_id' => $nucleoFilter,
+            'campus_id' => $nucleoFilter,
             'can_view_all' => $isSuperAdmin,
-            'orphans_papelera_path' => $this->directory->orphansPapeleraPath(),
+            'orphans_papelera_path' => $this->directory->orphansTrashPath(),
             'index_url' => route('admin.document-directory.index'),
-            'restore_url' => route('admin.document-directory.papelera.restore', ['admission' => '__ID__']),
+            'restore_url' => route('admin.document-directory.trash.restore', ['admission' => '__ID__']),
         ]);
     }
 
@@ -453,8 +453,8 @@ class AdminDocumentDirectoryController extends Controller
         abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
 
         if (! $actor->hasRole(Role::SuperAdmin->value)) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-            abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_unless($admission->campus_id === $actor->campus_id, 403, 'El expediente no pertenece a tu núcleo.');
         }
 
         $result = $this->directory->restoreFolder($admission, $actor);
@@ -480,14 +480,14 @@ class AdminDocumentDirectoryController extends Controller
     /**
      * Elimina permanentemente un expediente en papelera (antes de los 90 días).
      */
-    public function forceDeletePapelera(Request $request, Admission $admission)
+    public function forceDeleteTrash(Request $request, Admission $admission)
     {
         $actor = $request->user();
         abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
 
         if (! $actor->hasRole(Role::SuperAdmin->value)) {
-            abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-            abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+            abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+            abort_unless($admission->campus_id === $actor->campus_id, 403, 'El expediente no pertenece a tu núcleo.');
         }
 
         abort_unless($admission->trashed(), 422, 'El expediente no está en papelera.');
@@ -556,8 +556,8 @@ class AdminDocumentDirectoryController extends Controller
             return;
         }
 
-        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-        abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente no pertenece a tu núcleo.');
+        abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_unless($admission->campus_id === $actor->campus_id, 403, 'El expediente no pertenece a tu núcleo.');
     }
 
     /**
@@ -575,14 +575,14 @@ class AdminDocumentDirectoryController extends Controller
             return;
         }
 
-        if ($actor->can(Permission::AdmissionsMoveNucleo->value)
-            && $actor->can(Permission::UsersMoveNucleo->value)
+        if ($actor->can(Permission::AdmissionsMoveCampus->value)
+            && $actor->can(Permission::UsersMoveCampus->value)
             && $actor->can(Permission::UsersManage->value)) {
             return;
         }
 
-        abort_if($actor->nucleo_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
-        abort_unless($admission->nucleo_id === $actor->nucleo_id, 403, 'El expediente destino no pertenece a tu núcleo.');
+        abort_if($actor->campus_id === null, 403, 'Tu cuenta no tiene un núcleo asignado.');
+        abort_unless($admission->campus_id === $actor->campus_id, 403, 'El expediente destino no pertenece a tu núcleo.');
     }
 
     /**
@@ -603,12 +603,12 @@ class AdminDocumentDirectoryController extends Controller
         if ($nucleoId === null) {
             $digits = preg_replace('/\D+/', '', $parts[1] ?? '') ?? '';
             $match = Admission::query()
-                ->get(['id_number', 'nucleo_id'])
+                ->get(['id_number', 'campus_id'])
                 ->first(static fn (Admission $admission): bool => preg_replace('/\D+/', '', $admission->id_number) === $digits);
-            $nucleoId = $match?->nucleo_id !== null ? (int) $match->nucleo_id : null;
+            $nucleoId = $match?->campus_id !== null ? (int) $match->campus_id : null;
         }
 
-        abort_unless($nucleoId === $actor->nucleo_id, 403, 'El archivo no pertenece a tu núcleo.');
+        abort_unless($nucleoId === $actor->campus_id, 403, 'El archivo no pertenece a tu núcleo.');
     }
 
     /**

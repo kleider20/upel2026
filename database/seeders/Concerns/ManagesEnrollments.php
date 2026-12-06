@@ -8,11 +8,15 @@ use App\Models\Subject;
 use App\Models\User;
 
 /**
+ * Registers student enrollments with status derived from the final grade.
+ *
  * Registra inscripciones de estudiantes con el estado derivado de la nota final.
  */
 trait ManagesEnrollments
 {
     /**
+     * Student enrollment in a subject and period.
+     *
      * Inscripción del estudiante en una materia y período.
      */
     protected function enrollStudent(

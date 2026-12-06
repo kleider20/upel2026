@@ -17,7 +17,7 @@ use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\SchedulePublishedNotification;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +28,7 @@ beforeEach(function () {
 });
 
 /**
+ * Student with an already converted admission application.
  * Estudiante con una solicitud de admisión ya convertida.
  *
  * @param  array<string, mixed>  $attributes
@@ -316,9 +317,9 @@ test('el dashboard expone la modalidad de preinscripción y la duración del pé
             ->component('student/dashboard/index')
             ->where('profile.modality', 'Presencial')
             ->where('profile.duration_periods', 8)
-            ->where('pensum.0.period', 1)
-            ->where('pensum.0.subjects.0.is_elective', false)
-            ->where('pensum.0.subjects.1.is_elective', true)
+            ->where('curricula.0.period', 1)
+            ->where('curricula.0.subjects.0.is_elective', false)
+            ->where('curricula.0.subjects.1.is_elective', true)
         );
 });
 
@@ -389,13 +390,13 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
-            ->has('pensum.0.subjects', 1)
-            ->where('pensum.0.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Contextualizada')
-            ->where('pensum.0.subjects.0.code', 'UNCLE')
-            ->where('pensum.0.subjects.0.is_elective', true)
-            ->where('pensum.0.subjects.0.is_assigned', false)
-            ->where('pensum.1.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Específico')
-            ->where('pensum.1.subjects.0.is_assigned', false)
+            ->has('curricula.0.subjects', 1)
+            ->where('curricula.0.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Contextualizada')
+            ->where('curricula.0.subjects.0.code', 'UNCLE')
+            ->where('curricula.0.subjects.0.is_elective', true)
+            ->where('curricula.0.subjects.0.is_assigned', false)
+            ->where('curricula.1.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Específico')
+            ->where('curricula.1.subjects.0.is_assigned', false)
         );
 
     Enrollment::factory()->create([
@@ -408,12 +409,12 @@ test('el pénsum del estudiante revela la materia de libre elección cuando se l
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
-            ->where('pensum.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
-            ->where('pensum.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
-            ->where('pensum.0.subjects.0.is_elective', true)
-            ->where('pensum.0.subjects.0.is_assigned', true)
-            ->where('pensum.1.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Específico')
-            ->where('pensum.1.subjects.0.is_assigned', false)
+            ->where('curricula.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
+            ->where('curricula.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
+            ->where('curricula.0.subjects.0.is_elective', true)
+            ->where('curricula.0.subjects.0.is_assigned', true)
+            ->where('curricula.1.subjects.0.name', 'Uncle Del Componente De Formación 2 2 4 Específico')
+            ->where('curricula.1.subjects.0.is_assigned', false)
         );
 });
 
@@ -481,9 +482,9 @@ test('el pénsum del estudiante revela la materia de libre elección agregada a 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
-            ->where('pensum.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
-            ->where('pensum.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
-            ->where('pensum.0.subjects.0.is_assigned', true)
+            ->where('curricula.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
+            ->where('curricula.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
+            ->where('curricula.0.subjects.0.is_assigned', true)
         );
 });
 
@@ -542,10 +543,10 @@ test('el horario base del período sustituye el bloque de libre elección', func
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('student/dashboard/index')
-            ->where('pensum.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
-            ->where('pensum.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
-            ->where('pensum.0.subjects.0.is_assigned', true)
-            ->where('pensum.0.subjects.0.status', 'cursando')
+            ->where('curricula.0.subjects.0.name', 'Educación Alimentaria y Nutrición')
+            ->where('curricula.0.subjects.0.code', 'EAN-PA1ONLINEUNCLE')
+            ->where('curricula.0.subjects.0.is_assigned', true)
+            ->where('curricula.0.subjects.0.status', 'cursando')
         );
 });
 
@@ -896,6 +897,7 @@ test('el estudiante no accede a documentos de otro expediente', function () {
 });
 
 /**
+ * Student with published schedule and teachers assigned to subjects.
  * Estudiante con horario publicado y docentes asignados a sus materias.
  *
  * @return array{0: User, 1: User, 2: Schedule, 3: Collection<int, Subject>}
@@ -1065,6 +1067,8 @@ test('el perfil del docente solo se expone a estudiantes y a docentes reales', f
 });
 
 /**
+ * Enroll the student in a subject and create the teacher plan with the
+ * given scores (null leaves the evaluation ungraded).
  * Inscribe al estudiante en una materia y crea el plan del docente con las
  * notas indicadas (null deja la evaluación sin calificar).
  *
@@ -1131,14 +1135,14 @@ test('cada elemento de la sidebar del portal del estudiante es una página indep
         ->assertInertia(fn (Assert $page) => $page->component($component));
 })->with([
     ['dashboard', 'student/dashboard/index'],
-    ['student.solicitud', 'student/solicitud/index'],
-    ['student.materias', 'student/materias/index'],
-    ['student.calificaciones', 'student/calificaciones/index'],
-    ['student.profesores', 'student/profesores/index'],
-    ['student.pensum', 'student/pensum/index'],
-    ['student.horario', 'student/horario/index'],
-    ['student.perfil', 'student/perfil/index'],
-    ['student.tramites', 'student/tramites/index'],
+    ['student.application', 'student/application/index'],
+    ['student.subjects', 'student/subjects/index'],
+    ['student.grades', 'student/grades/index'],
+    ['student.professors', 'student/professors/index'],
+    ['student.curriculum', 'student/curriculum/index'],
+    ['student.schedule', 'student/schedule/index'],
+    ['student.profile', 'student/profile/index'],
+    ['student.procedures', 'student/procedures/index'],
 ]);
 
 test('las notas del docente se reflejan en las evaluaciones y la definitiva del estudiante', function () {
@@ -1154,10 +1158,10 @@ test('las notas del docente se reflejan en las evaluaciones y la definitiva del 
     );
 
     $this->actingAs($student)
-        ->get(route('student.calificaciones'))
+        ->get(route('student.grades'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('student/calificaciones/index')
+            ->component('student/grades/index')
             ->has('enrollments', 1)
             ->where('enrollments.0.period', '2026-II')
             ->where('enrollments.0.items_count', 5)
@@ -1195,7 +1199,7 @@ test('el estudiante con notas pendientes aparece con la condición faltan notas'
     );
 
     $this->actingAs($student)
-        ->get(route('student.calificaciones'))
+        ->get(route('student.grades'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('enrollments.0.graded_count', 2)
@@ -1222,7 +1226,7 @@ test('el estudiante con el plan completo y definitiva menor a 6 queda reprobado'
     );
 
     $this->actingAs($student)
-        ->get(route('student.calificaciones'))
+        ->get(route('student.grades'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('enrollments.0.graded_count', 5)
@@ -1243,7 +1247,7 @@ test('la materia sin plan de evaluación se mantiene en condición cursando', fu
     ]);
 
     $this->actingAs($student)
-        ->get(route('student.calificaciones'))
+        ->get(route('student.grades'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('enrollments.0.items_count', 0)
@@ -1301,7 +1305,7 @@ test('el historial conserva la nota reprobada y la aprobada posterior de una mis
     }
 
     $this->actingAs($student)
-        ->get(route('student.calificaciones'))
+        ->get(route('student.grades'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('enrollments.0.status_label', 'Aprobado')
@@ -1415,11 +1419,11 @@ test('el pénsum marca la materia como aprobada cuando el plan del docente está
     );
 
     $this->actingAs($student)
-        ->get(route('student.pensum'))
+        ->get(route('student.curriculum'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('student/pensum/index')
-            ->where('pensum', function (Collection $pensum) use ($subject): bool {
+            ->component('student/curriculum/index')
+            ->where('curricula', function (Collection $pensum) use ($subject): bool {
                 $row = $pensum
                     ->flatMap(static fn (array $group): Collection => collect($group['subjects']))
                     ->firstWhere('code', $subject->code);
@@ -1444,10 +1448,10 @@ test('el pénsum marca la materia como reprobada cuando la definitiva no aprueba
     );
 
     $this->actingAs($student)
-        ->get(route('student.pensum'))
+        ->get(route('student.curriculum'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('pensum', function (Collection $pensum) use ($subject): bool {
+            ->where('curricula', function (Collection $pensum) use ($subject): bool {
                 $row = $pensum
                     ->flatMap(static fn (array $group): Collection => collect($group['subjects']))
                     ->firstWhere('code', $subject->code);

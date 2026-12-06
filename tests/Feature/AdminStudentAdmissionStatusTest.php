@@ -7,7 +7,7 @@ use App\Mail\AdmissionStatusChanged;
 use App\Models\Admission;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -16,6 +16,7 @@ beforeEach(function () {
 });
 
 /**
+ * Student with a linked, still-open admission application.
  * Estudiante con una solicitud de admisión vinculada y todavía abierta.
  *
  * @return array{User, StudentProfile, Admission}
@@ -39,7 +40,8 @@ function studentStatusContext(AdmissionStatus $status = AdmissionStatus::EnRevis
 }
 
 /**
- * Usuario administrativo con el rol indicado.
+ * Create an administrative user with the given role.
+ * Crea un usuario administrativo con el rol indicado.
  */
 function studentStatusStaff(string $role): User
 {

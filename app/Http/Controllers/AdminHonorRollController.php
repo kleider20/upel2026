@@ -6,7 +6,7 @@ use App\Enums\Permission;
 use App\Models\Career;
 use App\Models\Enrollment;
 use App\Models\StudentProfile;
-use App\Services\NucleoContextResolver;
+use App\Services\CampusContextResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -40,7 +40,7 @@ class AdminHonorRollController extends Controller
         $cohorts = $career !== null
             ? StudentProfile::query()
                 ->where('career_id', $career->id)
-                ->where('status', 'activo')
+                ->where('status', 'is_active')
                 ->whereNotNull('cohort')
                 ->where('cohort', '!=', '')
                 ->distinct()
@@ -54,6 +54,7 @@ class AdminHonorRollController extends Controller
             ? $requestedCohort
             : null;
 
+        // Active / most recent cohort by default.
         // Cohorte activa/más reciente por defecto.
         $cohort = $requestedCohort !== null && $cohorts->contains($requestedCohort)
             ? $requestedCohort
@@ -96,12 +97,12 @@ class AdminHonorRollController extends Controller
             ->join('student_profiles', 'student_profiles.user_id', '=', 'enrollments.student_id')
             ->join('users', 'users.id', '=', 'enrollments.student_id')
             ->whereNotNull('enrollments.final_grade')
-            ->where('student_profiles.status', 'activo')
+            ->where('student_profiles.status', 'is_active')
             ->where('student_profiles.career_id', $careerId)
             ->where('student_profiles.cohort', $cohort)
             ->where('subjects.career_id', $careerId);
 
-        $this->applyNucleoScope($query);
+        $this->applyCampusScope($query);
 
         return $query
             ->groupBy('users.id', 'users.name', 'student_profiles.identity_document', 'student_profiles.student_code', 'student_profiles.avatar_path')
@@ -135,9 +136,9 @@ class AdminHonorRollController extends Controller
      *
      * @param  Builder<Enrollment>  $query
      */
-    private function applyNucleoScope(Builder $query): void
+    private function applyCampusScope(Builder $query): void
     {
-        $resolver = app(NucleoContextResolver::class);
+        $resolver = app(CampusContextResolver::class);
 
         if ($resolver->seesAll() || $resolver->currentId() === null) {
             return;
@@ -145,8 +146,8 @@ class AdminHonorRollController extends Controller
 
         $nucleoId = $resolver->currentId();
 
-        $query->where('student_profiles.nucleo_id', $nucleoId)
-            ->where('subjects.nucleo_id', $nucleoId);
+        $query->where('student_profiles.campus_id', $nucleoId)
+            ->where('subjects.campus_id', $nucleoId);
     }
 
     /**

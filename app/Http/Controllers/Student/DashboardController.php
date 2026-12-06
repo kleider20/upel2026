@@ -40,66 +40,66 @@ class DashboardController extends Controller
     /**
      * Página del expediente de admisión.
      */
-    public function solicitud(Request $request): Response|RedirectResponse
+    public function application(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/solicitud/index');
+        return $this->renderPage($request, 'student/application/index');
     }
 
     /**
      * Página de materias inscritas del período.
      */
-    public function materias(Request $request): Response|RedirectResponse
+    public function subjects(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/materias/index');
+        return $this->renderPage($request, 'student/subjects/index');
     }
 
     /**
      * Página de calificaciones con las evaluaciones y la definitiva de cada
      * materia.
      */
-    public function calificaciones(Request $request): Response|RedirectResponse
+    public function grades(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/calificaciones/index');
+        return $this->renderPage($request, 'student/grades/index');
     }
 
     /**
      * Página de docentes que imparten clase al estudiante.
      */
-    public function profesores(Request $request): Response|RedirectResponse
+    public function professors(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/profesores/index');
+        return $this->renderPage($request, 'student/professors/index');
     }
 
     /**
      * Página del mapa curricular de la carrera.
      */
-    public function pensum(Request $request): Response|RedirectResponse
+    public function curriculum(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/pensum/index');
+        return $this->renderPage($request, 'student/curriculum/index');
     }
 
     /**
      * Página del horario oficial del estudiante.
      */
-    public function horario(Request $request): Response|RedirectResponse
+    public function schedule(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/horario/index');
+        return $this->renderPage($request, 'student/schedule/index');
     }
 
     /**
      * Página del expediente personal del estudiante.
      */
-    public function perfil(Request $request): Response|RedirectResponse
+    public function profile(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/perfil/index');
+        return $this->renderPage($request, 'student/profile/index');
     }
 
     /**
      * Página de trámites y constancias del estudiante.
      */
-    public function tramites(Request $request): Response|RedirectResponse
+    public function procedures(Request $request): Response|RedirectResponse
     {
-        return $this->renderPage($request, 'student/tramites/index');
+        return $this->renderPage($request, 'student/procedures/index');
     }
 
     /**
@@ -142,10 +142,14 @@ class DashboardController extends Controller
             ->orderBy('subject_id')
             ->get();
 
+        // Final grade, evaluations, and condition for each subject according to the
+        // grades the teacher loaded in the evaluation plan.
         // Definitiva, evaluaciones y condición de cada materia según las notas
         // que el docente cargó en el plan de evaluación.
         $gradeRows = StudentGrades::breakdown($enrollments);
 
+        // Times each subject has been failed: supports the retaking record in
+        // My Subjects and suspension of enrollment on the third retaking.
         // Veces reprobada cada materia: sustenta el registro de repitencia en
         // Mis Materias y la suspensión de inscripciones a la tercera vez.
         $failedAttempts = $enrollments
@@ -176,6 +180,7 @@ class DashboardController extends Controller
             static fn (Enrollment $enrollment): int => $enrollment->subject->credits,
         );
 
+        // Schedule of in-person activities according to the chosen schedule
         // Horario de actividades presenciales según el horario elegido
         $schedule = StudentSchedule::forStudent(
             $profile?->career?->code,
@@ -184,6 +189,7 @@ class DashboardController extends Controller
             $admission?->modality,
         );
 
+        // Elective subjects the student already has in their schedule
         // Materias de libre elección que el estudiante ya tiene en su horario
         $scheduledSubjects = collect(data_get($schedule, 'subjects', []))
             ->filter(static fn (mixed $subject): bool => is_array($subject) && isset($subject['name']))
@@ -198,6 +204,8 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
+        // UNCLE offers that cover a block: enrolled ones or those included in
+        // the student's current-period schedule.
         // Ofertas UNCLE que cubren un bloque: las inscritas o las incluidas en
         // el horario del período que cursa el estudiante.
         $offeredElectives = collect();
@@ -236,12 +244,13 @@ class DashboardController extends Controller
             },
         )->values();
 
+        // Curriculum / Career map
         // Pénsum / Mapa curricular de la carrera
-        $pensum = [];
+        $curriculum = [];
         if ($profile && $profile->career_id) {
             $careerSubjects = Subject::query()
                 ->where('career_id', $profile->career_id)
-                ->pensumBase()
+                ->curriculumBase()
                 ->orderBy('period')
                 ->orderBy('name')
                 ->get()
@@ -250,7 +259,7 @@ class DashboardController extends Controller
             $availableElectives = $assignedElectives;
 
             foreach ($careerSubjects as $period => $subjects) {
-                $pensum[] = [
+                $curriculum[] = [
                     'period' => (int) $period,
                     'subjects' => $subjects->map(function (Subject $subject) use (&$availableElectives, $enrollments, $gradeRows): array {
                         $isElective = $subject->isElective();
@@ -304,9 +313,11 @@ class DashboardController extends Controller
             }
         }
 
+        // Curriculum duration in periods (years = periods / 2)
         // Duración del pénsum en periodos (años = periodos / 2)
-        $durationPeriods = $profile?->career?->duration_periods ?: count($pensum);
+        $durationPeriods = $profile?->career?->duration_periods ?: count($curriculum);
 
+        // Sample procedures for the student
         // Trámites de ejemplo del estudiante
         $tramites = session()->get('student_tramites', [
             [
@@ -329,10 +340,13 @@ class DashboardController extends Controller
             ],
         ]);
 
+        // Period subjects: published-schedule subjects, cross-referenced with
+        // the student's enrollment to reflect grades and status.
         // Materias del período: las del horario publicado, cruzadas con la
         // inscripción del estudiante para reflejar notas y estado.
         $activePeriodName = AcademicPeriod::query()->where('is_active', true)->value('name') ?? '2026-II';
 
+        // The schedule cohort identifies the academic period being taken.
         // El cohorte del horario identifica el período académico que se cursa.
         $schedulePeriodName = is_string($schedule['cohort'] ?? null) && $schedule['cohort'] !== ''
             ? $schedule['cohort']
@@ -354,6 +368,9 @@ class DashboardController extends Controller
 
         $presentSubject = static function (array $subject, int $index, ?string $period = null) use ($enrollments, $gradeRows, $subjectCatalog, $profile, $activePeriodName, $failedAttempts): array {
             $catalog = $subjectCatalog->get($subject['code']);
+            // A code can have enrollments in several periods. The one with
+            // published grades is shown, even if from a previous period, so
+            // the status doesn't contradict recent activity.
             // Un código puede tener inscripciones en varios períodos. Se muestra
             // la que ya tiene notas publicadas, aunque sea de un período anterior,
             // para que el estado no contradiga la actividad reciente.
@@ -414,6 +431,7 @@ class DashboardController extends Controller
             )
             ->values();
 
+        // Teachers who teach those subjects, to group them by period.
         // Docentes que imparten esas materias, para agruparlos por período.
         $professorIds = $subjects
             ->pluck('professor_id')
@@ -429,6 +447,7 @@ class DashboardController extends Controller
                 ->get()
                 ->keyBy('id');
 
+        // A teacher can teach in more than one period: grouped by both.
         // Un docente puede dictar en más de un período: se agrupa por ambos.
         $teachers = $subjects
             ->filter(static fn (array $subject): bool => $subject['professor_id'] !== null)
@@ -457,6 +476,8 @@ class DashboardController extends Controller
             ->filter()
             ->values();
 
+        // Recent activity: grades published by the teacher, published
+        // schedule, and admission application movements.
         // Actividad reciente: notas publicadas por el docente, horario
         // publicado y movimientos de la solicitud de admisión.
         $activity = collect();
@@ -523,6 +544,7 @@ class DashboardController extends Controller
             ])
             ->values();
 
+        // Upcoming plan evaluations the student hasn't graded yet.
         // Próximas evaluaciones del plan que el estudiante todavía no tiene
         // calificadas.
         $upcomingEvaluations = $enrollments
@@ -540,6 +562,8 @@ class DashboardController extends Controller
             ->take(4)
             ->values();
 
+        // Each enrollment keeps its own grade. Attempts are numbered per
+        // subject to show history without overwriting the previous result.
         // Cada inscripción conserva su propia nota. Se numeran los intentos por
         // materia para mostrar el historial sin sobrescribir el resultado anterior.
         $attemptsBySubject = $enrollments
@@ -652,7 +676,7 @@ class DashboardController extends Controller
             )->values(),
             'subjects' => $subjects,
             'teachers' => $teachers,
-            'pensum' => $pensum,
+            'curricula' => $curriculum,
             'schedule' => $schedule,
             'tramites' => $tramites,
             'active_period' => $activePeriodName,

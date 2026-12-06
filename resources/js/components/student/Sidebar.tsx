@@ -28,8 +28,8 @@ export type StudentTab =
     | 'materias'
     | 'calificaciones'
     | 'profesores'
-    | 'pensum'
-    | 'horario'
+    | 'curriculum'
+    | 'schedule'
     | 'perfil'
     | 'seguridad'
     | 'tramites';
@@ -41,15 +41,15 @@ export type StudentTab =
 export const studentTabHrefs: Record<StudentTab, string> = {
     inicio: dashboard.url(),
     inscripciones: studentRoutes.enrollment.index.url(),
-    solicitud: studentRoutes.solicitud.url(),
-    materias: studentRoutes.materias.url(),
-    calificaciones: studentRoutes.calificaciones.url(),
-    profesores: studentRoutes.profesores.url(),
-    pensum: studentRoutes.pensum.url(),
-    horario: studentRoutes.horario.url(),
-    perfil: studentRoutes.perfil.url(),
-    seguridad: studentRoutes.seguridad.url(),
-    tramites: studentRoutes.tramites.url(),
+    solicitud: studentRoutes.application.url(),
+    materias: studentRoutes.subjects.url(),
+    calificaciones: studentRoutes.grades.url(),
+    profesores: studentRoutes.professors.url(),
+    curriculum: studentRoutes.curriculum.url(),
+    schedule: studentRoutes.schedule.url(),
+    perfil: studentRoutes.profile.url(),
+    seguridad: studentRoutes.security.url(),
+    tramites: studentRoutes.procedures.url(),
 };
 
 type SidebarProps = {
@@ -75,8 +75,8 @@ const mainMenuItems: StudentMenuItem[] = [
     { id: 'materias', label: 'Mis Materias', icon: BookOpen },
     { id: 'calificaciones', label: 'Mis Calificaciones', icon: ClipboardList },
     { id: 'profesores', label: 'Mis Profesores', icon: Users },
-    { id: 'pensum', label: 'Mi Carrera y Pénsum', icon: GraduationCap },
-    { id: 'horario', label: 'Mi Horario', icon: Calendar },
+    { id: 'curriculum', label: 'Mi Carrera y Pénsum', icon: GraduationCap },
+    { id: 'schedule', label: 'Mi Horario', icon: Calendar },
 ];
 
 const accountMenuItems: StudentMenuItem[] = [
@@ -154,3 +154,4 @@ export function Sidebar({
         />
     );
 }
+

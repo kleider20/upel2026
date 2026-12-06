@@ -66,7 +66,7 @@ final class EvaluationPlanSheet
             'curso' => $plan->courseLabel(),
             'periodo' => $plan->academicPeriod->name,
             'periodo_activo' => (bool) $plan->academicPeriod->is_active,
-            'horario' => AcademicOptions::scheduleLabel($schedule?->study_schedule),
+            'schedule' => AcademicOptions::scheduleLabel($schedule?->study_schedule),
             'ambiente' => AcademicOptions::modalityLabel($plan->subject->modality),
             'carrera' => $career?->name ?? 'Sin carrera',
             'cohorte' => $schedule?->cohort ?? 'Sin cohorte',
@@ -118,7 +118,7 @@ final class EvaluationPlanSheet
         $students = User::query()
             ->where(function (Builder $query) use ($career, $enrollments): void {
                 $query->whereHas('studentProfile', static function (Builder $profile) use ($career): void {
-                    $profile->where('career_id', $career?->id)->where('status', 'activo');
+                    $profile->where('career_id', $career?->id)->where('status', 'is_active');
                 })->orWhereIn('id', $enrollments->keys()->all());
             })
             ->with(['studentProfile', 'admission'])

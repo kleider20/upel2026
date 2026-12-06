@@ -12,6 +12,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
+ * Temporary credentials sent after a password rescue.
  * Credenciales temporales enviadas tras un rescate de contraseña.
  */
 class PasswordResetByAdmin extends Mailable implements ShouldQueue
@@ -24,6 +25,7 @@ class PasswordResetByAdmin extends Mailable implements ShouldQueue
     ) {}
 
     /**
+     * Notification subject.
      * Asunto de la notificación.
      */
     public function envelope(): Envelope
@@ -34,6 +36,7 @@ class PasswordResetByAdmin extends Mailable implements ShouldQueue
     }
 
     /**
+     * Content with the temporary password.
      * Contenido con la contraseña temporal.
      */
     public function content(): Content
@@ -48,6 +51,9 @@ class PasswordResetByAdmin extends Mailable implements ShouldQueue
     }
 
     /**
+     * Attachments for the email.
+     * Adjuntos del correo.
+     *
      * @return array<int, Attachment>
      */
     public function attachments(): array

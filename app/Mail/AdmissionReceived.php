@@ -18,6 +18,7 @@ class AdmissionReceived extends Mailable implements ShouldQueue
     public function __construct(public Admission $admission) {}
 
     /**
+     * Confirmation email subject.
      * Asunto del correo de confirmación.
      */
     public function envelope(): Envelope
@@ -28,6 +29,7 @@ class AdmissionReceived extends Mailable implements ShouldQueue
     }
 
     /**
+     * Email content.
      * Contenido del correo.
      */
     public function content(): Content
@@ -44,6 +46,9 @@ class AdmissionReceived extends Mailable implements ShouldQueue
     }
 
     /**
+     * Attachments for the email.
+     * Adjuntos del correo.
+     *
      * @return array<int, Attachment>
      */
     public function attachments(): array

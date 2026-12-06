@@ -15,9 +15,7 @@ type Props = {
     defaultOpen?: boolean;
 };
 
-/**
- * Formulario de revisión de un documento del expediente.
- */
+/** Form for reviewing a document in the file. | Formulario de revisión de un documento del expediente. */
 export function DocumentReview({
     documentId,
     actionUrl,

@@ -12,7 +12,7 @@ use App\Models\StudentSuspension;
 use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\StudentSuspendedNotification;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -23,6 +23,7 @@ beforeEach(function () {
 });
 
 /**
+ * Student with three consecutive failures in the same subject.
  * Estudiante con tres reprobazos consecutivos de la misma materia.
  *
  * @return array{student: User, subject: Subject, code: string}
@@ -65,11 +66,12 @@ function studentWithThreeFailures(): array
 }
 
 /**
+ * Administrative user of the given nucleus.
  * Usuario administrativo del núcleo indicado.
  */
 function suspensionActor(Role $role, int $nucleoId = 1): User
 {
-    $actor = User::factory()->create(['nucleo_id' => $nucleoId]);
+    $actor = User::factory()->create(['campus_id' => $nucleoId]);
     $actor->assignRole($role->value);
 
     return $actor;
@@ -163,7 +165,7 @@ test('la resolución con fecha exige una fecha futura', function () {
 
 test('el personal administrativo no puede resolver suspensiones', function () {
     ['student' => $student] = studentWithThreeFailures();
-    $actor = User::factory()->create(['nucleo_id' => 1]);
+    $actor = User::factory()->create(['campus_id' => 1]);
     $actor->assignRole(Role::PersonalAdministrativo->value);
 
     $this->actingAs($student)->get(route('dashboard'));
@@ -234,6 +236,7 @@ test('la inscripción manual rechaza materias inexistentes', function () {
 });
 
 /**
+ * Enrollment window open for this file's tests.
  * Ventana de inscripción abierta para las pruebas de este archivo.
  */
 function openStudentSuspensionEnrollmentWindow(): void

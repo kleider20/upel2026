@@ -12,7 +12,7 @@ import { create as admissionCreate } from '@/routes/admissions';
 
 const navLinks = [
     { label: 'Inicio', href: '/#inicio' },
-    { label: 'Núcleos', href: '/nucleos' },
+    { label: 'Sedes', href: '/sedes' },
     { label: 'Nosotros', href: '/#nosotros' },
     { label: 'Carreras', href: '/#carreras' },
     { label: 'Online', href: '/#online' },
@@ -83,7 +83,7 @@ export function Navbar({
                     />
                 </a>
 
-                <ul className="hidden items-center gap-1 xl:flex">
+                <ul className="hidden items-center gap-1 lg:flex">
                     {navLinks.map((link) => (
                         <li key={link.href}>
                             <a
