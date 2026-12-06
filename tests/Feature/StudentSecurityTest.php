@@ -64,7 +64,7 @@ test('el apartado de seguridad exige confirmar la contraseña', function () {
         ->assertRedirect(route('password.confirm'));
 });
 
-test('un usuario que no es estudiante no puede acceder a la seguridad', function () {
+test('un usuario que no es estudiante cannot access a la seguridad', function () {
     $user = User::factory()->create(['must_change_password' => false]);
     $user->assignRole(Role::PersonalAdministrativo->value);
 
@@ -74,7 +74,7 @@ test('un usuario que no es estudiante no puede acceder a la seguridad', function
         ->assertForbidden();
 });
 
-test('el estudiante puede cambiar su contraseña desde el portal', function () {
+test('the student can cambiar su contraseña desde el portal', function () {
     $user = securityStudent();
 
     $this->actingAs($user)
@@ -88,7 +88,7 @@ test('el estudiante puede cambiar su contraseña desde el portal', function () {
     expect(Hash::check('Nueva-Clave-Segura-123', $user->fresh()->password))->toBeTrue();
 });
 
-test('el estudiante puede solicitar el restablecimiento de su contraseña', function () {
+test('the student can solicitar el restablecimiento de su contraseña', function () {
     Notification::fake();
 
     $user = securityStudent();

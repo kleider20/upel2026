@@ -103,7 +103,7 @@ test('administrative staff do not have admissions permission', function () {
         ->assertForbidden();
 });
 
-test('el coordinador académico puede consultar admisiones pero no gestionarlas con permisos de solo lectura', function () {
+test('el coordinador académico can view admisiones pero no gestionarlas con permisos de solo lectura', function () {
     $coordinator = adminUserWithRole(Role::CoordinadorAcademico->value);
     $coordinator->givePermissionTo(Permission::AdmissionsView->value);
 
@@ -248,7 +248,7 @@ test('the administrator edits data without changing status or documents', functi
         ->and(Storage::disk('local')->exists($path))->toBeTrue();
 });
 
-test('no se puede cambiar la cédula mientras haya documentos asociados', function () {
+test('cannot cambiar la cédula mientras haya documentos asociados', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();
     $admission->documents()->create([
@@ -271,7 +271,7 @@ test('no se puede cambiar la cédula mientras haya documentos asociados', functi
     expect($admission->fresh()->id_number)->not->toBe('98765432');
 });
 
-test('no se puede actualizar una solicitud con una oferta académica no disponible', function () {
+test('cannot actualizar una solicitud con una oferta académica no disponible', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create([
         'modality' => 'presencial',
@@ -290,7 +290,7 @@ test('no se puede actualizar una solicitud con una oferta académica no disponib
     expect($admission->fresh()->shift)->toBe('diurno');
 });
 
-test('el administrador puede cambiar la oferta a otra combinación activa', function () {
+test('the administrator can cambiar la oferta a otra combinación activa', function () {
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create([
         'modality' => 'presencial',
@@ -627,7 +627,7 @@ test('the administrator cannot delete their own account', function () {
     $this->assertDatabaseHas('users', ['id' => $admin->id]);
 });
 
-test('el administrador puede filtrar solicitudes por estado y búsqueda', function () {
+test('the administrator can filtrar solicitudes por estado y búsqueda', function () {
     $admin = adminUserWithRole(Role::Admin->value);
 
     Admission::factory()->create([
@@ -869,7 +869,7 @@ test('the administrator can download a document from the record', function () {
         ->assertDownload('notas.pdf');
 });
 
-test('el administrador puede abrir un documento en una pestaña nueva', function () {
+test('the administrator can abrir un documento en una pestaña nueva', function () {
     Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
@@ -992,7 +992,7 @@ test('la contraseña inicial se revela una sola vez al administrador', function 
     ]))->assertNotFound();
 });
 
-test('el administrador puede generar una nueva contraseña temporal', function () {
+test('the administrator can generar una nueva contraseña temporal', function () {
     Mail::fake();
     Storage::fake('local');
 

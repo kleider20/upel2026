@@ -200,7 +200,7 @@ test('the pre-enrollments section shows its own window and texts', function () {
         );
 });
 
-test('el resto de los roles no puede abrir ningún apartado de admisión', function () {
+test('el resto de los roles no can open ningún apartado de admisión', function () {
     $coordinator = User::factory()->create();
     $coordinator->assignRole(Role::CoordinadorAcademico->value);
     admissionWindow();
@@ -276,7 +276,7 @@ test('manual closing and opening take priority over dates in both windows', func
     }
 });
 
-test('el formulario público refleja el cierre manual de las preinscripciones', function () {
+test('the form público refleja el cierre manual de las preinscripciones', function () {
     admissionWindow([
         'opens_on' => '2026-11-01',
         'closes_on' => '2026-11-30',
@@ -298,7 +298,7 @@ test('el formulario público refleja el cierre manual de las preinscripciones', 
         );
 });
 
-test('el formulario público indica el cierre automático al pasar la fecha final', function () {
+test('the form público indica el cierre automático al pasar la fecha final', function () {
     admissionWindow([
         'opens_on' => '2026-11-01',
         'closes_on' => '2026-11-30',

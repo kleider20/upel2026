@@ -211,7 +211,7 @@ test('un docente puede impartir materias en horarios distintos', function () {
     expect(Schedule::query()->count())->toBe(1);
 });
 
-test('no se puede eliminar un aula asignada a un horario', function () {
+test('cannot eliminar un aula asignada a un horario', function () {
     ['career' => $career, 'first' => $subject] = roomScenario();
     $classroom = Classroom::factory()->create();
 

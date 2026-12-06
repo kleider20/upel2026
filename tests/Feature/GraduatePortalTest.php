@@ -59,7 +59,7 @@ test('la oferta de postgrados del graduado es una página independiente', functi
         );
 });
 
-test('un estudiante no puede abrir las páginas del graduado', function (string $routeName) {
+test('a student cannot abrir las páginas del graduado', function (string $routeName) {
     $student = User::factory()->create();
     $student->assignRole(Role::Estudiante->value);
 

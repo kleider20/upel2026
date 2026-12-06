@@ -48,12 +48,12 @@ function newsPayload(): array
     ];
 }
 
-test('los invitados son redirigidos al login del administrador', function () {
+test('guests are redirected to the admin login', function () {
     $this->get(route('admin.news.index'))
         ->assertRedirect(route('admin.login'));
 });
 
-test('el personal sin permiso no puede gestionar las noticias', function () {
+test('staff without permission cannot gestionar las noticias', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::PersonalAdministrativo->value);
 
@@ -66,7 +66,7 @@ test('el personal sin permiso no puede gestionar las noticias', function () {
         ->assertForbidden();
 });
 
-test('el formulario sugiere las categorías ya existentes en la base de datos', function () {
+test('the form sugiere las categorías ya existentes en la base de datos', function () {
     NewsPost::factory()->create(['category' => 'Académico']);
     NewsPost::factory()->create(['category' => 'Graduación']);
     NewsPost::factory()->create(['category' => 'Académico']);
@@ -90,7 +90,7 @@ test('el formulario sugiere las categorías ya existentes en la base de datos', 
         );
 });
 
-test('el administrador puede listar las noticias de la más reciente a la más antigua', function () {
+test('the administrator can listar las noticias de la más reciente a la más antigua', function () {
     NewsPost::factory()->create([
         'category' => 'Internacional',
         'date' => now()->subDays(2)->toDateString(),
@@ -148,7 +148,7 @@ test('el listado administrativo pagina de veinte en veinte', function () {
         );
 });
 
-test('el administrador puede crear, editar y eliminar una noticia', function () {
+test('the administrator can crear, editar y eliminar una noticia', function () {
     $this->actingAs(newsManager())
         ->post(route('admin.news.store'), newsPayload())
         ->assertRedirect(route('admin.news.index'));
@@ -241,7 +241,7 @@ test('una noticia con fecha futura se guarda programada y avisa al usuario', fun
         ->assertNotFound();
 });
 
-test('la landing publica solo las noticias activas y ya publicadas, de la más reciente a la más antigua', function () {
+test('the landing page publica solo las noticias activas y ya publicadas, de la más reciente a la más antigua', function () {
     NewsPost::factory()->create([
         'title' => 'Segunda noticia',
         'icon' => NewsPost::ICON_GLOBE,
@@ -274,7 +274,7 @@ test('la landing publica solo las noticias activas y ya publicadas, de la más r
         );
 });
 
-test('la landing mantiene sus noticias de respaldo si no hay publicaciones', function () {
+test('the landing page mantiene sus noticias de respaldo si no hay publicaciones', function () {
     $this->get(route('landing'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -456,7 +456,7 @@ test('la página de detalle de una noticia privada exige sesión iniciada', func
         );
 });
 
-test('la landing expone la URL de detalle en cada noticia', function () {
+test('the landing page expone la URL de detalle en cada noticia', function () {
     NewsPost::factory()->create([
         'title' => 'Noticia con enlace',
         'date' => now()->subDay()->toDateString(),

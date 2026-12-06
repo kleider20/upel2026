@@ -163,7 +163,7 @@ test('la resolución con fecha exige una fecha futura', function () {
     expect($suspension->fresh()->resolution)->toBe(SuspensionResolution::Pendiente);
 });
 
-test('el personal administrativo no puede resolver suspensiones', function () {
+test('administrative staff cannot resolver suspensiones', function () {
     ['student' => $student] = studentWithThreeFailures();
     $actor = User::factory()->create(['campus_id' => 1]);
     $actor->assignRole(Role::PersonalAdministrativo->value);
@@ -197,7 +197,7 @@ test('el coordinador solo resuelve suspensiones de su núcleo', function () {
         ->assertInertia(fn (Assert $page) => $page->where('suspensions.total', 0));
 });
 
-test('el decano puede inscribir manualmente fuera de ventana y queda auditado', function () {
+test('the dean can inscribir manualmente fuera de ventana y queda auditado', function () {
     openStudentSuspensionEnrollmentWindow();
 
     ['student' => $student, 'subject' => $subject, 'code' => $code] = studentWithThreeFailures();

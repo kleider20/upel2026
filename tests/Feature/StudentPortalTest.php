@@ -147,7 +147,7 @@ test('el estudiante cambia su avatar sin aprobación y no altera la foto del exp
         );
 });
 
-test('el estudiante puede volver a usar sus iniciales como avatar', function () {
+test('the student can volver a usar sus iniciales como avatar', function () {
     Storage::fake('public');
 
     [$user] = convertedStudent();
@@ -785,7 +785,7 @@ test('el estudiante actualiza sus datos personales y de contacto', function () {
         ->and($admission->gender)->toBe('femenino');
 });
 
-test('el estudiante no puede guardar una nacionalidad inválida en su perfil', function () {
+test('el estudiante no can save una nacionalidad inválida en su perfil', function () {
     [$user] = convertedStudent();
 
     $this->actingAs($user)

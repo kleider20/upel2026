@@ -45,12 +45,12 @@ function bannerPayload(): array
     ];
 }
 
-test('los invitados son redirigidos al login del administrador', function () {
+test('guests are redirected to the admin login', function () {
     $this->get(route('admin.banners.index'))
         ->assertRedirect(route('admin.login'));
 });
 
-test('el personal administrativo sin permiso no puede gestionar el baner', function () {
+test('administrative staff without permission cannot manage the banner', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::PersonalAdministrativo->value);
 
@@ -63,7 +63,7 @@ test('el personal administrativo sin permiso no puede gestionar el baner', funct
         ->assertForbidden();
 });
 
-test('el administrador puede listar las publicaciones del baner', function () {
+test('administrator can list banner publications', function () {
     BannerSlide::factory()->create([
         'tag' => '📰 Noticia del día',
         'sort_order' => 2,
@@ -87,7 +87,7 @@ test('el administrador puede listar las publicaciones del baner', function () {
         );
 });
 
-test('el formulario expone la configuración necesaria para la vista previa', function () {
+test('the form expone la configuración necesaria para la vista previa', function () {
     $this->actingAs(bannerManager())
         ->get(route('admin.banners.create'))
         ->assertOk()
@@ -109,7 +109,7 @@ test('el formulario expone la configuración necesaria para la vista previa', fu
         );
 });
 
-test('el administrador puede crear una publicación del baner', function () {
+test('the administrator can crear una publicación del baner', function () {
     $this->actingAs(bannerManager())
         ->post(route('admin.banners.store'), bannerPayload())
         ->assertRedirect(route('admin.banners.index'));
@@ -125,7 +125,7 @@ test('el administrador puede crear una publicación del baner', function () {
     ]);
 });
 
-test('el administrador puede editar y eliminar una publicación del baner', function () {
+test('the administrator can editar y eliminar una publicación del baner', function () {
     $banner = BannerSlide::factory()->create();
 
     $this->actingAs(bannerManager())
@@ -168,7 +168,7 @@ test('se rechazan tarjetas inválidas y enlaces inseguros', function () {
     expect(BannerSlide::query()->where('tag', '🎓 Educación que transforma')->exists())->toBeFalse();
 });
 
-test('la landing publica solo las diapositivas activas en el orden indicado', function () {
+test('the landing page publishes only active slides in the indicated order', function () {
     BannerSlide::factory()->create([
         'tag' => '📰 Noticia del día',
         'visual' => BannerSlide::VISUAL_IMAGE,
@@ -199,7 +199,7 @@ test('la landing publica solo las diapositivas activas en el orden indicado', fu
         );
 });
 
-test('la landing mantiene sus diapositivas de respaldo si no hay publicaciones', function () {
+test('the landing page keeps fallback slides when there are no publications', function () {
     $this->get(route('landing'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -208,7 +208,7 @@ test('la landing mantiene sus diapositivas de respaldo si no hay publicaciones',
         );
 });
 
-test('el administrador puede subir, reemplazar y quitar la imagen del baner', function () {
+test('administrator can upload, replace, and remove the banner image', function () {
     Storage::fake('public');
 
     $this->actingAs(bannerManager())
@@ -266,7 +266,7 @@ test('se rechaza una imagen inválida en el baner', function () {
     expect(BannerSlide::query()->count())->toBe(0);
 });
 
-test('la cuenta regresiva guarda la fecha elegida y se publica en la landing', function () {
+test('the countdown saves the chosen date and is published on the landing page', function () {
     $this->actingAs(bannerManager())
         ->post(route('admin.banners.store'), [
             ...bannerPayload(),

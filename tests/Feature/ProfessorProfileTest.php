@@ -136,7 +136,7 @@ test('la reseña del perfil no puede superar los 800 caracteres', function () {
         ->assertSessionHasErrors('bio');
 });
 
-test('un estudiante no puede acceder al perfil docente', function () {
+test('a student cannot acceder al perfil docente', function () {
     $student = User::factory()->create();
     $student->assignRole(Role::Estudiante->value);
 

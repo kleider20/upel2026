@@ -214,7 +214,7 @@ test('el plantel existente no se duplica al enviar la solicitud', function () {
         ->toBe(1);
 });
 
-test('no se puede registrar una solicitud fuera de la ventana', function () {
+test('cannot registrar una solicitud fuera de la ventana', function () {
     Mail::fake();
     $this->travelTo(Carbon::parse('2026-10-24T12:00:00-04:00'));
 
@@ -264,7 +264,7 @@ test('el correo no puede repetirse en una solicitud de la misma convocatoria', f
     expect(Admission::query()->count())->toBe(1);
 });
 
-test('no se puede preinscribir con la cédula o el correo de un estudiante existente', function () {
+test('cannot preinscribir con la cédula o el correo de un estudiante existente', function () {
     Mail::fake();
     Storage::fake('local');
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
@@ -392,7 +392,7 @@ test('el estado civil debe ser una opción válida', function () {
     Mail::assertNothingQueued();
 });
 
-test('no se puede elegir una modalidad que la carrera no oferta', function () {
+test('cannot elegir una modalidad que la carrera no oferta', function () {
     Mail::fake();
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
@@ -406,7 +406,7 @@ test('no se puede elegir una modalidad que la carrera no oferta', function () {
     Mail::assertNothingQueued();
 });
 
-test('no se puede elegir un horario que la carrera no oferta', function () {
+test('cannot elegir un horario que la carrera no oferta', function () {
     Mail::fake();
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
@@ -420,7 +420,7 @@ test('no se puede elegir un horario que la carrera no oferta', function () {
     Mail::assertNothingQueued();
 });
 
-test('no se puede elegir un turno que la carrera no oferta', function () {
+test('cannot elegir un turno que la carrera no oferta', function () {
     Mail::fake();
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
@@ -434,7 +434,7 @@ test('no se puede elegir un turno que la carrera no oferta', function () {
     Mail::assertNothingQueued();
 });
 
-test('no se puede preinscribir en una carrera sin ofertas activas', function () {
+test('cannot preinscribir en una carrera sin ofertas activas', function () {
     Mail::fake();
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
@@ -767,7 +767,7 @@ test('no se pueden cargar documentos en una solicitud cerrada', function () {
     expect($admission->documents()->count())->toBe(0);
 });
 
-test('el aspirante puede eliminar un documento para reemplazarlo', function () {
+test('el aspirante can delete un documento para reemplazarlo', function () {
     Storage::fake('local');
 
     $admission = Admission::factory()->create();

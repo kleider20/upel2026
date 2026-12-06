@@ -85,7 +85,7 @@ test('el administrador y el decano actualizan el estado de la solicitud desde el
     'decano' => Role::Decano->value,
 ]);
 
-test('un rol sin el permiso de estado no ve el formulario ni puede actualizar la solicitud', function () {
+test('un rol sin el permiso de estado no ve el formulario ni can update la solicitud', function () {
     [, $profile, $admission] = studentStatusContext();
     $staff = studentStatusStaff(Role::PersonalAdministrativo->value);
     $staff->givePermissionTo([

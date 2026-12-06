@@ -181,7 +181,7 @@ test('corregir la cédula renombra la carpeta y reescribe todos los registros', 
     expect(DB::table('system_logs')->where('message', 'Cédula de expediente corregida')->exists())->toBeTrue();
 });
 
-test('no se puede corregir una cédula que ya pertenece a otro expediente', function () {
+test('cannot corregir una cédula que ya pertenece a otro expediente', function () {
     directoryAdmission('12345678');
     $other = directoryAdmission('87654321');
 

@@ -128,7 +128,7 @@ test('mover un documento a un destino que ya tiene ese tipo crea revisión pendi
     expect(DB::table('system_logs')->where('message', 'Documento movido como revisión pendiente')->exists())->toBeTrue();
 });
 
-test('no se puede mover otro documento del mismo tipo mientras hay revisión pendiente', function () {
+test('cannot mover otro documento del mismo tipo mientras hay revisión pendiente', function () {
     $target = revisionAdmission('22222222', 1, AdmissionDocumentType::Cedula->value);
 
     AdmissionDocumentRevision::factory()->create([
@@ -290,7 +290,7 @@ test('admissions.move-nucleo es otorgable pero exige users.move-nucleo y users.m
         ->and(SpatieRole::findByName(Role::SuperAdmin->value)->hasPermissionTo(Permission::UsersManage->value))->toBeTrue();
 });
 
-test('un usuario sin permiso no puede cambiar de núcleo', function () {
+test('un usuario sin permiso no can change de núcleo', function () {
     $otro = Campus::query()->where('code', 'CR')->firstOrFail();
     $admission = revisionAdmission('11111111', 1);
 
@@ -418,7 +418,7 @@ test('la búsqueda de destinos requiere dos caracteres, acota núcleo y limita a
         ->assertJsonCount(20, 'results');
 });
 
-test('admin no puede editar sus propios permisos', function () {
+test('admin no can edit sus propios permisos', function () {
     $actor = revisionActor(Role::Admin, 1);
     $adminRole = SpatieRole::findByName(Role::Admin->value);
 

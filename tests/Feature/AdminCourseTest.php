@@ -36,12 +36,12 @@ function coursePayload(): array
     ];
 }
 
-test('los invitados son redirigidos al login del administrador', function () {
+test('guests are redirected to the admin login', function () {
     $this->get(route('admin.courses.index'))
         ->assertRedirect(route('admin.login'));
 });
 
-test('el personal sin permiso no puede gestionar los cursos', function () {
+test('staff without permission cannot manage courses', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::PersonalAdministrativo->value);
 
@@ -54,7 +54,7 @@ test('el personal sin permiso no puede gestionar los cursos', function () {
         ->assertForbidden();
 });
 
-test('el administrador puede listar, crear, editar y eliminar cursos', function () {
+test('administrator can list, create, edit, and delete courses', function () {
     $admin = courseManager();
 
     $this->actingAs($admin)
@@ -101,7 +101,7 @@ test('el administrador puede listar, crear, editar y eliminar cursos', function 
     expect(Course::query()->count())->toBe(0);
 });
 
-test('el formulario valida los datos del curso', function () {
+test('the form validates course data', function () {
     $admin = courseManager();
 
     $this->actingAs($admin)
@@ -114,7 +114,7 @@ test('el formulario valida los datos del curso', function () {
         ->assertSessionHasErrors(['name', 'modality', 'duration_weeks']);
 });
 
-test('la landing solo publica los cursos de todo público', function () {
+test('the landing page solo publica los cursos de todo público', function () {
     Course::factory()->create([
         'name' => 'Curso público',
         'audience' => 'publico',
@@ -161,7 +161,7 @@ test('el egresado con título de docente ve los cursos de postgrado', function (
             ->where('courses.0.name', 'Especialización en Evaluación'));
 });
 
-test('la landing muestra solo los cursos activos desde la base de datos', function () {
+test('the landing page muestra solo los cursos activos desde la base de datos', function () {
     Course::factory()->create([
         'name' => 'Curso visible',
         'is_active' => true,

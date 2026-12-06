@@ -88,7 +88,7 @@ test('el docente sin materias asignadas no ve el perfil del estudiante', functio
         ->assertNotFound();
 });
 
-test('un estudiante no puede abrir el perfil público por la ruta docente', function () {
+test('a student cannot abrir el perfil público por la ruta docente', function () {
     ['student' => $student] = professorStudentScenario();
 
     $this->actingAs($student)

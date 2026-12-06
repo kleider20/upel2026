@@ -8,7 +8,7 @@ use App\Models\Subject;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('la landing se renderiza con las inscripciones cerradas antes de noviembre', function () {
+test('the landing page se renderiza con las inscripciones cerradas antes de noviembre', function () {
     $this->travelTo(Carbon::parse('2026-10-24T12:00:00-04:00'));
 
     $response = $this->get(route('landing'));
@@ -25,7 +25,7 @@ test('la landing se renderiza con las inscripciones cerradas antes de noviembre'
         );
 });
 
-test('la landing habilita las preinscripciones desde el 2 de noviembre', function () {
+test('the landing page habilita las preinscripciones desde el 2 de noviembre', function () {
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
     $response = $this->get(route('landing'));
@@ -39,7 +39,7 @@ test('la landing habilita las preinscripciones desde el 2 de noviembre', functio
         );
 });
 
-test('la landing informa de la fecha de cierre cuando la preinscripción ya terminó', function () {
+test('the landing page informa de la fecha de cierre cuando la preinscripción ya terminó', function () {
     $this->travelTo(Carbon::parse('2027-01-13T10:00:00-04:00'));
 
     $this->get(route('landing'))
@@ -52,7 +52,7 @@ test('la landing informa de la fecha de cierre cuando la preinscripción ya term
         );
 });
 
-test('la landing refleja el cierre manual de las preinscripciones', function () {
+test('the landing page refleja el cierre manual de las preinscripciones', function () {
     AdmissionWindowSetting::current()->update([
         'mode' => AdmissionWindowSetting::MODE_CLOSED,
     ]);
@@ -67,7 +67,7 @@ test('la landing refleja el cierre manual de las preinscripciones', function () 
         );
 });
 
-test('la landing habilita la inscripción regular desde enero de 2027', function () {
+test('the landing page habilita la inscripción regular desde enero de 2027', function () {
     $this->travelTo(Carbon::parse('2027-01-12T08:00:00-04:00'));
 
     $response = $this->get(route('landing'));
@@ -81,7 +81,7 @@ test('la landing habilita la inscripción regular desde enero de 2027', function
         );
 });
 
-test('la landing solo lista carreras con ofertas académicas activas', function () {
+test('the landing page solo lista carreras con ofertas académicas activas', function () {
     $offered = Career::factory()->create([
         'name' => 'Educación Primaria',
         'code' => 'EDPRI',
@@ -136,7 +136,7 @@ test('la landing solo lista carreras con ofertas académicas activas', function 
         );
 });
 
-test('la landing usa la modalidad de la única oferta activa de una carrera', function () {
+test('the landing page usa la modalidad de la única oferta activa de una carrera', function () {
     $career = Career::factory()->create([
         'name' => 'Lengua y Literatura',
         'code' => 'LENLI',
@@ -277,7 +277,7 @@ test('la página pública de una carrera muestra los bloques de libre elección 
         );
 });
 
-test('la landing pública de una carrera inactiva responde 404', function () {
+test('the landing page pública de una carrera inactiva responde 404', function () {
     Career::factory()->create([
         'code' => 'INACT',
         'is_active' => false,
@@ -287,7 +287,7 @@ test('la landing pública de una carrera inactiva responde 404', function () {
         ->assertNotFound();
 });
 
-test('la landing publica el claustro registrado en la base de datos', function () {
+test('the landing page publica el claustro registrado en la base de datos', function () {
     $doctor = ProfessorProfile::factory()->create([
         'employee_code' => 'PROF-001',
         'department' => 'Educación',
