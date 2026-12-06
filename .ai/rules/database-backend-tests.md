@@ -16,7 +16,8 @@
 4. **Regla de Migraciones:**
    - Nunca edites migraciones ya aplicadas. Para renombrar tablas o columnas existentes, crea migraciones nuevas reversibles (`Schema::rename`, `$table->renameColumn`) verificando compatibilidad tanto en MySQL como en SQLite.
 
-5. **Codificaci?n UTF-8 Estricta (Prohibido Mojibake / `?` en Tildes):**
-   - Todos los archivos `.php`, `.tsx`, `.ts`, `.md` y `.blade.php` deben guardarse estrictamente en **UTF-8 sin BOM**.
-   - **Prohibido** reescribir archivos con comandos de PowerShell (`Set-Content`, `Out-File`, `>`) sin especificar `-Encoding utf8NoBOM`, o usar scripts que lean/escriban en Latin-1/Windows-1252. Usa siempre herramientas nativas de edici?n de archivos o PHP/Node con UTF-8 expl?cito.
-   - Antes de finalizar cualquier tarea, verifica que ning?n archivo modificado contenga caracteres de reemplazo (`\uFFFD` o `?` en lugar de tildes/?).
+5. **Codificaci?n UTF-8 Estricta (Prohibido Mojibake / `?` en Tildes y `?`):**
+   - Todos los archivos `.php`, `.tsx`, `.ts`, `.md` y `.blade.php` deben escribirse y guardarse estrictamente en **UTF-8 sin BOM**.
+   - **Prohibido** escribir o modificar archivos mediante comandos de PowerShell (`Set-Content`, `Out-File`, `>`) sin `-Encoding utf8NoBOM`, o mediante scripts que lean/escriban en Latin-1/Windows-1252. Usa siempre herramientas nativas de edici?n o scripts con UTF-8 expl?cito.
+   - Antes de cerrar cualquier tarea, es obligatorio verificar que ning?n archivo modificado contenga caracteres corruptos (`\uFFFD` o `?` reemplazando vocales/?, p. ej. `Extensi?n`, `Pedag?gico`, `P?blico`).
+   - Si se modific? un seeder, ejecutar `php artisan db:seed` o `php artisan migrate:fresh --seed --force` para refrescar la base de datos con los datos corregidos.
