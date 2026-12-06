@@ -1,17 +1,22 @@
 # Reglas Permanentes de Base de Datos, Backend y Tests (UPEL 2026)
 
-1. **Código Interno 100 % en Inglés:**
-   - **Tablas y Columnas (`snake_case` inglés):** `campuses` (antes `nucleos`), `states` (`estados`), `municipalities` (`municipios`), `parishes` (`parroquias`), `campus_id`, `state_id`, `municipality_id`, `parish_id`, `name`, `full_name`, `code`, `is_active`, `is_principal`, `trash_*` (antes `papelera_*`), `national_id` (antes `cedula`).
-   - **Modelos, Relaciones, Controladores, Requests, Services, Enums y Métodos:** `Campus`, `State`, `Municipality`, `Parish`, `BelongsToCampus`, `AdminCampusController`, `AdminCurriculumController`, `ProcedureController`, `TrashController`, `isPrincipal()`.
-   - **Nombres de Tests (`Pest`):** Todas las descripciones de pruebas (`test('...')`, `it('...')`) deben escribirse en **inglés**.
+1. **C?digo Interno 100 % en Ingl?s:**
+   - **Tablas y Columnas (`snake_case` ingl?s):** `campuses` (antes `nucleos`), `states` (`estados`), `municipalities` (`municipios`), `parishes` (`parroquias`), `campus_id`, `state_id`, `municipality_id`, `parish_id`, `name`, `full_name`, `code`, `is_active`, `is_principal`, `trash_*` (antes `papelera_*`), `national_id` (antes `cedula`).
+   - **Modelos, Relaciones, Controladores, Requests, Services, Enums y M?todos:** `Campus`, `State`, `Municipality`, `Parish`, `BelongsToCampus`, `AdminCampusController`, `AdminCurriculumController`, `ProcedureController`, `TrashController`, `isPrincipal()`.
+   - **Nombres de Tests (`Pest`):** Todas las descripciones de pruebas (`test('...')`, `it('...')`) deben escribirse en **ingl?s**.
 
-2. **Comentarios y PHPDoc Bilingües (`EN` + `ES`) + Fórmulas:**
-   - Todos los comentarios de línea (`//`) y bloques PHPDoc/JSDoc (`/** ... */`) deben escribirse tanto en **inglés** como en **español** (inglés primero, español debajo o separado por `|`).
-   - **Obligatorio en código complejo y fórmulas:** Siempre que se escriba o modifique una **fórmula matemática** (escalas 1-20 a 1-10, promedios, ponderaciones, conteo de créditos/UC), una **regla de negocio compleja** (suspensiones, ventanas automáticas, aislamiento multi-sede, movimiento de expedientes) o una **consulta crítica**, se debe agregar un comentario bilingüe explicando qué hace y por qué.
-   - Evita comentarios obvios en código trivial o autoexplicativo.
+2. **Comentarios y PHPDoc Biling?es (`EN` + `ES`) + F?rmulas:**
+   - Todos los comentarios de l?nea (`//`) y bloques PHPDoc/JSDoc (`/** ... */`) deben escribirse tanto en **ingl?s** como en **espa?ol** (ingl?s primero, espa?ol debajo o separado por `|`).
+   - **Obligatorio en c?digo complejo y f?rmulas:** Siempre que se escriba o modifique una **f?rmula matem?tica** (escalas 1-20 a 1-10, promedios, ponderaciones, conteo de cr?ditos/UC), una **regla de negocio compleja** (suspensiones, ventanas autom?ticas, aislamiento multi-sede, movimiento de expedientes) o una **consulta cr?tica**, se debe agregar un comentario biling?e explicando qu? hace y por qu?.
+   - Evita comentarios obvios en c?digo trivial o autoexplicativo.
 
-3. **Contenido Visible al Usuario 100 % en Español:**
-   - Textos de interfaz (UI), mensajes de validación (`messages()`), correos, PDFs, etiquetas de enums (`label()`) y valores de datos institucionales deben permanecer siempre en **español**.
+3. **Contenido Visible al Usuario 100 % en Espa?ol:**
+   - Textos de interfaz (UI), mensajes de validaci?n (`messages()`), correos, PDFs, etiquetas de enums (`label()`) y valores de datos institucionales deben permanecer siempre en **espa?ol**.
 
 4. **Regla de Migraciones:**
    - Nunca edites migraciones ya aplicadas. Para renombrar tablas o columnas existentes, crea migraciones nuevas reversibles (`Schema::rename`, `$table->renameColumn`) verificando compatibilidad tanto en MySQL como en SQLite.
+
+5. **Codificaci?n UTF-8 Estricta (Prohibido Mojibake / `?` en Tildes):**
+   - Todos los archivos `.php`, `.tsx`, `.ts`, `.md` y `.blade.php` deben guardarse estrictamente en **UTF-8 sin BOM**.
+   - **Prohibido** reescribir archivos con comandos de PowerShell (`Set-Content`, `Out-File`, `>`) sin especificar `-Encoding utf8NoBOM`, o usar scripts que lean/escriban en Latin-1/Windows-1252. Usa siempre herramientas nativas de edici?n de archivos o PHP/Node con UTF-8 expl?cito.
+   - Antes de finalizar cualquier tarea, verifica que ning?n archivo modificado contenga caracteres de reemplazo (`\uFFFD` o `?` en lugar de tildes/?).

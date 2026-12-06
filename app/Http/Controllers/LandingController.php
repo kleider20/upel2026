@@ -112,7 +112,8 @@ class LandingController extends Controller
     }
 
     /**
-     * Cursos y talleres de todo público, del más nuevo al más antiguo.
+     * EN: Active continuing-education offers for the landing (excludes postgrado-only).
+     * ES: Ofertas de formaci?n continua activas para la landing (excluye postgrado).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -120,13 +121,20 @@ class LandingController extends Controller
     {
         return Course::query()
             ->where('is_active', true)
-            ->where('audience', 'publico')
+            ->whereIn('audience', ['publico', 'profesionales_no_docentes', 'docente'])
             ->latest()
             ->orderByDesc('id')
             ->get()
             ->map(static fn (Course $course, int $index): array => [
                 'id' => $course->id,
                 'name' => $course->name,
+                'category' => $course->category,
+                'category_label' => $course->categoryLabel(),
+                'vicerrectorado' => $course->vicerrectorado,
+                'vicerrectorado_label' => $course->vicerrectoradoLabel(),
+                'audience' => $course->audience,
+                'audience_label' => $course->audienceLabel(),
+                'audience_requirement' => $course->audienceRequirementLabel(),
                 'description' => $course->description,
                 'modality' => $course->modalityLabel(),
                 'duration' => $course->duration_weeks.' semanas',

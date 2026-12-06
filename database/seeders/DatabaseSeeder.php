@@ -15,12 +15,12 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 /**
- * Default seed entry point: `php artisan db:seed`.
- * Semilla por defecto: `php artisan db:seed`.
+ * EN: Default seed entry point: `php artisan db:seed`.
+ * ES: Semilla por defecto: `php artisan db:seed`.
  *
- * Seeds CoreSeeder + demo data. For production use
+ * EN: Seeds CoreSeeder + demo data. For production use
  * `php artisan db:seed --class=CoreSeeder`.
- * Siembra CoreSeeder + datos demo. Para producci?n usa
+ * ES: Siembra CoreSeeder + datos demo. Para producci?n usa
  * `php artisan db:seed --class=CoreSeeder`.
  */
 class DatabaseSeeder extends Seeder
@@ -31,7 +31,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CoreSeeder::class,
-            CampusesSeeder::class,
             SystemSettingSeeder::class,
             DatabaseConnectionSeeder::class,
             AcademicSeeder::class,

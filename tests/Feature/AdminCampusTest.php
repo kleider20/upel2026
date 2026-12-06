@@ -57,19 +57,19 @@ test('a campus can be created with geography and assigned a unique automatic cod
     $this->actingAs(campusesManager())
         ->post(route('admin.campuses.store'), [
             ...$location,
-            'name' => 'La Guaira – Macuto',
-            'full_name' => 'Escuela de Artes La Guaira - Macuto',
+            'name' => 'La Guaira - Caraballeda',
+            'full_name' => 'Escuela de Artes La Guaira - Caraballeda',
         ])
         ->assertRedirect(route('admin.campuses.index'))
         ->assertSessionHasNoErrors();
 
-    $campus = Campus::query()->where('name', 'La Guaira – Macuto')->firstOrFail();
+    $campus = Campus::query()->where('name', 'La Guaira - Caraballeda')->firstOrFail();
 
     expect($campus->state_id)->toBe($location['state_id'])
         ->and($campus->municipality_id)->toBe($location['municipality_id'])
         ->and($campus->parish_id)->toBe($location['parish_id'])
         ->and($campus->code)->not->toBe('')
-        ->and($campus->slug)->toBe('la-guaira-macuto')
+        ->and($campus->slug)->toBe('la-guaira-caraballeda')
         ->and($campus->is_active)->toBeTrue();
 });
 
@@ -210,9 +210,9 @@ test('campuses index renders campuses with geography', function () {
     Campus::query()->create([
         ...$location,
         'code' => 'LG-TST',
-        'name' => 'La Guaira – Macuto',
-        'full_name' => 'Escuela de Artes La Guaira - Macuto',
-        'slug' => 'la-guaira-macuto',
+        'name' => 'La Guaira - Caraballeda',
+        'full_name' => 'Escuela de Artes La Guaira - Caraballeda',
+        'slug' => 'la-guaira-caraballeda',
         'is_active' => true,
     ]);
 
@@ -222,7 +222,7 @@ test('campuses index renders campuses with geography', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/campuses/index')
             ->where('campuses', fn (Collection $campuses) => $campuses->contains(
-                fn (array $campus): bool => $campus['name'] === 'La Guaira – Macuto'
+                fn (array $campus): bool => $campus['name'] === 'La Guaira - Caraballeda'
                     && $campus['state'] === 'La Guaira',
             )));
 });

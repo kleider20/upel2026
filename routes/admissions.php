@@ -14,8 +14,11 @@ Route::prefix('preinscripcion')
         Route::post('validar-identidad', [AdmissionController::class, 'checkIdentity'])
             ->middleware('throttle:20,1')
             ->name('identity');
-        Route::get('state', [AdmissionLookupController::class, 'index'])->name('lookup');
-        Route::post('state', [AdmissionLookupController::class, 'lookup'])
+        // Backward compatibility: preinscripcion/state -> preinscripcion/estado | Retrocompatibilidad.
+        Route::redirect('state', 'estado');
+
+        Route::get('estado', [AdmissionLookupController::class, 'index'])->name('lookup');
+        Route::post('estado', [AdmissionLookupController::class, 'lookup'])
             ->middleware('throttle:8,1')
             ->name('lookup.submit');
 

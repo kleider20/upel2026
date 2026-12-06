@@ -23,7 +23,7 @@ Route::middleware(['auth', 'verified', 'password.defined'])->group(function () {
         ->middleware(RequirePassword::class)
         ->name('security.edit');
 
-    Route::put('configuracion/password', [SecurityController::class, 'update'])
+    Route::put('configuracion/contrasena', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('security.password.update');
 
@@ -31,7 +31,8 @@ Route::middleware(['auth', 'verified', 'password.defined'])->group(function () {
 
     // Old URLs -> new | URLs antiguas -> nuevas
     Route::redirect('settings/security', '/configuracion/seguridad');
-    Route::redirect('settings/password', '/configuracion/password');
+    Route::redirect('settings/password', '/configuracion/contrasena');
+    Route::redirect('configuracion/password', '/configuracion/contrasena');
     Route::redirect('settings/appearance', '/configuracion/apariencia');
 });
 

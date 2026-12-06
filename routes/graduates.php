@@ -12,7 +12,7 @@ Route::middleware('permission:portal.graduado')
     ->name('graduate.')
     ->group(function () {
         // Backward compatibility: /dashboard/graduado/record -> /dashboard/graduado/registro | Retrocompatibilidad: /dashboard/graduado/record -> /dashboard/graduado/registro
-        Route::redirect('record', 'registro');
+        Route::redirect('record', 'registro')->name('record.legacy');
 
         Route::get('registro', [DashboardController::class, 'graduateRecord'])->name('record');
         Route::get('programas', [DashboardController::class, 'graduatePrograms'])->name('programs');

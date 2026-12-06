@@ -9,11 +9,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Curso, taller o diplomado de formación continua publicado en la landing.
+ * Continuing-education offering published on the landing page.
+ * Oferta de formaci?n continua publicada en la landing.
  */
 #[Fillable([
     'campus_id',
     'name',
+    'category',
+    'vicerrectorado',
     'description',
     'modality',
     'duration_weeks',
@@ -33,21 +36,54 @@ class Course extends Model
     use HasFactory;
 
     /**
-     * Público al que va dirigida la oferta.
+     * EN: Available offer categories.
+     * ES: Categor?as disponibles de la oferta.
+     *
+     * @return array<string, string>
+     */
+    public static function categories(): array
+    {
+        return [
+            'diplomado' => 'Diplomado / Programa',
+            'curso' => 'Curso',
+            'taller' => 'Taller',
+        ];
+    }
+
+    /**
+     * EN: Available vice-rectorates (organizational owners).
+     * ES: Vicerrectorados disponibles (responsables organizacionales).
+     *
+     * @return array<string, string>
+     */
+    public static function vicerrectorados(): array
+    {
+        return [
+            'extension' => 'Extensi?n',
+            'docencia' => 'Docencia',
+            'investigacion_postgrado' => 'Investigaci?n y Postgrado',
+        ];
+    }
+
+    /**
+     * EN: Target audiences.
+     * ES: P?blico objetivo.
      *
      * @return array<string, string>
      */
     public static function audiences(): array
     {
         return [
-            'publico' => 'Todo público',
-            'docente' => 'Docentes en servicio',
-            'postgrado' => 'Egresados con título de docente',
+            'publico' => 'Todo p?blico',
+            'profesionales_no_docentes' => 'Profesionales no docentes',
+            'docente' => 'Exclusivo docentes',
+            'postgrado' => 'Postgrado',
         ];
     }
 
     /**
-     * Colores disponibles para el banner de la tarjeta.
+     * EN: Banner colors for the card.
+     * ES: Colores disponibles para el banner de la tarjeta.
      *
      * @return array<string, string>
      */
@@ -64,7 +100,8 @@ class Course extends Model
     }
 
     /**
-     * Modalidades disponibles en el formulario administrativo.
+     * EN: Available modalities.
+     * ES: Modalidades disponibles.
      *
      * @return array<string, string>
      */
@@ -78,7 +115,8 @@ class Course extends Model
     }
 
     /**
-     * Iconos disponibles para la tarjeta de la landing.
+     * EN: Available card icons.
+     * ES: Iconos disponibles para la tarjeta.
      *
      * @return array<string, string>
      */
@@ -86,16 +124,17 @@ class Course extends Model
     {
         return [
             'monitor' => 'Monitor (docencia virtual)',
-            'brain' => 'Cerebro (neuroeducación)',
-            'checklist' => 'Lista (evaluación)',
-            'mic' => 'Micrófono (oratoria)',
+            'brain' => 'Cerebro (neuroeducaci?n)',
+            'checklist' => 'Lista (evaluaci?n)',
+            'mic' => 'Micr?fono (oratoria)',
             'sparkles' => 'Destellos (inteligencia artificial)',
-            'heart' => 'Corazón (primeros auxilios)',
+            'heart' => 'Coraz?n (primeros auxilios)',
         ];
     }
 
     /**
-     * Degradado aplicado cuando no hay imagen propia.
+     * EN: Gradient used when there is no custom image.
+     * ES: Degradado aplicado cuando no hay imagen propia.
      */
     public function gradient(): string
     {
@@ -110,7 +149,8 @@ class Course extends Model
     }
 
     /**
-     * URL de la imagen del banner, si se subió una.
+     * EN: Public URL for the banner image.
+     * ES: URL p?blica de la imagen del banner.
      */
     public function imageUrl(): ?string
     {
@@ -119,20 +159,63 @@ class Course extends Model
             : null;
     }
 
+    /**
+     * EN: Human label for category.
+     * ES: Etiqueta legible de la categor?a.
+     */
+    public function categoryLabel(): string
+    {
+        return self::categories()[$this->category] ?? 'Curso';
+    }
+
+    /**
+     * EN: Human label for vicerrectorado.
+     * ES: Etiqueta legible del vicerrectorado.
+     */
+    public function vicerrectoradoLabel(): string
+    {
+        return self::vicerrectorados()[$this->vicerrectorado] ?? 'Extensi?n';
+    }
+
+    /**
+     * EN: Human label for audience.
+     * ES: Etiqueta legible del p?blico objetivo.
+     */
     public function audienceLabel(): string
     {
-        return self::audiences()[$this->audience] ?? 'Todo público';
+        return self::audiences()[$this->audience] ?? 'Todo p?blico';
     }
 
-    /** Los cursos con núcleo nulo pertenecen al núcleo principal. */
-    public function inheritsPrincipalCampus(): bool
-    {
-        return true;
-    }
-
+    /**
+     * EN: Human label for modality.
+     * ES: Etiqueta legible de la modalidad.
+     */
     public function modalityLabel(): string
     {
         return self::modalities()[$this->modality] ?? 'Online';
+    }
+
+    /**
+     * EN: Short requirement label shown on public cards.
+     * ES: Etiqueta corta de requisito mostrada en tarjetas p?blicas.
+     */
+    public function audienceRequirementLabel(): string
+    {
+        return match ($this->audience) {
+            'profesionales_no_docentes' => 'Para profesionales no docentes',
+            'docente' => 'Exclusivo docentes',
+            'postgrado' => 'Postgrado (t?tulo docente)',
+            default => 'Todo p?blico',
+        };
+    }
+
+    /**
+     * EN: Courses with null campus belong to the principal campus.
+     * ES: Los cursos con sede nula pertenecen a la sede principal.
+     */
+    public function inheritsPrincipalCampus(): bool
+    {
+        return true;
     }
 
     /**

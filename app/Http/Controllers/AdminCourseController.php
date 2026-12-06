@@ -15,7 +15,8 @@ use Inertia\Response;
 class AdminCourseController extends Controller
 {
     /**
-     * Listado de cursos y talleres publicados en la landing.
+     * EN: List continuing-education offerings shown on the landing page.
+     * ES: Listado de cursos/talleres/diplomados publicados en la landing.
      */
     public function index(Request $request): Response
     {
@@ -25,6 +26,10 @@ class AdminCourseController extends Controller
             ->map(static fn (Course $course): array => [
                 'id' => $course->id,
                 'name' => $course->name,
+                'category' => $course->category,
+                'category_label' => $course->categoryLabel(),
+                'vicerrectorado' => $course->vicerrectorado,
+                'vicerrectorado_label' => $course->vicerrectoradoLabel(),
                 'description' => $course->description,
                 'modality' => $course->modality,
                 'modality_label' => $course->modalityLabel(),
@@ -32,6 +37,7 @@ class AdminCourseController extends Controller
                 'workload_hours' => $course->workload_hours,
                 'price' => $course->price,
                 'icon' => $course->icon,
+                'audience' => $course->audience,
                 'audience_label' => $course->audienceLabel(),
                 'color' => $course->color,
                 'image_url' => $course->imageUrl(),
@@ -55,7 +61,8 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Formulario de creación de un curso o taller.
+     * EN: Show create form.
+     * ES: Formulario de creaci?n de un curso o taller.
      */
     public function create(Request $request): Response
     {
@@ -63,6 +70,8 @@ class AdminCourseController extends Controller
 
         return Inertia::render('admin/courses/form', [
             'course' => null,
+            'categories' => $this->options(Course::categories()),
+            'vicerrectorados' => $this->options(Course::vicerrectorados()),
             'modalities' => $this->options(Course::modalities()),
             'icons' => $this->options(Course::icons()),
             'audiences' => $this->options(Course::audiences()),
@@ -71,7 +80,8 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Registra un nuevo curso o taller.
+     * EN: Store a new course.
+     * ES: Registra un nuevo curso o taller.
      */
     public function store(CourseRequest $request): RedirectResponse
     {
@@ -90,7 +100,8 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Formulario de edición de un curso o taller.
+     * EN: Show edit form.
+     * ES: Formulario de edici?n de un curso o taller.
      */
     public function edit(Request $request, Course $course): Response
     {
@@ -100,6 +111,8 @@ class AdminCourseController extends Controller
             'course' => [
                 'id' => $course->id,
                 'name' => $course->name,
+                'category' => $course->category,
+                'vicerrectorado' => $course->vicerrectorado,
                 'description' => $course->description,
                 'modality' => $course->modality,
                 'duration_weeks' => $course->duration_weeks,
@@ -111,6 +124,8 @@ class AdminCourseController extends Controller
                 'image_url' => $course->imageUrl(),
                 'is_active' => $course->is_active,
             ],
+            'categories' => $this->options(Course::categories()),
+            'vicerrectorados' => $this->options(Course::vicerrectorados()),
             'modalities' => $this->options(Course::modalities()),
             'icons' => $this->options(Course::icons()),
             'audiences' => $this->options(Course::audiences()),
@@ -119,7 +134,8 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Actualiza un curso o taller.
+     * EN: Update a course.
+     * ES: Actualiza un curso o taller.
      */
     public function update(CourseRequest $request, Course $course): RedirectResponse
     {
@@ -142,7 +158,8 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Elimina un curso o taller de la landing.
+     * EN: Delete a course.
+     * ES: Elimina un curso o taller.
      */
     public function destroy(Request $request, Course $course): RedirectResponse
     {
@@ -157,11 +174,12 @@ class AdminCourseController extends Controller
     }
 
     /**
-     * Cursos, del más nuevo al más antiguo.
+     * EN: Courses ordered newest first.
+     * ES: Cursos, del m?s nuevo al m?s antiguo.
      *
      * @return Collection<int, Course>
      */
-    private function courses()
+    private function courses(): Collection
     {
         return Course::query()
             ->latest()

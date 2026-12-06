@@ -242,7 +242,7 @@ test('reintentar una revisión rechazada la elimina y mueve el archivo a la pape
 });
 
 test('sin permiso de núcleo no se puede mover un documento a otro núcleo', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $source = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $target = revisionAdmission('22222222', $otro->id, AdmissionDocumentType::NotasCertificadas->value);
 
@@ -260,7 +260,7 @@ test('sin permiso de núcleo no se puede mover un documento a otro núcleo', fun
 });
 
 test('Mover documento entre núcleos exige admissions.move-nucleo + users.move-nucleo + users.manage', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $source = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $target = revisionAdmission('22222222', $otro->id, AdmissionDocumentType::NotasCertificadas->value);
 
@@ -291,7 +291,7 @@ test('admissions.move-nucleo es otorgable pero exige users.move-nucleo y users.m
 });
 
 test('un usuario sin permiso no can change de núcleo', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $admission = revisionAdmission('11111111', 1);
 
     $this->actingAs(revisionActor(Role::CoordinadorAcademico, 1))
@@ -304,7 +304,7 @@ test('un usuario sin permiso no can change de núcleo', function () {
 });
 
 test('cambiar de núcleo mueve carpeta, documentos, admisión, usuario y perfil sin tocar historial académico', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $user = User::factory()->create(['campus_id' => 1]);
     $admission = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $admission->update(['converted_user_id' => $user->id]);
@@ -349,7 +349,7 @@ test('cambiar de núcleo mueve carpeta, documentos, admisión, usuario y perfil 
 });
 
 test('cambiar de núcleo con carpeta destino existente fusiona sin sobrescribir', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $admission = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $document = $admission->documents()->firstOrFail();
 
@@ -374,7 +374,7 @@ test('cambiar de núcleo con carpeta destino existente fusiona sin sobrescribir'
 });
 
 test('la búsqueda de destinos requiere dos caracteres, acota núcleo y limita a veinte', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
 
     Admission::factory()->create(['campus_id' => 1, 'first_name' => 'Ana', 'last_name' => 'Pérez', 'id_number' => '10000001']);
     Admission::factory()->create(['campus_id' => $otro->id, 'first_name' => 'Ana', 'last_name' => 'Gómez', 'id_number' => '10000002']);
@@ -432,7 +432,7 @@ test('admin no can edit sus propios permisos', function () {
 });
 
 test('users.move-nucleo cambia solo usuario y perfil', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $user = User::factory()->create(['campus_id' => 1]);
     $profile = StudentProfile::factory()->create(['user_id' => $user->id, 'campus_id' => 1]);
 
@@ -454,7 +454,7 @@ test('users.move-nucleo cambia solo usuario y perfil', function () {
 });
 
 test('users.move-nucleo requiere users.manage', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $user = User::factory()->create(['campus_id' => 1]);
     $actor = revisionActor(Role::CoordinadorAcademico, 1);
     $actor->givePermissionTo(Permission::UsersMoveCampus->value);
@@ -469,7 +469,7 @@ test('users.move-nucleo requiere users.manage', function () {
 });
 
 test('campus_id null no se trata como núcleo LG id=1', function () {
-    $lg = Campus::query()->where('code', 'LG')->firstOrFail();
+    $lg = Campus::query()->where('code', 'LG-01')->firstOrFail();
     $admission = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $admission->update(['campus_id' => null]);
 
@@ -489,7 +489,7 @@ test('campus_id null no se trata como núcleo LG id=1', function () {
 });
 
 test('cambiar de núcleo registra historial y permite rollback admin si nada cambió después', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $user = User::factory()->create(['campus_id' => 1]);
     $admission = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $admission->update(['converted_user_id' => $user->id]);

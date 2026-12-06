@@ -7,15 +7,15 @@ use Database\Seeders\SuperAdmin\SuperAdminSeeder;
 use Illuminate\Database\Seeder;
 
 /**
- * Minimal production data: roles, permissions, geography and superadmin.
- * Datos m?nimos de producci?n: roles, permisos, geograf?a y superadmin.
+ * EN: Minimal production data: roles, permissions, geography, campuses and superadmin.
+ * ES: Datos mínimos de producción: roles, permisos, geografía, sedes y superadmin.
  *
- * Does not create demo campuses or demo users. A fresh install is completed with
+ * EN: Does not create demo users. A fresh install is completed with
  * `php artisan migrate` + `php artisan db:seed --class=CoreSeeder`; the
- * superadmin creates campuses and deans from the panel or CLI.
- * No crea sedes demo ni usuarios demo. Una instalaci?n nueva se completa con
+ * superadmin creates deans and operational users from the panel or CLI.
+ * ES: No crea usuarios demo. Una instalación nueva se completa con
  * `php artisan migrate` + `php artisan db:seed --class=CoreSeeder`; el
- * superadministrador crea las sedes y decanos desde el panel o por CLI.
+ * superadministrador crea decanos y usuarios operativos desde el panel o por CLI.
  */
 class CoreSeeder extends Seeder
 {
@@ -24,6 +24,7 @@ class CoreSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             StatesSeeder::class,
+            CampusesSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

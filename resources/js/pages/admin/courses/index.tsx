@@ -15,6 +15,10 @@ type CourseRow = {
     id: number;
     name: string;
     description: string;
+    category: string;
+    category_label: string;
+    vicerrectorado: string;
+    vicerrectorado_label: string;
     modality_label: string;
     duration_weeks: number;
     workload_hours: number;
@@ -40,7 +44,8 @@ type Props = {
 };
 
 /**
- * Listado de cursos y talleres de formación continua.
+ * EN: Admin list of continuing-education offers.
+ * ES: Listado administrativo de ofertas de formaci?n continua.
  */
 export default function AdminCoursesIndex({
     courses,
@@ -48,196 +53,164 @@ export default function AdminCoursesIndex({
     can_manage,
 }: Props) {
     const deleteCourse = (course: CourseRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar "${course.name}"? El curso dejará de mostrarse en la landing.`,
-        );
-
-        if (confirmed) {
-            router.delete(course.delete_url, { preserveScroll: true });
+        if (!confirm(`?Eliminar "${course.name}"? Esta acci?n no se puede deshacer.`)) {
+            return;
         }
+
+        router.delete(course.delete_url);
     };
 
     return (
-        <>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
             <Head title="Cursos y talleres" />
 
-            <div className="space-y-6">
-                <PageHeader
-                    eyebrow="Contenido de la landing"
-                    title="Cursos y talleres"
-                    description="Gestiona la sección de formación continua: modalidad, duración, carga horaria e inversión de cada curso o taller."
-                    actions={
-                        <div className="flex flex-wrap items-center gap-2">
-                            {can_manage && (
-                                <Link
-                                    href={coursesCreate()}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800"
-                                >
-                                    <Plus className="h-3.5 w-3.5" />
-                                    Nuevo curso
-                                </Link>
-                            )}
-                            <Link
-                                href={adminDashboard()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <ArrowLeft className="h-4 w-4" />
-                                Volver al panel
-                            </Link>
-                        </div>
-                    }
-                />
+            <Link
+                href={adminDashboard().url}
+                className="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-upel-blue"
+            >
+                <ArrowLeft className="size-4" />
+                Volver al panel
+            </Link>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {stats.map((stat) => (
-                        <div
-                            key={stat.label}
-                            className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card"
+            <PageHeader
+                eyebrow="Formaci?n continua"
+                title="Cursos y talleres"
+                description="Crea y administra la oferta que se muestra en la landing. Las ofertas se ordenan por fecha de carga, de m?s nueva a m?s antigua."
+                actions={
+                    can_manage ? (
+                        <Link
+                            href={coursesCreate().url}
+                            className="inline-flex items-center gap-2 rounded-full bg-upel-blue px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-upel-blue-dark"
                         >
-                            <p className="text-[0.66rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                                {stat.label}
-                            </p>
-                            <p className="mt-2 font-display text-2xl leading-none font-bold text-upel-navy dark:text-foreground">
-                                {stat.value}
-                            </p>
-                            <span
-                                className={cn(
-                                    'mt-3 inline-flex h-1.5 w-10 rounded-full',
-                                    toneClasses[stat.tone as Tone] ??
-                                        toneClasses.blue,
-                                )}
-                                aria-hidden="true"
-                            />
-                        </div>
-                    ))}
-                </section>
+                            <Plus className="size-4" />
+                            Nuevo curso
+                        </Link>
+                    ) : undefined
+                }
+            />
 
-                <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                        <div>
-                            <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                Formación continua publicada
-                            </h2>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Se muestran del más nuevo al más antiguo. Solo
-                                los de todo público aparecen en la landing; los
-                                de postgrado y docentes se ofertan en el portal
-                                del graduado.
-                            </p>
-                        </div>
-                        <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.65rem] font-bold text-muted-foreground ring-1 ring-border dark:bg-muted">
-                            {courses.length} registros
-                        </span>
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {stats.map((stat) => (
+                    <article
+                        key={stat.label}
+                        className={cn(
+                            'rounded-[1.5rem] border p-5 shadow-sm',
+                            toneClasses[(stat.tone as Tone)] ?? toneClasses.slate,
+                        )}
+                    >
+                        <p className="text-xs font-semibold tracking-[0.18em] uppercase opacity-70">
+                            {stat.label}
+                        </p>
+                        <p className="mt-3 text-3xl font-semibold">{stat.value}</p>
+                    </article>
+                ))}
+            </section>
+
+            <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_10px_35px_-24px_rgba(15,23,42,0.35)]">
+                <div className="border-b border-slate-100 px-6 py-5">
+                    <h2 className="font-display text-2xl font-semibold text-upel-blue">
+                        Oferta publicada
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                        Solo las ofertas activas aparecen en la landing para su p?blico objetivo.
+                    </p>
+                </div>
+
+                {courses.length === 0 ? (
+                    <div className="p-6">
+                        <EmptyState
+                            icon={GraduationCap}
+                            title="No hay cursos ni talleres"
+                            description="Crea la primera oferta de formaci?n continua para mostrarla en la landing."
+                        />
                     </div>
-
-                    {courses.length === 0 ? (
-                        <div className="p-5">
-                            <EmptyState
-                                icon={GraduationCap}
-                                title="Sin cursos ni talleres"
-                                description="Crea el primer curso para mostrarlo en la landing."
-                            />
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-                                <thead>
-                                    <tr className="bg-upel-cloud/70 dark:bg-muted/50">
-                                        {[
-                                            'Curso',
-                                            'Modalidad',
-                                            'Duración',
-                                            'Carga',
-                                            'Inversión',
-                                            'Dirigido a',
-                                            'Estado',
-                                            'Acciones',
-                                        ].map((label) => (
-                                            <th
-                                                key={label}
-                                                scope="col"
-                                                className="px-5 py-2.5 text-[0.6rem] font-bold tracking-[0.12em] whitespace-nowrap text-muted-foreground uppercase"
-                                            >
-                                                {label}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {courses.map((course) => (
-                                        <tr
-                                            key={course.id}
-                                            className="transition-colors hover:bg-upel-cloud/50 dark:hover:bg-muted/30"
-                                        >
-                                            <td className="max-w-[280px] px-5 py-3.5">
-                                                <p className="text-xs font-bold text-upel-navy dark:text-foreground">
-                                                    {course.name}
-                                                </p>
-                                                <p className="mt-0.5 line-clamp-1 text-[0.68rem] text-muted-foreground">
-                                                    {course.description}
-                                                </p>
-                                            </td>
-                                            <td className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">
-                                                {course.modality_label}
-                                            </td>
-                                            <td className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">
-                                                {course.duration_weeks} semanas
-                                            </td>
-                                            <td className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">
-                                                {course.workload_hours} h
-                                            </td>
-                                            <td className="px-5 py-3.5 text-xs font-bold text-upel-navy dark:text-foreground">
-                                                {course.price}
-                                            </td>
-                                            <td className="px-5 py-3.5 text-xs font-semibold text-muted-foreground">
-                                                {course.audience_label}
-                                            </td>
-                                            <td className="px-5 py-3.5">
-                                                <ToneBadge
-                                                    tone={
-                                                        course.is_active
-                                                            ? 'green'
-                                                            : ('slate' as Tone)
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-slate-100 text-sm">
+                            <thead className="bg-slate-50/80 text-left text-xs font-semibold tracking-[0.16em] text-slate-500 uppercase">
+                                <tr>
+                                    <th className="px-6 py-4">Oferta</th>
+                                    <th className="px-6 py-4">Categor?a / Vicerrectorado</th>
+                                    <th className="px-6 py-4">P?blico</th>
+                                    <th className="px-6 py-4">Modalidad</th>
+                                    <th className="px-6 py-4">Carga</th>
+                                    <th className="px-6 py-4">Inversi?n</th>
+                                    <th className="px-6 py-4">Estado</th>
+                                    {can_manage && <th className="px-6 py-4 text-right">Acciones</th>}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {courses.map((course) => (
+                                    <tr key={course.id} className="align-top">
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-start gap-4">
+                                                <div
+                                                    className="mt-0.5 size-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
+                                                    style={
+                                                        course.image_url
+                                                            ? {
+                                                                  backgroundImage: `url(${course.image_url})`,
+                                                                  backgroundPosition: 'center',
+                                                                  backgroundSize: 'cover',
+                                                              }
+                                                            : undefined
                                                     }
                                                 >
-                                                    {course.is_active
-                                                        ? 'Activo'
-                                                        : 'Inactivo'}
-                                                </ToneBadge>
+                                                    {!course.image_url && (
+                                                        <div className="flex h-full items-center justify-center text-slate-400">
+                                                            <GraduationCap className="size-5" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    <p className="font-semibold text-slate-900">{course.name}</p>
+                                                    <p className="mt-1 max-w-md text-slate-500">{course.description}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-600">
+                                            <p className="font-medium text-slate-800">{course.category_label}</p>
+                                            <p className="mt-1 text-xs text-slate-500">{course.vicerrectorado_label}</p>
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-600">{course.audience_label}</td>
+                                        <td className="px-6 py-4 text-slate-600">{course.modality_label}</td>
+                                        <td className="px-6 py-4 text-slate-600">
+                                            {course.duration_weeks} semanas ? {course.workload_hours} h
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-600">{course.price}</td>
+                                        <td className="px-6 py-4">
+                                            <ToneBadge tone={(course.is_active ? 'green' : 'slate') as Tone}>
+                                                {course.is_active ? 'Activo' : 'Inactivo'}
+                                            </ToneBadge>
+                                        </td>
+                                        {can_manage && (
+                                            <td className="px-6 py-4">
+                                                <div className="flex justify-end gap-2">
+                                                    <Link
+                                                        href={course.edit_url}
+                                                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-upel-blue/30 hover:text-upel-blue"
+                                                    >
+                                                        <Pencil className="size-3.5" />
+                                                        Editar
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteCourse(course)}
+                                                        className="inline-flex items-center gap-2 rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50"
+                                                    >
+                                                        <Trash2 className="size-3.5" />
+                                                        Eliminar
+                                                    </button>
+                                                </div>
                                             </td>
-                                            <td className="px-5 py-3.5">
-                                                {can_manage && (
-                                                    <div className="flex items-center gap-2">
-                                                        <Link
-                                                            href={course.edit_url}
-                                                            aria-label={`Editar ${course.name}`}
-                                                            className="rounded-lg p-1.5 text-upel-blue transition-colors hover:bg-upel-cloud dark:hover:bg-muted"
-                                                        >
-                                                            <Pencil className="h-4 w-4" />
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                deleteCourse(
-                                                                    course,
-                                                                )
-                                                            }
-                                                            aria-label={`Eliminar ${course.name}`}
-                                                            className="rounded-lg p-1.5 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
-                                                        >
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
-            </div>
-        </>
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        </div>
     );
 }

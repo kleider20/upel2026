@@ -69,7 +69,7 @@ test('coordinador, decano, admin y superadmin pueden gestionar el directorio', f
 });
 
 test('el directorio lista expedientes del núcleo del operador', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
 
     directoryAdmission('12345678');
     directoryAdmission('87654321', $otro->id);
@@ -114,7 +114,7 @@ test('el directorio pagina cincuenta expedientes por página', function () {
 });
 
 test('la búsqueda del directorio se aplica a todo el conjunto y respeta el núcleo', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
 
     Admission::factory()->create(['campus_id' => 1, 'first_name' => 'Ana', 'last_name' => 'Pérez']);
     Admission::factory()->create(['campus_id' => $otro->id, 'first_name' => 'Ana', 'last_name' => 'Gómez']);
@@ -250,7 +250,7 @@ test('un archivo huérfano puede adjuntarse a un expediente', function () {
 });
 
 test('un coordinador no puede adjuntar archivos de otro núcleo', function () {
-    $otro = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $admission = directoryAdmission('12345678', $otro->id);
     Storage::disk('local')->put('admissions/'.$otro->id.'/99999999/cedula/huerfano.pdf', 'sin registro');
 

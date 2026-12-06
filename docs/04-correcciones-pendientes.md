@@ -101,14 +101,6 @@ el esfuerzo de resolución.
   con datos reales (miles de inscripciones) será lento.
 - **Solución:** paginación y búsqueda del lado del servidor.
 
-### P-14 · Ruta comodín `admin/{module}`
-
-- **Archivo:** `routes/admin.php`
-- **Problema:** cualquier ruta futura bajo `admin/` (por ejemplo `admin/settings`) sería
-  capturada por el comodín si se declara después.
-- **Solución:** declarar rutas específicas antes del comodín o restringir el parámetro
-  con `whereIn` a las claves del catálogo.
-
 ### P-15 · Respuesta del controlador estudiantil ante rol incorrecto
 
 - **Archivo:** `app/Http/Controllers/Student/DashboardController.php` (`renderPage()`)
@@ -119,7 +111,7 @@ el esfuerzo de resolución.
 
 ### P-16 · Constancia de estudios simulada con `alert()`
 
-- **Archivo:** `resources/js/components/student/modules/MiPerfil.tsx`
+- **Archivo:** `resources/js/components/student/modules/MyProfile.tsx` (antes `MiPerfil.tsx`)
 - **Problema:** el botón “Descargar constancia” solo muestra un aviso de demostración.
 - **Solución:** implementar la descarga real (ver módulo pendiente n.º 4) o retirar el
   botón mientras no exista.
@@ -151,7 +143,6 @@ el esfuerzo de resolución.
 | P-10 | Media     | Parcial |
 | P-11 | Baja      | Abierto |
 | P-13 | Baja      | Abierto |
-| P-14 | Baja      | Abierto |
 | P-15 | Baja      | Abierto |
 | P-16 | Baja      | Abierto |
 | P-17 | Baja      | Abierto |

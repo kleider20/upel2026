@@ -7,27 +7,39 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Cursos y talleres de formación continua mostrados en la landing.
+     * Run the migrations.
+     * EN: Create the continuing-education courses table (courses, diplomas, workshops).
+     * ES: Crea la tabla de formaci?n continua (cursos, diplomados y talleres).
      */
     public function up(): void
     {
         Schema::create('courses', static function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('category', 20)->default('curso');
+            $table->string('vicerrectorado', 40)->default('extension');
             $table->text('description');
-            $table->string('modality')->default('online');
+            $table->string('modality', 20)->default('online');
             $table->unsignedTinyInteger('duration_weeks')->default(1);
             $table->unsignedSmallInteger('workload_hours')->default(1);
             $table->string('price')->default('Certificado');
             $table->string('icon')->default('monitor');
-            $table->unsignedSmallInteger('sort_order')->default(0);
+            $table->string('audience', 40)->default('publico');
+            $table->string('color', 20)->default('upel');
+            $table->string('image_path')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
-            $table->index(['is_active', 'sort_order']);
+            $table->index(['is_active', 'category']);
+            $table->index(['is_active', 'audience']);
         });
     }
 
+    /**
+     * Reverse the migrations.
+     * EN: Drop the courses table.
+     * ES: Elimina la tabla de cursos.
+     */
     public function down(): void
     {
         Schema::dropIfExists('courses');

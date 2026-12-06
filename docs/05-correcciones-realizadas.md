@@ -315,3 +315,11 @@ corrección.
 | `vendor/bin/pint --dirty --format agent` | Sin cambios pendientes                                                                                                       |
 | `npm run build`                          | Compilación correcta                                                                                                         |
 | Navegación manual                        | Landing → `/login` → `/definir-contrasena` → panel del estudiante · `/preinscripcion` → seguimiento → bandeja administrativa |
+
+### P-14 ? Ruta comod?n admin/{module} restringida ? CORREGIDO
+
+- **Estado:** Corregido el 06/12/2026.
+- **Problema:** la ruta comod?n capturaba cualquier segmento bajo `administracion/panel/`.
+- **Correcci?n:** se restringi? con `->whereIn('module', AdminModuleCatalog::keys())` y se mantuvo al final del grupo.
+- **Archivos:** `routes/admin.php`
+- **Verificaci?n:** `php artisan route:list`, `npm run types:check`, `php artisan test --compact` (605/5744).

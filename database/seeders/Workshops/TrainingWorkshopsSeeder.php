@@ -13,8 +13,10 @@ class TrainingWorkshopsSeeder extends Seeder
     {
         $this->seedCourses([
             [
-                'name' => 'Taller de Neuroeducación',
-                'description' => 'Comprende cómo aprende el cerebro y aplica estrategias basadas en evidencia científica.',
+                'name' => 'Taller de Neuroeducaci?n',
+                'category' => 'taller',
+                'vicerrectorado' => 'extension',
+                'description' => 'Comprende c?mo aprende el cerebro y aplica estrategias basadas en evidencia cient?fica.',
                 'modality' => 'presencial',
                 'duration_weeks' => 4,
                 'workload_hours' => 32,
@@ -25,7 +27,9 @@ class TrainingWorkshopsSeeder extends Seeder
             ],
             [
                 'name' => 'Taller de Oratoria y Liderazgo Docente',
-                'description' => 'Fortalece tu voz, presencia y capacidad de inspirar en el aula y en la gestión escolar.',
+                'category' => 'taller',
+                'vicerrectorado' => 'extension',
+                'description' => 'Fortalece tu voz, presencia y capacidad de inspirar en el aula y en la gesti?n escolar.',
                 'modality' => 'mixta',
                 'duration_weeks' => 6,
                 'workload_hours' => 48,
@@ -35,16 +39,31 @@ class TrainingWorkshopsSeeder extends Seeder
                 'audience' => 'publico',
             ],
             [
-                'name' => 'Taller de Actualización para Docentes en Servicio',
-                'description' => 'Actualiza tus prácticas de aula con enfoques recientes de enseñanza y evaluación.',
-                'modality' => 'mixta',
+                'name' => 'Primeros Auxilios en el Aula',
+                'category' => 'taller',
+                'vicerrectorado' => 'extension',
+                'description' => 'Act?a con seguridad ante emergencias escolares con protocolos de atenci?n b?sica.',
+                'modality' => 'presencial',
+                'duration_weeks' => 2,
+                'workload_hours' => 16,
+                'price' => 'Bs. 1.200',
+                'icon' => 'heart',
+                'color' => 'rojo',
+                'audience' => 'publico',
+            ],
+            [
+                'name' => 'Taller de Tutor?a y Acompa?amiento Docente',
+                'category' => 'taller',
+                'vicerrectorado' => 'docencia',
+                'description' => 'Herramientas de tutor?a y acompa?amiento para docentes en servicio con t?tulo de docente.',
+                'modality' => 'presencial',
                 'duration_weeks' => 4,
-                'workload_hours' => 40,
-                'price' => 'Bs. 1.500',
-                'icon' => 'checklist',
-                'color' => 'dorado',
+                'workload_hours' => 24,
+                'price' => 'Certificado',
+                'icon' => 'heart',
+                'color' => 'upel',
                 'audience' => 'docente',
             ],
-        ], orderOffset: 20);
+        ], 40);
     }
 }

@@ -13,8 +13,10 @@ class TrainingCoursesSeeder extends Seeder
     {
         $this->seedCourses([
             [
-                'name' => 'Curso de Evaluación por Competencias',
-                'description' => 'Construye instrumentos de evaluación auténticos y rúbricas alineadas al currículo.',
+                'name' => 'Curso de Evaluaci?n por Competencias',
+                'category' => 'curso',
+                'vicerrectorado' => 'docencia',
+                'description' => 'Construye instrumentos de evaluaci?n aut?nticos y r?bricas alineadas al curr?culo.',
                 'modality' => 'online',
                 'duration_weeks' => 8,
                 'workload_hours' => 80,
@@ -25,7 +27,9 @@ class TrainingCoursesSeeder extends Seeder
             ],
             [
                 'name' => 'Inteligencia Artificial para Educadores',
-                'description' => 'Integra herramientas de IA en la planificación, la evaluación y la personalización del aprendizaje.',
+                'category' => 'curso',
+                'vicerrectorado' => 'extension',
+                'description' => 'Integra herramientas de IA en la planificaci?n, la evaluaci?n y la personalizaci?n del aprendizaje.',
                 'modality' => 'online',
                 'duration_weeks' => 6,
                 'workload_hours' => 60,
@@ -35,16 +39,18 @@ class TrainingCoursesSeeder extends Seeder
                 'audience' => 'publico',
             ],
             [
-                'name' => 'Primeros Auxilios Pedagógicos',
-                'description' => 'Aprende a actuar ante emergencias escolares y a promover entornos seguros y protectores.',
-                'modality' => 'presencial',
-                'duration_weeks' => 3,
-                'workload_hours' => 24,
-                'price' => 'Bs. 1.200',
-                'icon' => 'heart',
-                'color' => 'rojo',
-                'audience' => 'publico',
+                'name' => 'Actualizaci?n Docente en Planificaci?n por Proyectos',
+                'category' => 'curso',
+                'vicerrectorado' => 'docencia',
+                'description' => 'Actualiza estrategias de planificaci?n por proyectos para docentes en servicio, con ?nfasis en evaluaci?n formativa.',
+                'modality' => 'mixta',
+                'duration_weeks' => 6,
+                'workload_hours' => 48,
+                'price' => 'Certificado',
+                'icon' => 'checklist',
+                'color' => 'verde',
+                'audience' => 'docente',
             ],
-        ], orderOffset: 10);
+        ], 20);
     }
 }

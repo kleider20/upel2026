@@ -1,6 +1,7 @@
 /**
- * Tipos de los cursos y talleres publicados en la landing.
- * El contenido se gestiona desde el panel administrativo.
+ * EN: Types for continuing-education offers published on the landing page.
+ * ES: Tipos de los cursos/talleres/diplomados publicados en la landing.
+ * The content is managed from the admin panel. / El contenido se gestiona desde el panel administrativo.
  */
 
 export type CourseIcon =
@@ -14,6 +15,13 @@ export type CourseIcon =
 export type Course = {
     id: number;
     name: string;
+    category: string;
+    category_label: string;
+    vicerrectorado: string;
+    vicerrectorado_label: string;
+    audience: string;
+    audience_label: string;
+    audience_requirement: string;
     description: string;
     modality: 'Online' | 'Presencial' | 'Mixta';
     duration: string;

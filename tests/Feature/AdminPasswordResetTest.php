@@ -117,7 +117,7 @@ test('el administrador con sees_all_campuses sigue limitado a su núcleo', funct
     $admin->forceFill(['sees_all_campuses' => true])->save();
     app(CampusContextResolver::class)->seeAll();
 
-    $otroCampus = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otroCampus = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $student = createPasswordResetUser(Role::Estudiante, $otroCampus->id);
 
     $this->actingAs($admin)
@@ -134,7 +134,7 @@ test('el superadministrador puede socorrer a un decano de otro núcleo', functio
     $superAdmin->forceFill(['sees_all_campuses' => true])->save();
     app(CampusContextResolver::class)->seeAll();
 
-    $otroCampus = Campus::query()->where('code', 'CR')->firstOrFail();
+    $otroCampus = Campus::query()->where('code', 'IPC-01')->firstOrFail();
     $dean = createPasswordResetUser(Role::Decano, $otroCampus->id);
 
     $this->actingAs($superAdmin)

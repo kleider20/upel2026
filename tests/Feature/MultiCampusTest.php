@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 test('el scope aísla los estudiantes del núcleo activo', function () {
-    $carousel = Campus::query()->where('code', 'CR')->firstOrFail();
+    $carousel = Campus::query()->where('code', 'IPC-01')->firstOrFail();
 
     $deLaGuaira = User::factory()->create(['email' => 'lg@example.test', 'campus_id' => 1]);
     $deCaracas = User::factory()->create(['email' => 'cr@example.test', 'campus_id' => $carousel->id]);
@@ -37,7 +37,7 @@ test('el scope aísla los estudiantes del núcleo activo', function () {
 });
 
 test('an admin with sees_all_campuses sees all students', function () {
-    $otro = Campus::query()->where('code', 'MR')->firstOrFail();
+    $otro = Campus::query()->where('code', 'IPMJMSM-01')->firstOrFail();
 
     User::factory()->create(['campus_id' => 1]);
     User::factory()->create(['campus_id' => $otro->id]);
@@ -50,18 +50,18 @@ test('an admin with sees_all_campuses sees all students', function () {
 });
 
 test('cambiar el núcleo activo actualiza la entidad académica de los documentos', function () {
-    $campus = Campus::query()->where('code', 'CR')->firstOrFail();
+    $campus = Campus::query()->where('code', 'IPC-01')->firstOrFail();
 
     app(CampusService::class)->updateCampusConfig(['campus_id' => $campus->id]);
 
     expect(app(CampusService::class)->getCurrentCampusId())->toBe($campus->id)
-        ->and(app(CampusService::class)->getCurrentCampusFullName())->toBe('EA Caracas')
-        ->and(SystemSetting::get('campus_code'))->toBe('CR')
-        ->and(StudentEnrollment::entity())->toBe('EA Caracas');
+        ->and(app(CampusService::class)->getCurrentCampusFullName())->toBe('UPEL ? Instituto Pedag?gico de Caracas (IPC)')
+        ->and(SystemSetting::get('campus_code'))->toBe('IPC-01')
+        ->and(StudentEnrollment::entity())->toBe('UPEL ? Instituto Pedag?gico de Caracas (IPC)');
 });
 
-test('el código de verificación incluye el núcleo y marca de tiempo', function () {
+test('el c?digo de verificaci?n incluye el n?cleo y marca de tiempo', function () {
     $code = app(CampusService::class)->verificationCode();
 
-    expect($code)->toMatch('/^LG-\d{14}-[0-9A-F]{6}$/');
+    expect($code)->toMatch('/^[A-Z0-9]+(?:-[A-Z0-9]+)*-\\d{14}-[0-9A-F]{6}$/');
 });

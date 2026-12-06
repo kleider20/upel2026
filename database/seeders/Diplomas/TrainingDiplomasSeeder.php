@@ -14,7 +14,9 @@ class TrainingDiplomasSeeder extends Seeder
         $this->seedCourses([
             [
                 'name' => 'Diplomado en Docencia Virtual',
-                'description' => 'Diseña aulas virtuales efectivas, gestiona entornos LMS y evalúa aprendizajes en línea.',
+                'category' => 'diplomado',
+                'vicerrectorado' => 'extension',
+                'description' => 'Dise?a aulas virtuales efectivas, gestiona entornos LMS y eval?a aprendizajes en l?nea.',
                 'modality' => 'online',
                 'duration_weeks' => 12,
                 'workload_hours' => 120,
@@ -24,8 +26,10 @@ class TrainingDiplomasSeeder extends Seeder
                 'audience' => 'publico',
             ],
             [
-                'name' => 'Especialización en Educación Inclusiva',
-                'description' => 'Profundiza en estrategias de inclusión escolar para docentes egresados de la UPEL.',
+                'name' => 'Especializaci?n en Educaci?n Inclusiva',
+                'category' => 'diplomado',
+                'vicerrectorado' => 'investigacion_postgrado',
+                'description' => 'Profundiza en estrategias de inclusi?n escolar para docentes egresados de la UPEL.',
                 'modality' => 'online',
                 'duration_weeks' => 24,
                 'workload_hours' => 240,
@@ -34,6 +38,19 @@ class TrainingDiplomasSeeder extends Seeder
                 'color' => 'upel',
                 'audience' => 'postgrado',
             ],
-        ], orderOffset: 0);
+            [
+                'name' => 'Componente Docente (Programa de Capacitaci?n Pedag?gica para Profesionales No Docentes)',
+                'category' => 'diplomado',
+                'vicerrectorado' => 'extension',
+                'description' => 'Programa de formaci?n pedag?gica para profesionales no docentes que desean ejercer la docencia, con bases did?cticas, planificaci?n y evaluaci?n.',
+                'modality' => 'presencial',
+                'duration_weeks' => 16,
+                'workload_hours' => 240,
+                'price' => 'Bs. 3.500',
+                'icon' => 'checklist',
+                'color' => 'azul',
+                'audience' => 'profesionales_no_docentes',
+            ],
+        ]);
     }
 }
