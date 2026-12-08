@@ -31,19 +31,11 @@ class DashboardController extends Controller
         }
 
         return match (true) {
-            $user->can(Permission::StudentPortal->value) => $this->studentDashboard($user),
+            $user->can(Permission::StudentPortal->value) => (new Student\DashboardController)->index($request),
             $user->can(Permission::ProfessorPortal->value) => $this->professorDashboard($user),
             $user->can(Permission::GraduatePortal->value) => $this->graduateDashboard($user),
             default => abort(403, 'Tu cuenta no tiene un rol asignado.'),
         };
-    }
-
-    /**
-     * Panel del estudiante: resumen, materias, notas y promedio.
-     */
-    private function studentDashboard(User $user): Response|RedirectResponse
-    {
-        return (new Student\DashboardController)->index(request());
     }
 
     /**

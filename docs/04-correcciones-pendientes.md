@@ -19,24 +19,6 @@ el esfuerzo de resolución.
 
 ## Media
 
-### P-04 · Dos implementaciones del dashboard de estudiante
-
-- **Archivos:** `resources/js/pages/dashboard/student.tsx` (legacy) y
-  `resources/js/pages/student/dashboard/index.tsx` (nuevo).
-- **Problema:** el primero ya no se renderiza, pero sigue en el proyecto y puede
-  confundir mantenimiento. `DashboardController::studentDashboard()` ignora su parámetro
-  `$user` y vuelve a llamar `request()`.
-- **Solución:** eliminar la página legacy (con aprobación) y simplificar el método para
-  delegar directamente en el controlador del estudiante.
-
-### P-05 · `login-modal.tsx` quedó sin uso
-
-- **Archivo:** `resources/js/components/landing/login-modal.tsx`
-- **Problema:** el acceso ahora navega a `/login`; ninguna página importa el modal.
-  Mantenerlo duplica la lógica de las tres pestañas y puede desincronizarse.
-- **Solución:** eliminarlo (con aprobación) o convertirlo en el componente compartido que
-  use la página `/login`.
-
 ### P-06 · Passkeys fuera de la nueva página de login
 
 - **Archivo:** `resources/js/pages/auth/login.tsx`
@@ -88,12 +70,6 @@ el esfuerzo de resolución.
 
 ## Baja
 
-### P-11 · Páginas legacy sin uso
-
-- **Archivos:** `resources/js/pages/welcome.tsx`, `resources/js/pages/dashboard.tsx`
-- **Problema:** restos del starter kit; no se renderizan desde ninguna ruta.
-- **Solución:** eliminar con aprobación o documentar como referencia.
-
 ### P-13 · Listados administrativos sin paginación
 
 - **Archivo:** `app/Http/Controllers/AdminModuleController.php`
@@ -135,13 +111,10 @@ el esfuerzo de resolución.
 | ID   | Severidad | Estado  |
 | ---- | --------- | ------- |
 | P-03 | Alta      | Parcial |
-| P-04 | Media     | Abierto |
-| P-05 | Media     | Abierto |
 | P-06 | Media     | Abierto |
 | P-07 | Media     | Abierto |
 | P-09 | Media     | Abierto |
 | P-10 | Media     | Parcial |
-| P-11 | Baja      | Abierto |
 | P-13 | Baja      | Abierto |
 | P-15 | Baja      | Abierto |
 | P-16 | Baja      | Abierto |

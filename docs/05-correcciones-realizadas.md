@@ -306,6 +306,32 @@ corrección.
   `tests/Feature/AdminAdmissionTest.php`, `tests/Feature/AdmissionApplicationTest.php`
 - **Verificación:** 496 pruebas aprobadas, `types:check`, Pint y build.
 
+## Diciembre 2026
+
+### P-04 · Dos implementaciones del dashboard de estudiante — CORREGIDO
+
+- **Estado:** Corregido el 08/12/2026.
+- **Problema:** coexistían `resources/js/pages/dashboard/student.tsx` (legacy, ya sin renderizar) y `resources/js/pages/student/dashboard/index.tsx`. Además `DashboardController::studentDashboard()` ignoraba su parámetro `$user` y volvía a llamar `request()`.
+- **Corrección:** se eliminó la página legacy `resources/js/pages/dashboard/student.tsx` y se simplificó `DashboardController` para delegar directamente en `Student\DashboardController::index($request)`, eliminando el método privado con el parámetro sin uso.
+- **Archivos:** `resources/js/pages/dashboard/student.tsx` (eliminado), `app/Http/Controllers/DashboardController.php`
+- **Verificación:** búsqueda sin referencias en `app/`, `routes/` y `resources/js/`; `npm run types:check`, `npm run build`, `vendor/bin/pint --dirty --format agent` y `php artisan test --compact`.
+
+### P-05 · `login-modal.tsx` quedó sin uso — CORREGIDO
+
+- **Estado:** Corregido el 08/12/2026.
+- **Problema:** el acceso navegaba a `/login`, pero `resources/js/components/landing/login-modal.tsx` seguía en el proyecto sin ninguna importación.
+- **Corrección:** se eliminó el componente legacy sin reemplazo porque la página `/login` ya cubre el flujo de autenticación.
+- **Archivos:** `resources/js/components/landing/login-modal.tsx` (eliminado)
+- **Verificación:** búsqueda sin referencias en `app/`, `routes/` y `resources/js/`; `npm run types:check`, `npm run build`, `vendor/bin/pint --dirty --format agent` y `php artisan test --compact`.
+
+### P-11 · Páginas legacy sin uso — CORREGIDO
+
+- **Estado:** Corregido el 08/12/2026.
+- **Problema:** `resources/js/pages/welcome.tsx` y `resources/js/pages/dashboard.tsx` eran restos del starter kit sin rutas ni renders.
+- **Corrección:** se eliminaron ambas páginas y se retiró la referencia residual `name === 'welcome'` del resolvedor de layout en `resources/js/app.tsx`.
+- **Archivos:** `resources/js/pages/welcome.tsx` (eliminado), `resources/js/pages/dashboard.tsx` (eliminado), `resources/js/app.tsx`
+- **Verificación:** búsqueda sin referencias en `app/`, `routes/` y `resources/js/`; `npm run types:check`, `npm run build`, `vendor/bin/pint --dirty --format agent` y `php artisan test --compact`.
+
 ## Resumen de verificación final
 
 | Comprobación                             | Resultado                                                                                                                    |
@@ -316,10 +342,10 @@ corrección.
 | `npm run build`                          | Compilación correcta                                                                                                         |
 | Navegación manual                        | Landing → `/login` → `/definir-contrasena` → panel del estudiante · `/preinscripcion` → seguimiento → bandeja administrativa |
 
-### P-14 ? Ruta comod?n admin/{module} restringida ? CORREGIDO
+### P-14 · Ruta comodín admin/{module} restringida · CORREGIDO
 
 - **Estado:** Corregido el 06/12/2026.
-- **Problema:** la ruta comod?n capturaba cualquier segmento bajo `administracion/panel/`.
-- **Correcci?n:** se restringi? con `->whereIn('module', AdminModuleCatalog::keys())` y se mantuvo al final del grupo.
+- **Problema:** la ruta comodín capturaba cualquier segmento bajo `administracion/panel/`.
+- **Corrección:** se restringió con `->whereIn('module', AdminModuleCatalog::keys())` y se mantuvo al final del grupo.
 - **Archivos:** `routes/admin.php`
-- **Verificaci?n:** `php artisan route:list`, `npm run types:check`, `php artisan test --compact` (605/5744).
+- **Verificación:** `php artisan route:list`, `npm run types:check`, `php artisan test --compact` (605/5744).
