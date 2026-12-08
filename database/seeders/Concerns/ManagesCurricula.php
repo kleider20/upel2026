@@ -132,6 +132,8 @@ trait ManagesCurricula
             $subject->save();
         }
 
+        // Sync the 14 generic UNCLE blocks of the official plan for every career.
+        // Sincroniza los 14 bloques genéricos UNCLE del plan oficial de cada carrera.
         foreach (ElectiveSlotCatalog::forCareer($career->code) as $slot) {
             $subject = Subject::query()->firstOrNew([
                 'career_id' => $career->id,

@@ -805,13 +805,17 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 
 ## 9. Modelo académico y datos
 
-- `database/seeders/Carreras/AcademicSeeder.php` (`Database\Seeders\Carreras\AcademicSeeder`): `AcademicSeeder` carga las 4 carreras oficiales (EDPRI, EDESP, GEHIS y LENLI) con sus
-  ofertas y 9 programas; elimina cualquier otra carrera y reasigna los códigos históricos
-  `GEOHIS` y `LENLIT`.
-- `database/seeders/PensumSeeder.php` (`Database\Seeders\PensumSeeder`): `PensumSeeder` orquesta `Pensums\Pensum*Seeder` (`ManagesPensums`) y carga el pensum base de esas carreras desde los planes oficiales (53
-  materias y 205 créditos en EDPRI; 39 en el resto) e incluye los bloques de libre elección
-  (UNCLE) que el plan reserva por período; las ofertas UNCLE concretas se cargan aparte y no
-  forman parte del pensum base.
+- `database/seeders/Careers/AcademicSeeder.php` (`Database\Seeders\Careers\AcademicSeeder`): `AcademicSeeder` carga las 4 carreras oficiales (EDPRI, EDESP, GEHIS y LENLI) con sus
+  ofertas y 9 programas; reasigna los códigos históricos `GEOHIS` y `LENLIT` y no elimina
+  carreras ajenas a esa lista.
+- `database/seeders/CurriculaSeeder.php` (`Database\Seeders\CurriculaSeeder`): orquesta los
+  seeders de `Curricula\*CurriculumSeeder`, que cargan el pensum base de las 4 carreras
+  oficiales con **39 materias obligatorias + 14 bloques genéricos UNCLE = 53 unidades
+  curriculares y 205 créditos** por carrera (26 CA en los períodos I–VII y 23 CA en el VIII).
+  Los 14 bloques provienen de `App\Support\ElectiveSlotCatalog` y se sincronizan de forma
+  idempotente para EDPRI, EDESP, GEHIS y LENLI; las ofertas UNCLE concretas
+  (`is_elective_slot = false`) se cargan aparte y no forman parte del pensum base que muestran
+  la landing y el PDF oficial.
 - `SubjectCode` (`app/Support/SubjectCode.php`) y `resources/js/lib/subject-code.ts` generan
   el código de la materia desde el nombre, el periodo y la modalidad
   (`ApreMateI-PA1PRE`). En creación se recalcula en vivo; la edición manual se respeta y

@@ -9,6 +9,7 @@ use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Services\CampusContextResolver;
+use Database\Seeders\CurriculaSeeder;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -280,6 +281,39 @@ test('la página pública de una carrera muestra los bloques de libre elección 
             ->where('curricula.0.subjects.1.is_elective_slot', true)
         );
 });
+
+test('las cuatro carreras públicas muestran 53 unidades y 205 créditos en su pensum base', function (string $careerCode, string $careerName) {
+    Career::factory()->create([
+        'code' => $careerCode,
+        'name' => $careerName,
+    ]);
+
+    $this->seed(CurriculaSeeder::class);
+
+    $this->get(route('careers.show', ['career' => $careerCode]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/career')
+            ->where('career.code', $careerCode)
+            ->where('career.subjects_count', 53)
+            ->where('career.credits_total', 205)
+            ->has('curricula', 8)
+            ->where('curricula.7.credits', 23)
+            ->where('curricula', function ($curricula): bool {
+                $subjects = collect($curricula)->flatMap(
+                    static fn (array $period): array => $period['subjects'],
+                );
+
+                return $subjects->count() === 53
+                    && $subjects->where('is_elective_slot', true)->count() === 14
+                    && $subjects->where('type', 'UNCLE')->where('is_elective_slot', false)->isEmpty();
+            }));
+})->with([
+    'Educación Primaria' => ['EDPRI', 'Educación Primaria'],
+    'Geografía e Historia' => ['GEHIS', 'Geografía e Historia'],
+    'Educación Especial' => ['EDESP', 'Educación Especial'],
+    'Lengua y Literatura' => ['LENLI', 'Lengua y Literatura'],
+]);
 
 test('the landing page pública de una carrera inactiva responde 404', function () {
     Career::factory()->create([

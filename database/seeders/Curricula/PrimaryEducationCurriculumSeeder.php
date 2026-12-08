@@ -34,7 +34,7 @@ class PrimaryEducationCurriculumSeeder extends Seeder
                 ['Aprendizaje Matemático II', 4],
                 ['Geografía de Venezuela', 4],
                 ['Planificación de la Enseñanza y del Aprendizaje', 4, 'CFD'],
-                ['Discursos Especializados en Idioma Inglés', 4, 'CFC'],
+                ['Discursos Especializados en Idioma Inglés', 4, 'CFD'],
                 ['Práctica Profesional II', 4, 'ECU', 'UNCO', 8, 8, 6],
                 ['Adquisición y Desarrollo del Lenguaje', 5],
                 ['Atención a Niños y Jóvenes con Discapacidad', 5],
