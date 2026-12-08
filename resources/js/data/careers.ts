@@ -3,9 +3,11 @@
  * Los datos reales provienen de la base de datos (LandingController).
  */
 
+import type { CampusScoped } from '@/data/campuses';
+
 export type CareerModality = 'online' | 'mixta' | 'presencial';
 
-export type LandingCareer = {
+export type LandingCareer = CampusScoped & {
     id: number;
     name: string;
     code: string;

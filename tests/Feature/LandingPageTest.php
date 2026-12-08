@@ -1,10 +1,14 @@
 <?php
 
 use App\Models\AdmissionWindowSetting;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
+use App\Models\Course;
+use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
+use App\Services\CampusContextResolver;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -316,5 +320,131 @@ test('the landing page publica el claustro registrado en la base de datos', func
             ->where('teachers.1.role', 'Magíster en Educación')
             ->where('teachers.1.bio', 'Docente del departamento de Pedagogía de la UPEL.')
             ->where('teachers.1.avatar_url', null)
+        );
+});
+
+test('the landing page shares the master campus and the active campus selector', function () {
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('masterCampus.code', 'RECT-00')
+            ->where('masterCampus.name', 'Rectorado UPEL')
+            ->where('masterCampus.full_name', 'Universidad Pedagógica Experimental Libertador · Rectorado')
+            ->where('masterCampus.address', 'Av. Sucre, Parque del Oeste, Catia, Caracas, Distrito Capital, Venezuela')
+            ->where('masterCampus.phone', '+58 (212) 860-5000')
+            ->where('masterCampus.contact_email', 'admision@upel.edu.ve')
+            ->where('masterCampus.schedule', 'Lunes a viernes · 8:00 AM - 4:00 PM')
+            ->has('campuses', 9)
+            ->where('campuses.0.code', 'LG-01')
+            ->where('campuses.0.state', 'La Guaira')
+            ->where('campuses.0.municipality', 'Vargas')
+            ->where('campuses.0.parish', 'Macuto')
+            ->where('campuses.0.display_label', 'La Guaira - Extensión Académica Macuto')
+            ->where('campuses', fn ($campuses) => collect($campuses)->every(
+                fn (array $campus): bool => $campus['code'] !== 'RECT-00'
+                    && $campus['display_label'] === $campus['state'].' - '.$campus['name'],
+            )));
+});
+
+test('only one campus can be marked as the master campus', function () {
+    $master = Campus::master();
+
+    expect($master)->not->toBeNull()
+        ->and($master->code)->toBe('RECT-00')
+        ->and($master->is_master)->toBeTrue();
+
+    $other = Campus::query()->where('code', 'LG-01')->firstOrFail();
+    $other->update(['is_master' => true]);
+
+    expect($other->fresh()->is_master)->toBeTrue()
+        ->and($master->fresh()->is_master)->toBeFalse()
+        ->and(Campus::query()->where('is_master', true)->count())->toBe(1);
+});
+
+test('the landing page exposes campus ids and global flags for dynamic filtering', function () {
+    app(CampusContextResolver::class)->seeAll();
+
+    $campus = Campus::query()->where('code', 'LG-01')->firstOrFail();
+
+    $localCareer = Career::factory()->create([
+        'code' => 'FILT01',
+        'campus_id' => $campus->id,
+    ]);
+    CareerOffering::factory()->for($localCareer)->create([
+        'campus_id' => $campus->id,
+        'is_active' => true,
+    ]);
+
+    $globalCareer = Career::factory()->create([
+        'code' => 'FILT02',
+        'campus_id' => null,
+    ]);
+    CareerOffering::factory()->for($globalCareer)->create([
+        'campus_id' => null,
+        'is_active' => true,
+    ]);
+
+    Course::factory()->create([
+        'name' => 'Curso de sede',
+        'campus_id' => $campus->id,
+        'audience' => 'publico',
+        'is_active' => true,
+    ]);
+    Course::factory()->create([
+        'name' => 'Curso global',
+        'campus_id' => null,
+        'audience' => 'publico',
+        'is_active' => true,
+    ]);
+
+    ProfessorProfile::factory()->create(['campus_id' => $campus->id]);
+    ProfessorProfile::factory()->create(['campus_id' => null]);
+
+    NewsPost::factory()->create([
+        'campus_id' => $campus->id,
+        'date' => now()->subDay()->toDateString(),
+    ]);
+    NewsPost::factory()->create([
+        'campus_id' => null,
+        'date' => now()->subDay()->toDateString(),
+    ]);
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('careers', fn ($items) => collect($items)->contains(
+                fn (array $career): bool => $career['code'] === 'FILT01'
+                    && $career['campus_id'] === $campus->id
+                    && $career['is_global'] === false,
+            ) && collect($items)->contains(
+                fn (array $career): bool => $career['code'] === 'FILT02'
+                    && $career['campus_id'] === null
+                    && $career['is_global'] === true,
+            ))
+            ->where('courses', fn ($items) => collect($items)->contains(
+                fn (array $course): bool => $course['name'] === 'Curso de sede'
+                    && $course['campus_id'] === $campus->id
+                    && $course['is_global'] === false,
+            ) && collect($items)->contains(
+                fn (array $course): bool => $course['name'] === 'Curso global'
+                    && $course['campus_id'] === null
+                    && $course['is_global'] === true,
+            ))
+            ->where('teachers', fn ($items) => collect($items)->contains(
+                fn (array $teacher): bool => $teacher['campus_id'] === $campus->id
+                    && $teacher['is_global'] === false,
+            ) && collect($items)->contains(
+                fn (array $teacher): bool => $teacher['campus_id'] === null
+                    && $teacher['is_global'] === true,
+            ))
+            ->where('newsPosts', fn ($items) => collect($items)->contains(
+                fn (array $post): bool => $post['campus_id'] === $campus->id
+                    && $post['is_global'] === false,
+            ) && collect($items)->contains(
+                fn (array $post): bool => $post['campus_id'] === null
+                    && $post['is_global'] === true,
+            ))
         );
 });

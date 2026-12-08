@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Validates campus create/update payloads.
- * Valida los datos de creaci?n/actualizaci?n de sede.
+ * Valida los datos de creación/actualización de sede.
  */
 class CampusRequest extends FormRequest
 {
@@ -71,6 +71,7 @@ class CampusRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:500'],
             'schedule' => ['nullable', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
+            'is_master' => ['sometimes', 'boolean'],
         ];
     }
 

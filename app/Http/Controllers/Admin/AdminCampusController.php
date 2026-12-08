@@ -24,7 +24,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * CRUD de sedes (nǧcleos) y alta de decano. Requiere permiso `nucleos.manage`.
+ * CRUD de sedes (núcleos) y alta de decano. Requiere permiso `nucleos.manage`.
  */
 class AdminCampusController extends Controller
 {
@@ -91,6 +91,7 @@ class AdminCampusController extends Controller
                 'address' => $data['address'] ?? null,
                 'schedule' => $data['schedule'] ?? null,
                 'is_active' => $request->boolean('is_active', true),
+                'is_master' => $request->boolean('is_master'),
             ]);
 
             $this->audit->log('Sede creada', [
@@ -112,8 +113,8 @@ class AdminCampusController extends Controller
 
                 // One-time temporary password; the secret goes to cache,
                 // not to the database or session. Revealed only once.
-                // Contrase��a temporal de un solo uso; el secreto va a cachǸ,
-                // no a la base ni a la sesi��n. Se revela una sola vez.
+                // Contraseña temporal de un solo uso; el secreto va a caché,
+                // no a la base ni a la sesión. Se revela una sola vez.
                 $credentials = $passwords->issue($user);
                 $decanoUser = $user;
 
@@ -163,6 +164,7 @@ class AdminCampusController extends Controller
             'address' => $data['address'] ?? null,
             'schedule' => $data['schedule'] ?? null,
             'is_active' => $request->boolean('is_active', $campus->is_active),
+            'is_master' => $request->boolean('is_master', $campus->is_master),
         ]);
 
         $this->audit->log('Sede actualizada', [
@@ -180,7 +182,7 @@ class AdminCampusController extends Controller
         // Campuses with data are not deleted; they are deactivated to avoid breaking references.
         // No se borran sedes con datos: se desactivan para no romper referencias.
         if ($this->hasReferences($campus)) {
-            return back()->with('error', 'No se puede eliminar una sede con usuarios o registros asociados; desact��vala.');
+            return back()->with('error', 'No se puede eliminar una sede con usuarios o registros asociados; desactívala.');
         }
 
         $campus->delete();
@@ -203,7 +205,7 @@ class AdminCampusController extends Controller
         ]);
     }
 
-    /** Crea el decano de una sede con contrase��a temporal de un solo uso. */
+    /** Crea el decano de una sede con contraseña temporal de un solo uso. */
     public function storeDean(Request $request, Campus $campus, InitialPasswordService $passwords): RedirectResponse
     {
         $this->authorizeManage($request);
@@ -236,7 +238,7 @@ class AdminCampusController extends Controller
         $credentials = $passwords->issue($user);
 
         return back()
-            ->with('success', 'Decano creado. Se envi�� un correo con credenciales temporales.')
+            ->with('success', 'Decano creado. Se envió un correo con credenciales temporales.')
             ->with($this->passwordFlash($credentials, $user));
     }
 
@@ -260,6 +262,7 @@ class AdminCampusController extends Controller
             'address' => $campus->address,
             'schedule' => $campus->schedule,
             'is_active' => $campus->is_active,
+            'is_master' => $campus->is_master,
             'is_principal' => $campus->isPrincipal(),
             'users_count' => $campus->users()->count(),
         ];

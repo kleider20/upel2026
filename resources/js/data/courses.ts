@@ -4,6 +4,8 @@
  * The content is managed from the admin panel. / El contenido se gestiona desde el panel administrativo.
  */
 
+import type { CampusScoped } from '@/data/campuses';
+
 export type CourseIcon =
     | 'monitor'
     | 'brain'
@@ -12,7 +14,7 @@ export type CourseIcon =
     | 'sparkles'
     | 'heart';
 
-export type Course = {
+export type Course = CampusScoped & {
     id: number;
     name: string;
     category: string;

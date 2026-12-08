@@ -39,6 +39,7 @@ trait ManagesCampuses
                 'address' => $data['address'] ?? null,
                 'schedule' => $data['schedule'] ?? null,
                 'is_active' => $data['is_active'] ?? true,
+                'is_master' => $data['is_master'] ?? false,
             ],
         );
 

@@ -148,8 +148,8 @@ export function NewsCard({
  * Noticias institucionales. Cada tarjeta usa un gradiente único
  * y una ilustración SVG generada.
  */
-export function News({ items = [] }: { items?: NewsItem[] }) {
-    const published = items.length > 0 ? items : fallbackNews;
+export function News({ items }: { items?: NewsItem[] }) {
+    const published = items ?? fallbackNews;
 
     return (
         <section
@@ -177,11 +177,17 @@ export function News({ items = [] }: { items?: NewsItem[] }) {
                 </Reveal>
 
                 <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {published.map((item, index) => (
-                        <Reveal key={item.id} delay={index * 70}>
-                            <NewsCard item={item} />
-                        </Reveal>
-                    ))}
+                    {published.length === 0 ? (
+                        <p className="col-span-full rounded-2xl border border-dashed border-upel-mist bg-white px-6 py-10 text-center text-sm font-semibold text-upel-slate">
+                            No hay noticias publicadas para esta sede.
+                        </p>
+                    ) : (
+                        published.map((item, index) => (
+                            <Reveal key={item.id} delay={index * 70}>
+                                <NewsCard item={item} />
+                            </Reveal>
+                        ))
+                    )}
                 </div>
             </div>
         </section>

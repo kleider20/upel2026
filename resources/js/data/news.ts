@@ -2,6 +2,8 @@
  * Noticias institucionales de la landing.
  */
 
+import type { CampusScoped } from '@/data/campuses';
+
 export type NewsIcon =
     | 'laptop'
     | 'graduation'
@@ -12,7 +14,7 @@ export type NewsIcon =
 
 export type NewsVisibility = 'public' | 'private' | 'both';
 
-export type NewsItem = {
+export type NewsItem = CampusScoped & {
     id: number;
     category: string;
     date: string;

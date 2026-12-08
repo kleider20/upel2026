@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePage, router } from '@inertiajs/react';
-import { LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
+import { Check, ChevronDown, LayoutDashboard, LogIn, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
     preEnrollmentHint,
@@ -8,6 +8,7 @@ import {
     type PreEnrollmentStatus,
 } from '@/lib/pre-enrollment';
 import { UpelLogo } from '@/components/landing/brand';
+import type { CampusOption } from '@/data/campuses';
 import { create as admissionCreate } from '@/routes/admissions';
 
 const navLinks = [
@@ -28,17 +29,26 @@ export function Navbar({
     registrationOpensAt,
     registrationClosesAt,
     registrationStatus,
+    campuses = [],
+    selectedCampusId = null,
+    onSelectCampus,
 }: {
     onLoginClick: () => void;
     canRegister: boolean;
     registrationOpensAt: string;
     registrationClosesAt: string;
     registrationStatus: PreEnrollmentStatus;
+    campuses?: CampusOption[];
+    selectedCampusId?: number | null;
+    onSelectCampus?: (campus: CampusOption | null) => void;
 }) {
     const { auth } = usePage<{ auth: { user: any } }>().props;
     const user = auth?.user;
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [campusOpen, setCampusOpen] = useState(false);
+    const campusRef = useRef<HTMLDivElement>(null);
+    const hasCampusMenu = campuses.length > 0 && onSelectCampus !== undefined;
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 24);
@@ -57,7 +67,32 @@ export function Navbar({
         };
     }, [mobileOpen]);
 
+    useEffect(() => {
+        if (!campusOpen) {
+            return;
+        }
+
+        const closeOnOutsideClick = (event: MouseEvent) => {
+            if (
+                campusRef.current &&
+                !campusRef.current.contains(event.target as Node)
+            ) {
+                setCampusOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', closeOnOutsideClick);
+
+        return () =>
+            document.removeEventListener('mousedown', closeOnOutsideClick);
+    }, [campusOpen]);
+
     const solid = scrolled || mobileOpen;
+
+    const chooseCampus = (campus: CampusOption | null) => {
+        onSelectCampus?.(campus);
+        setCampusOpen(false);
+    };
 
     return (
         <header
@@ -84,21 +119,131 @@ export function Navbar({
                 </a>
 
                 <ul className="hidden items-center gap-1 lg:flex">
-                    {navLinks.map((link) => (
-                        <li key={link.href}>
-                            <a
-                                href={link.href}
-                                className={cn(
-                                    'rounded-full px-3 py-2 text-[0.83rem] font-bold transition-colors duration-300',
-                                    solid
-                                        ? 'text-upel-navy/78 hover:bg-upel-navy/5 hover:text-upel-navy'
-                                        : 'text-white/82 hover:bg-white/10 hover:text-white',
-                                )}
+                    {navLinks.map((link) => {
+                        const isCampusMenu =
+                            link.label === 'Sedes' && hasCampusMenu;
+
+                        return (
+                            <li
+                                key={link.href}
+                                className={isCampusMenu ? 'relative' : undefined}
                             >
-                                {link.label}
-                            </a>
-                        </li>
-                    ))}
+                                {isCampusMenu ? (
+                                    <div ref={campusRef}>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCampusOpen((open) => !open)
+                                            }
+                                            aria-expanded={campusOpen}
+                                            aria-haspopup="true"
+                                            className={cn(
+                                                'inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.83rem] font-bold transition-colors duration-300',
+                                                solid
+                                                    ? 'text-upel-navy/78 hover:bg-upel-navy/5 hover:text-upel-navy'
+                                                    : 'text-white/82 hover:bg-white/10 hover:text-white',
+                                            )}
+                                        >
+                                            Sedes
+                                            <ChevronDown
+                                                className={cn(
+                                                    'size-3.5 transition-transform duration-200',
+                                                    campusOpen && 'rotate-180',
+                                                )}
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+
+                                        {campusOpen && (
+                                            <div className="absolute top-full left-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-upel-navy/10 bg-white text-upel-navy shadow-2xl">
+                                                <div className="max-h-[70vh] overflow-y-auto p-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            chooseCampus(null)
+                                                        }
+                                                        className={cn(
+                                                            'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors',
+                                                            selectedCampusId ===
+                                                                null
+                                                                ? 'bg-upel-cloud font-extrabold text-upel-navy'
+                                                                : 'text-upel-slate hover:bg-upel-cloud hover:text-upel-navy',
+                                                        )}
+                                                    >
+                                                        <span>
+                                                            Todas las sedes
+                                                            (Vista general)
+                                                        </span>
+                                                        {selectedCampusId ===
+                                                            null && (
+                                                            <Check
+                                                                className="size-4 shrink-0 text-upel-blue"
+                                                                aria-hidden="true"
+                                                            />
+                                                        )}
+                                                    </button>
+
+                                                    {campuses.map((campus) => (
+                                                        <button
+                                                            key={campus.id}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                chooseCampus(
+                                                                    campus,
+                                                                )
+                                                            }
+                                                            className={cn(
+                                                                'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors',
+                                                                selectedCampusId ===
+                                                                    campus.id
+                                                                    ? 'bg-upel-cloud font-extrabold text-upel-navy'
+                                                                    : 'text-upel-slate hover:bg-upel-cloud hover:text-upel-navy',
+                                                            )}
+                                                        >
+                                                            <span className="truncate">
+                                                                {
+                                                                    campus.display_label
+                                                                }
+                                                            </span>
+                                                            {selectedCampusId ===
+                                                                campus.id && (
+                                                                <Check
+                                                                    className="size-4 shrink-0 text-upel-blue"
+                                                                    aria-hidden="true"
+                                                                />
+                                                            )}
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                <a
+                                                    href="/sedes"
+                                                    onClick={() =>
+                                                        setCampusOpen(false)
+                                                    }
+                                                    className="block border-t border-upel-navy/8 bg-upel-cloud/60 px-5 py-3 text-sm font-extrabold text-upel-blue transition-colors hover:bg-upel-cloud"
+                                                >
+                                                    Ver directorio de sedes
+                                                </a>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <a
+                                        href={link.href}
+                                        className={cn(
+                                            'rounded-full px-3 py-2 text-[0.83rem] font-bold transition-colors duration-300',
+                                            solid
+                                                ? 'text-upel-navy/78 hover:bg-upel-navy/5 hover:text-upel-navy'
+                                                : 'text-white/82 hover:bg-white/10 hover:text-white',
+                                        )}
+                                    >
+                                        {link.label}
+                                    </a>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
 
                 <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
@@ -205,16 +350,91 @@ export function Navbar({
                 )}
             >
                 <div className="mx-auto flex max-h-[calc(100dvh-74px)] w-full max-w-[1280px] flex-col gap-1 overflow-y-auto px-4 py-4 sm:px-6">
-                    {navLinks.map((link) => (
-                        <a
-                            key={link.href}
-                            href={link.href}
-                            onClick={() => setMobileOpen(false)}
-                            className="rounded-xl px-4 py-3 text-sm font-bold text-upel-navy transition-colors hover:bg-upel-cloud"
-                        >
-                            {link.label}
-                        </a>
-                    ))}
+                    {navLinks.map((link) =>
+                        link.label === 'Sedes' && hasCampusMenu ? (
+                            <div
+                                key={link.href}
+                                className="rounded-xl px-4 py-3"
+                            >
+                                <p className="flex items-center gap-1 text-sm font-bold text-upel-navy">
+                                    Sedes
+                                    <ChevronDown
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </p>
+                                <div className="mt-2 grid gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            chooseCampus(null);
+                                            setMobileOpen(false);
+                                        }}
+                                        className={cn(
+                                            'flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors',
+                                            selectedCampusId === null
+                                                ? 'bg-upel-cloud font-extrabold text-upel-navy'
+                                                : 'text-upel-slate hover:bg-upel-cloud hover:text-upel-navy',
+                                        )}
+                                    >
+                                        <span>
+                                            Todas las sedes (Vista general)
+                                        </span>
+                                        {selectedCampusId === null && (
+                                            <Check
+                                                className="size-4 shrink-0 text-upel-blue"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                    </button>
+
+                                    {campuses.map((campus) => (
+                                        <button
+                                            key={campus.id}
+                                            type="button"
+                                            onClick={() => {
+                                                chooseCampus(campus);
+                                                setMobileOpen(false);
+                                            }}
+                                            className={cn(
+                                                'flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors',
+                                                selectedCampusId === campus.id
+                                                    ? 'bg-upel-cloud font-extrabold text-upel-navy'
+                                                    : 'text-upel-slate hover:bg-upel-cloud hover:text-upel-navy',
+                                            )}
+                                        >
+                                            <span className="truncate">
+                                                {campus.display_label}
+                                            </span>
+                                            {selectedCampusId ===
+                                                campus.id && (
+                                                <Check
+                                                    className="size-4 shrink-0 text-upel-blue"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+                                <a
+                                    href="/sedes"
+                                    onClick={() => setMobileOpen(false)}
+                                    className="mt-2 inline-flex text-xs font-extrabold text-upel-blue"
+                                >
+                                    Ver directorio de sedes
+                                </a>
+                            </div>
+                        ) : (
+                            <a
+                                key={link.href}
+                                href={link.href}
+                                onClick={() => setMobileOpen(false)}
+                                className="rounded-xl px-4 py-3 text-sm font-bold text-upel-navy transition-colors hover:bg-upel-cloud"
+                            >
+                                {link.label}
+                            </a>
+                        ),
+                    )}
 
                     <div className="mt-3 grid gap-2 border-t border-upel-navy/8 pt-4">
                         <button

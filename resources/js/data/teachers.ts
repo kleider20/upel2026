@@ -4,7 +4,9 @@
  * carnet que el profesor carga desde su portal.
  */
 
-export type LandingTeacher = {
+import type { CampusScoped } from '@/data/campuses';
+
+export type LandingTeacher = CampusScoped & {
     id: number;
     name: string;
     role: string;

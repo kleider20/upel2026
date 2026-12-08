@@ -37,6 +37,8 @@ class LandingController extends Controller
             'admissionWindow' => $this->window->bannerWindow(),
             'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
+            'masterCampus' => $this->masterCampusPayload(),
+            'campuses' => $this->campusOptions(),
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
@@ -85,6 +87,8 @@ class LandingController extends Controller
             'admissionWindow' => $this->window->bannerWindow(),
             'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
+            'masterCampus' => $this->masterCampusPayload(),
+            'campuses' => $this->campusOptions(),
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
@@ -112,8 +116,77 @@ class LandingController extends Controller
     }
 
     /**
+     * EN: Master campus (Rectorado) used by the general contact block.
+     * ES: Sede maestra (Rectorado) usada por el bloque de contacto general.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function masterCampusPayload(): ?array
+    {
+        $master = Campus::master()
+            ?? Campus::query()->where('is_active', true)->orderBy('id')->first();
+
+        if ($master === null) {
+            return null;
+        }
+
+        return [
+            'id' => $master->id,
+            'code' => $master->code,
+            'name' => $master->name,
+            'full_name' => $master->full_name,
+            'address' => $master->address,
+            'phone' => $master->phone,
+            'contact_email' => $master->contact_email,
+            'schedule' => $master->schedule,
+        ];
+    }
+
+    /**
+     * EN: Active campuses available in the "Sedes" selector (master excluded).
+     * ES: Sedes activas disponibles en el selector "Sedes" (sin la sede maestra).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function campusOptions(): array
+    {
+        return Campus::query()
+            ->with(['state', 'municipality', 'parish'])
+            ->where('is_active', true)
+            ->where('is_master', false)
+            ->orderByRaw('case when code = ? then 0 else 1 end', ['LG-01'])
+            ->orderByRaw('case when campuses.id = (select principal_campus_id from states where states.id = campuses.state_id) then 0 else 1 end')
+            ->orderBy('state_id')
+            ->orderBy('name')
+            ->get()
+            ->map(static function (Campus $campus): array {
+                $state = $campus->state?->name;
+
+                return [
+                    'id' => $campus->id,
+                    'code' => $campus->code,
+                    'name' => $campus->name,
+                    'full_name' => $campus->full_name,
+                    'slug' => $campus->slug,
+                    'state' => $state,
+                    'municipality' => $campus->municipality?->name,
+                    'parish' => $campus->parish?->name,
+                    'display_label' => $state !== null
+                        ? $state.' - '.$campus->name
+                        : $campus->name,
+                    'address' => $campus->address,
+                    'phone' => $campus->phone,
+                    'contact_email' => $campus->contact_email,
+                    'schedule' => $campus->schedule,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
      * EN: Active continuing-education offers for the landing (excludes postgrado-only).
-     * ES: Ofertas de formaci?n continua activas para la landing (excluye postgrado).
+     * ES: Ofertas de formación continua activas para la landing (excluye postgrado).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -127,6 +200,8 @@ class LandingController extends Controller
             ->get()
             ->map(static fn (Course $course, int $index): array => [
                 'id' => $course->id,
+                'campus_id' => $course->campus_id,
+                'is_global' => $course->campus_id === null,
                 'name' => $course->name,
                 'category' => $course->category,
                 'category_label' => $course->categoryLabel(),
@@ -255,6 +330,8 @@ class LandingController extends Controller
     {
         return [
             'id' => $post->id,
+            'campus_id' => $post->campus_id,
+            'is_global' => $post->campus_id === null,
             'category' => $post->category,
             'date' => $post->date->toDateString(),
             'title' => $post->title,
@@ -313,6 +390,8 @@ class LandingController extends Controller
             ->get()
             ->map(static fn (ProfessorProfile $professor): array => [
                 'id' => $professor->id,
+                'campus_id' => $professor->campus_id,
+                'is_global' => $professor->campus_id === null,
                 'name' => $professor->user->name,
                 'role' => $professor->landingRole(),
                 'bio' => $professor->landingBio(),
@@ -434,6 +513,8 @@ class LandingController extends Controller
             ->get()
             ->map(fn (Career $career): array => [
                 'id' => $career->id,
+                'campus_id' => $career->campus_id,
+                'is_global' => $career->campus_id === null,
                 'name' => $career->name,
                 'code' => $career->code,
                 'description' => $career->description,

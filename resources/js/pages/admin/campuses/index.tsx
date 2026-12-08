@@ -18,6 +18,7 @@ type CampusRow = {
     municipality: string | null;
     parish: string | null;
     is_active: boolean;
+    is_master: boolean;
     is_principal: boolean;
     users_count: number;
 };
@@ -90,6 +91,7 @@ export default function AdminCampusesIndex({ campuses }: Props) {
                                             <div className="flex items-center gap-2">
                                                 <Building2 className="h-4 w-4 text-upel-blue" />
                                                 <span className="font-semibold">{campus.name}</span>
+                                                {campus.is_master ? <ToneBadge tone="gold">Sede maestra</ToneBadge> : null}
                                                 {campus.is_principal ? <ToneBadge tone="blue">Principal</ToneBadge> : null}
                                             </div>
                                             <p className="text-xs text-muted-foreground">{campus.full_name}</p>

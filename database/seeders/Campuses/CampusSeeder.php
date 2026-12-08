@@ -151,5 +151,23 @@ class CampusSeeder extends Seeder
             'schedule' => 'Lunes a Viernes 8:00 a.m. – 4:00 p.m.',
             'is_active' => true,
         ], isPrincipalForState: true);
+
+        // EN: Institutional master campus (Rectorado) used by the general landing contact block.
+        // ES: Sede maestra institucional (Rectorado) usada por el contacto de la vista general.
+        $this->seedCampus([
+            'code' => 'RECT-00',
+            'name' => 'Rectorado UPEL',
+            'full_name' => 'Universidad Pedagógica Experimental Libertador · Rectorado',
+            'slug' => 'rectorado-upel',
+            'state' => 'Distrito Capital',
+            'municipality' => 'Libertador',
+            'parish' => 'Sucre',
+            'phone' => '+58 (212) 860-5000',
+            'contact_email' => 'admision@upel.edu.ve',
+            'address' => 'Av. Sucre, Parque del Oeste, Catia, Caracas, Distrito Capital, Venezuela',
+            'schedule' => 'Lunes a viernes · 8:00 AM - 4:00 PM',
+            'is_active' => true,
+            'is_master' => true,
+        ], isPrincipalForState: false);
     }
 }

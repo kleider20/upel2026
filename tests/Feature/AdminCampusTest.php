@@ -226,3 +226,24 @@ test('campuses index renders campuses with geography', function () {
                     && $campus['state'] === 'La Guaira',
             )));
 });
+
+test('marking a campus as master unsets the previous master campus', function () {
+    $previous = Campus::master();
+    $campus = Campus::query()->where('code', 'LG-01')->firstOrFail();
+    $location = macutoLocation();
+
+    $this->actingAs(campusesManager())
+        ->put(route('admin.campuses.update', $campus), [
+            ...$location,
+            'name' => $campus->name,
+            'full_name' => $campus->full_name,
+            'is_active' => true,
+            'is_master' => true,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($previous)->not->toBeNull()
+        ->and($campus->fresh()->is_master)->toBeTrue()
+        ->and($previous->fresh()->is_master)->toBeFalse()
+        ->and(Campus::query()->where('is_master', true)->count())->toBe(1);
+});

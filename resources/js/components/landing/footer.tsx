@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { store as subscribe } from '@/routes/newsletter';
 import { ImpmLogo, UpelLogo } from '@/components/landing/brand';
+import type { CampusContact } from '@/data/campuses';
 
 const academicLinks = [
     { label: 'Pregrado', href: '/#carreras' },
@@ -59,10 +60,30 @@ const socialLinks = [
 ];
 
 /**
+ * EN: Institutional fallback shown when no campus is provided (e.g. interior pages).
+ * ES: Respaldo institucional mostrado cuando no se recibe una sede (p. ej. páginas internas).
+ */
+const DEFAULT_CONTACT: CampusContact = {
+    name: 'Rectorado UPEL',
+    full_name: 'Universidad Pedagógica Experimental Libertador · Rectorado',
+    address:
+        'Av. Sucre, Parque del Oeste, Catia, Caracas, Distrito Capital, Venezuela',
+    phone: '+58 (212) 860-5000',
+    contact_email: 'admision@upel.edu.ve',
+    schedule: 'Lunes a viernes · 8:00 AM - 4:00 PM',
+};
+
+/**
  * Pie de página con sellos institucionales, enlaces, contacto
  * y suscripción al boletín académico.
  */
-export function Footer({ onLoginClick }: { onLoginClick: () => void }) {
+export function Footer({
+    onLoginClick,
+    contact = DEFAULT_CONTACT,
+}: {
+    onLoginClick: () => void;
+    contact?: CampusContact;
+}) {
     const {
         data,
         setData,
@@ -262,46 +283,52 @@ export function Footer({ onLoginClick }: { onLoginClick: () => void }) {
                                     aria-hidden="true"
                                 />
                                 <span>
-                                    Rectorado UPEL
-                                    <br />
-                                    Av. Universidad, Caracas, Venezuela
+                                    {contact.name}
+                                    {contact.address ? (
+                                        <>
+                                            <br />
+                                            {contact.address}
+                                        </>
+                                    ) : null}
                                 </span>
                             </li>
-                            <li className="flex items-center gap-2.5">
-                                <Phone
-                                    className="size-4 shrink-0 text-upel-gold"
-                                    aria-hidden="true"
-                                />
-                                <a
-                                    href="tel:+582120000000"
-                                    className="transition-colors hover:text-white"
-                                >
-                                    +58 212 000 0000
-                                </a>
-                            </li>
-                            <li className="flex items-center gap-2.5">
-                                <Mail
-                                    className="size-4 shrink-0 text-upel-gold"
-                                    aria-hidden="true"
-                                />
-                                <a
-                                    href="mailto:admision@upel.edu.ve"
-                                    className="transition-colors hover:text-white"
-                                >
-                                    admision@upel.edu.ve
-                                </a>
-                            </li>
-                            <li className="flex items-start gap-2.5">
-                                <Clock3
-                                    className="mt-0.5 size-4 shrink-0 text-upel-gold"
-                                    aria-hidden="true"
-                                />
-                                <span>
-                                    Lunes a viernes
-                                    <br />
-                                    8:00 AM - 4:00 PM
-                                </span>
-                            </li>
+                            {contact.phone ? (
+                                <li className="flex items-center gap-2.5">
+                                    <Phone
+                                        className="size-4 shrink-0 text-upel-gold"
+                                        aria-hidden="true"
+                                    />
+                                    <a
+                                        href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                                        className="transition-colors hover:text-white"
+                                    >
+                                        {contact.phone}
+                                    </a>
+                                </li>
+                            ) : null}
+                            {contact.contact_email ? (
+                                <li className="flex items-center gap-2.5">
+                                    <Mail
+                                        className="size-4 shrink-0 text-upel-gold"
+                                        aria-hidden="true"
+                                    />
+                                    <a
+                                        href={`mailto:${contact.contact_email}`}
+                                        className="transition-colors hover:text-white"
+                                    >
+                                        {contact.contact_email}
+                                    </a>
+                                </li>
+                            ) : null}
+                            {contact.schedule ? (
+                                <li className="flex items-start gap-2.5">
+                                    <Clock3
+                                        className="mt-0.5 size-4 shrink-0 text-upel-gold"
+                                        aria-hidden="true"
+                                    />
+                                    <span>{contact.schedule}</span>
+                                </li>
+                            ) : null}
                         </ul>
 
                         <button

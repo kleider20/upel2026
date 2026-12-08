@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save } from 'lucide-react';
 import InputError from '@/components/input-error';
@@ -25,6 +25,7 @@ type CampusRecord = {
     address: string | null;
     schedule: string | null;
     is_active: boolean;
+    is_master: boolean;
 };
 
 type Props = {
@@ -50,6 +51,7 @@ export default function AdminCampusForm({ campus, geography }: Props) {
         address: campus?.address ?? '',
         schedule: campus?.schedule ?? '',
         is_active: campus?.is_active ?? true,
+        is_master: campus?.is_master ?? false,
         decano: { name: '', email: '' },
     });
 
@@ -197,6 +199,14 @@ export default function AdminCampusForm({ campus, geography }: Props) {
                             <Checkbox checked={form.data.is_active} onCheckedChange={(v) => form.setData('is_active', v === true)} />
                             Sede activa
                         </label>
+
+                        <label className="flex items-center gap-2 text-sm font-semibold text-upel-navy dark:text-foreground">
+                            <Checkbox checked={form.data.is_master} onCheckedChange={(v) => form.setData('is_master', v === true)} />
+                            Sede maestra (Rectorado)
+                        </label>
+                        <p className="text-xs text-muted-foreground">
+                            Solo puede existir una sede maestra. Al marcarla, se desmarca automáticamente la anterior.
+                        </p>
                     </section>
 
                     {!isEdit ? (
