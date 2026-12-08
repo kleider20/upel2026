@@ -1362,7 +1362,12 @@ sus propios permisos.
   (`campus_id === null`) para que el cliente filtre sin recargar.
 - El menú **Sedes ▼** (escritorio y móvil) ofrece «Todas las sedes (Vista general)», marca
   la opción activa y enlaza al directorio `/sedes`. La elección se guarda en
-  `localStorage` y en la cookie `upel_selected_campus`, y también se refleja en `?sede=`.
+  `localStorage` y en la cookie `upel_selected_campus` (un año) sin tocar la URL: elegir
+  una sede no añade `?sede=` ni recarga la página. El servidor lee esa cookie al renderizar
+  para preseleccionar la sede en la primera carga.
+- El directorio `/sedes` usa el mismo encabezado y pie que la landing (`Navbar` y
+  `Footer`), por lo que el menú **Sedes ▼** y el contacto dinámico funcionan igual; al
+  elegir una sede desde allí se guarda la selección y se abre la landing filtrada.
 - Con una sede elegida se filtran Carreras, Cursos, Profesores y Noticias (los registros
   globales siguen visibles) y el bloque de contacto del pie usa los datos de esa sede. La
   vista general muestra todo y usa la Sede Maestra como contacto.

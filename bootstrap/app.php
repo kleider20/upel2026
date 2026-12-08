@@ -25,7 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // mediante rotación de ese header. Si Wasmer publica la IP de su proxy,
         // usar $middleware->trustProxies(at: 'IP') con headers explícitos.
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // EN: JS-set cookies read on the server must skip encryption.
+        // ES: Las cookies escritas por JS que se leen en el servidor no se cifran.
+        $middleware->encryptCookies(except: [
+            'appearance',
+            'sidebar_state',
+            'upel_selected_campus',
+        ]);
 
         $middleware->alias([
             'role' => RoleMiddleware::class,

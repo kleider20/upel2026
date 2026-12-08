@@ -46,13 +46,13 @@ Los respaldos cifrados de la base se suben a Backblaze B2 con
 **Sistema → Respaldos**, disponible solo para el superadministrador. Requieren las
 variables `B2_*` y `BACKUP_PASSWORD` descritas en `.env.example`.
 
-## Estado verificado (7 de diciembre de 2026)
+## Estado verificado (8 de diciembre de 2026)
 
-- `php artisan test --compact` → **609 pruebas aprobadas, 5833 aserciones**.
+- `php artisan test --compact` → **611 pruebas aprobadas, 5877 aserciones**.
 - `npm run types:check` → sin errores.
 - `vendor/bin/pint --dirty --format agent` → sin cambios pendientes.
 - `npm run build` → correcto.
-- Última verificación documental/código: **7 de diciembre de 2026**.
+- Última verificación documental/código: **8 de diciembre de 2026**.
 
 ## Cómo mantener esta documentación
 

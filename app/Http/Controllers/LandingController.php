@@ -39,6 +39,7 @@ class LandingController extends Controller
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'masterCampus' => $this->masterCampusPayload(),
             'campuses' => $this->campusOptions(),
+            'initialCampusId' => $this->selectedCampusId($request),
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
@@ -47,24 +48,17 @@ class LandingController extends Controller
         ]);
     }
 
-    /** Listado público de núcleos de la UPEL. */
-    public function campusesIndex(): Response
+    /**
+     * EN: Public campus directory rendered with the landing layout.
+     * ES: Directorio público de sedes renderizado con el layout de la landing.
+     */
+    public function campusesIndex(Request $request): Response
     {
         return Inertia::render('campuses/index', [
-            'campuses' => Campus::query()
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get()
-                ->map(static fn (Campus $campus): array => [
-                    'id' => $campus->id,
-                    'code' => $campus->code,
-                    'name' => $campus->name,
-                    'full_name' => $campus->full_name,
-                    'slug' => $campus->slug,
-                    'address' => $campus->address,
-                    'url' => route('campuses.show', ['campus' => $campus->slug]),
-                ])
-                ->all(),
+            ...$this->admissionWindowContext(),
+            'masterCampus' => $this->masterCampusPayload(),
+            'campuses' => $this->campusOptions(),
+            'initialCampusId' => $this->selectedCampusId($request),
         ]);
     }
 
@@ -89,6 +83,7 @@ class LandingController extends Controller
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'masterCampus' => $this->masterCampusPayload(),
             'campuses' => $this->campusOptions(),
+            'initialCampusId' => $campus->is_master ? null : $campus->id,
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
@@ -140,6 +135,27 @@ class LandingController extends Controller
             'contact_email' => $master->contact_email,
             'schedule' => $master->schedule,
         ];
+    }
+
+    /**
+     * EN: Read the campus selected by the visitor from the cookie for the first render.
+     * ES: Lee la sede elegida por el visitante desde la cookie para el primer render.
+     */
+    private function selectedCampusId(Request $request): ?int
+    {
+        $stored = $request->cookie('upel_selected_campus');
+
+        if (! is_string($stored) || ! ctype_digit($stored)) {
+            return null;
+        }
+
+        $campusId = Campus::query()
+            ->whereKey((int) $stored)
+            ->where('is_active', true)
+            ->where('is_master', false)
+            ->value('id');
+
+        return $campusId === null ? null : (int) $campusId;
     }
 
     /**

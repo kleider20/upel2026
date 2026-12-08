@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { router } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
 import { About } from '@/components/landing/about';
@@ -23,11 +23,9 @@ import {
 } from '@/data/campuses';
 import type { Course } from '@/data/courses';
 import type { NewsItem } from '@/data/news';
+import { useSelectedCampus } from '@/hooks/use-selected-campus';
 import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import type { LandingTeacher } from '@/data/teachers';
-
-const CAMPUS_STORAGE_KEY = 'upel_selected_campus';
-const CAMPUS_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 type LandingProps = {
     canRegister: boolean;
@@ -39,69 +37,13 @@ type LandingProps = {
     graduationDate: string;
     masterCampus: MasterCampus | null;
     campuses: CampusOption[];
+    initialCampusId?: number | null;
     careers: LandingCareer[];
     teachers: LandingTeacher[];
     heroSlides: HeroSlide[];
     newsPosts: NewsItem[];
     courses: Course[];
 };
-
-/**
- * EN: Resolve the saved campus from the query string, cookie or local storage.
- * ES: Resuelve la sede guardada desde la URL, la cookie o el almacenamiento local.
- */
-function resolveInitialCampusId(campuses: CampusOption[]): number | null {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    const queryValue = new URLSearchParams(window.location.search).get('sede');
-    const cookieValue = document.cookie
-        .split('; ')
-        .find((entry) => entry.startsWith(`${CAMPUS_STORAGE_KEY}=`))
-        ?.split('=')[1];
-    const storedValue = window.localStorage.getItem(CAMPUS_STORAGE_KEY);
-    const rawValue = queryValue ?? cookieValue ?? storedValue;
-
-    if (!rawValue) {
-        return null;
-    }
-
-    const campus = campuses.find(
-        (candidate) =>
-            String(candidate.id) === rawValue ||
-            candidate.slug === rawValue ||
-            candidate.code === rawValue,
-    );
-
-    return campus?.id ?? null;
-}
-
-/**
- * EN: Persist the selection permanently in local storage + cookie and keep the URL in sync.
- * ES: Guarda la selección de forma permanente en localStorage + cookie y sincroniza la URL.
- */
-function persistCampus(campus: CampusOption | null): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    const url = new URL(window.location.href);
-
-    if (campus === null) {
-        window.localStorage.removeItem(CAMPUS_STORAGE_KEY);
-        document.cookie = `${CAMPUS_STORAGE_KEY}=; path=/; max-age=0; samesite=lax`;
-        url.searchParams.delete('sede');
-        window.history.replaceState({}, '', url.toString());
-
-        return;
-    }
-
-    window.localStorage.setItem(CAMPUS_STORAGE_KEY, String(campus.id));
-    document.cookie = `${CAMPUS_STORAGE_KEY}=${campus.id}; path=/; max-age=${CAMPUS_COOKIE_MAX_AGE}; samesite=lax`;
-    url.searchParams.set('sede', campus.slug);
-    window.history.replaceState({}, '', url.toString());
-}
 
 /**
  * Landing pública de la Universidad Pedagógica Experimental Libertador.
@@ -115,6 +57,7 @@ export default function LandingIndex({
     graduationDate,
     masterCampus,
     campuses,
+    initialCampusId = null,
     careers,
     teachers,
     heroSlides,
@@ -122,20 +65,8 @@ export default function LandingIndex({
     courses,
 }: LandingProps) {
     const navigate = (url: string) => router.visit(url);
-    const [selectedCampusId, setSelectedCampusId] = useState<number | null>(
-        null,
-    );
-
-    useEffect(() => {
-        setSelectedCampusId(
-            (current) => current ?? resolveInitialCampusId(campuses),
-        );
-    }, [campuses]);
-
-    const selectedCampus = useMemo(
-        () => campuses.find((campus) => campus.id === selectedCampusId) ?? null,
-        [campuses, selectedCampusId],
-    );
+    const { selectedCampusId, selectedCampus, selectCampus } =
+        useSelectedCampus(campuses, initialCampusId);
 
     const contactCampus: CampusContact | undefined =
         selectedCampus ?? masterCampus ?? undefined;
@@ -171,11 +102,6 @@ export default function LandingIndex({
             ),
         [newsPosts, selectedCampusId],
     );
-
-    const selectCampus = (campus: CampusOption | null) => {
-        setSelectedCampusId(campus?.id ?? null);
-        persistCampus(campus);
-    };
 
     return (
         <>

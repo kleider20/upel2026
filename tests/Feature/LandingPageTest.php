@@ -362,6 +362,46 @@ test('only one campus can be marked as the master campus', function () {
         ->and(Campus::query()->where('is_master', true)->count())->toBe(1);
 });
 
+test('el directorio público de sedes comparte el layout de la landing', function () {
+    $this->get(route('campuses.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('campuses/index')
+            ->where('masterCampus.code', 'RECT-00')
+            ->has('campuses', 9)
+            ->where('campuses', fn ($campuses) => collect($campuses)->every(
+                fn (array $campus): bool => $campus['code'] !== 'RECT-00'
+                    && isset($campus['slug'], $campus['display_label'], $campus['state']),
+            )));
+});
+
+test('la sede guardada en la cookie se preselecciona sin query params', function () {
+    $campus = Campus::query()->where('code', 'LG-01')->firstOrFail();
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $campus->id)
+        ->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('initialCampusId', $campus->id));
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $campus->id)
+        ->get(route('campuses.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('campuses/index')
+            ->where('initialCampusId', $campus->id));
+
+    $master = Campus::master();
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $master->id)
+        ->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('initialCampusId', null));
+});
+
 test('the landing page exposes campus ids and global flags for dynamic filtering', function () {
     app(CampusContextResolver::class)->seeAll();
 
