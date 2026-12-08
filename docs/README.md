@@ -48,7 +48,7 @@ variables `B2_*` y `BACKUP_PASSWORD` descritas en `.env.example`.
 
 ## Estado verificado (8 de diciembre de 2026)
 
-- `php artisan test --compact` → **626 pruebas aprobadas, 6090 aserciones**.
+- `php artisan test --compact` → **628 pruebas aprobadas, 6094 aserciones**.
 - `npm run types:check` → sin errores.
 - `vendor/bin/pint --dirty --format agent` → sin cambios pendientes.
 - `npm run build` → correcto.

@@ -91,6 +91,19 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
   oferta académica activa. La cédula y el correo se verifican en el primer paso al salir
   de cada campo y de nuevo al continuar; los duplicados muestran el error junto al campo
   correspondiente y bloquean el avance.
+
+### Dirección de residencia
+
+- `mergeComposedAddress()` compone `admissions.address` al estilo Google Maps con la geografía
+  seleccionada: `{Detalle escrito}, {Parroquia}, {Estado}, {Municipio}`. El `{Detalle}` proviene
+  de `address_detail` o, si está vacío, del propio `address`. Si el usuario ya escribió la
+  parroquia/estado (o los tres) al final de su texto, no se duplica; la comparación no
+  distingue mayúsculas ni acentos. Si los campos de geografía no son numéricos o las sedes
+  no se encuentran, `address` se deja como está.
+- En `apply.tsx`, el placeholder del campo `address` es dinámico:
+  `Ej. Av. Álamo, Sector El Teleférico, Calle Real, Casa N.º 14, {Parroquia}, {Estado}, {Municipio}`;
+  si solo hay Estado y Municipio omite la Parroquia; si no hay ubicación usa
+  `Macuto, La Guaira, Vargas`. El campo es libre.
 - Genera el código de aspirante `ASP-{año}-{secuencia}` (`Admission::nextCode()`), guarda
   el estado `recibida` y el primer registro de `admission_status_histories`.
 - La ventana la controla `AdmissionWindow` con el registro único de

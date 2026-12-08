@@ -48,9 +48,11 @@ class StoreAdmissionRequest extends FormRequest
     }
 
     /**
-     * Compone `address` con el formato oficial a partir de la geografía seleccionada.
+     * Compose `address` in Google Maps style from the selected geography.
      *
-     * `{State}, Municipality {Municipality}, Parish {Parish}, {Detalle}`.
+     * Compone `address` al estilo Google Maps con la geografía seleccionada.
+     *
+     * `{Detalle}, {Parroquia}, {Estado}, {Municipio}`.
      */
     protected function mergeComposedAddress(): void
     {
@@ -70,17 +72,85 @@ class StoreAdmissionRequest extends FormRequest
             return;
         }
 
-        $detail = Str::of((string) $this->input('address_detail'))->squish()->toString();
+        // Prefer the explicit detail field, falling back to the address itself.
+        // Prefiere el campo de detalle explícito y usa la dirección como respaldo.
+        $detailInput = Str::of((string) $this->input('address_detail'))->squish()->toString();
+
+        if ($detailInput === '') {
+            $detailInput = Str::of((string) $this->input('address'))->squish()->toString();
+        }
+
+        $parts = array_values(array_filter([
+            trim($parish->name),
+            trim($state->name),
+            trim($municipality->name),
+        ], static fn (string $part): bool => $part !== ''));
 
         $this->merge([
-            'address' => sprintf(
-                '%s, Municipality %s, Parish %s, %s',
-                $state->name,
-                $municipality->name,
-                $parish->name,
-                $detail,
-            ),
+            'address' => $this->appendGeographySuffix($detailInput, $parts),
         ]);
+    }
+
+    /**
+     * Appends `{Parroquia}, {Estado}, {Municipio}` unless already at the end.
+     *
+     * Añade `{Parroquia}, {Estado}, {Municipio}` salvo que ya estén al final.
+     *
+     * @param  array<int, string>  $parts
+     */
+    private function appendGeographySuffix(string $detail, array $parts): string
+    {
+        $detail = Str::squish($detail);
+
+        if ($parts === []) {
+            return $detail;
+        }
+
+        if ($detail === '') {
+            return implode(', ', $parts);
+        }
+
+        $alreadyIncluded = 0;
+        $partCount = count($parts);
+
+        for ($length = $partCount; $length >= 1; $length--) {
+            if ($this->endsWithNormalized($detail, implode(', ', array_slice($parts, 0, $length)))) {
+                $alreadyIncluded = $length;
+
+                break;
+            }
+        }
+
+        $remaining = array_slice($parts, $alreadyIncluded);
+
+        if ($remaining === []) {
+            return $detail;
+        }
+
+        return $detail.', '.implode(', ', $remaining);
+    }
+
+    /**
+     * Case- and accent-insensitive `str_ends_with`.
+     *
+     * `str_ends_with` sin distinguir mayúsculas ni acentos.
+     */
+    private function endsWithNormalized(string $haystack, string $needle): bool
+    {
+        $haystack = $this->normalizeAddressText($haystack);
+        $needle = $this->normalizeAddressText($needle);
+
+        return $needle !== '' && str_ends_with($haystack, $needle);
+    }
+
+    /**
+     * Normalizes text for comparison.
+     *
+     * Normaliza texto para compararlo.
+     */
+    private function normalizeAddressText(string $value): string
+    {
+        return Str::lower(Str::squish(Str::ascii($value)));
     }
 
     /**

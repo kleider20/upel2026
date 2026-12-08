@@ -976,6 +976,71 @@ test('la geografía residencial debe ser coherente', function () {
     expect(Admission::query()->count())->toBe(0);
 });
 
+test('la dirección se guarda como "{Detalle}, {Parroquia}, {Estado}, {Municipio}"', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer(['campus_id' => 1]);
+
+    $state = State::query()->where('name', 'La Guaira')->firstOrFail();
+    $municipality = Municipality::query()
+        ->where('state_id', $state->id)
+        ->where('name', 'Vargas')
+        ->firstOrFail();
+    $parishModel = Parish::query()->firstOrCreate(
+        ['municipality_id' => $municipality->id, 'name' => 'Catia La Mar'],
+        ['code' => 'CL'],
+    );
+
+    $detail = 'Av. Atlántida, Sector Playa Verde, Calle 3, Casa 12';
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'campus_id' => 1,
+        'state_id' => $state->id,
+        'municipality_id' => $municipality->id,
+        'parish_id' => $parishModel->id,
+        'address_detail' => '',
+        'address' => $detail,
+    ]))->assertSessionHasNoErrors();
+
+    $admission = Admission::query()->firstOrFail();
+
+    expect($admission->address)
+        ->toBe($detail.', Catia La Mar, La Guaira, Vargas');
+});
+
+test('no se duplica la parroquia o el estado ya escritos al final del detalle', function () {
+    Mail::fake();
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $career = offeredCareer(['campus_id' => 1]);
+
+    $state = State::query()->where('name', 'La Guaira')->firstOrFail();
+    $municipality = Municipality::query()
+        ->where('state_id', $state->id)
+        ->where('name', 'Vargas')
+        ->firstOrFail();
+    $parishModel = Parish::query()->firstOrCreate(
+        ['municipality_id' => $municipality->id, 'name' => 'Catia La Mar'],
+        ['code' => 'CL'],
+    );
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'campus_id' => 1,
+        'state_id' => $state->id,
+        'municipality_id' => $municipality->id,
+        'parish_id' => $parishModel->id,
+        'address' => 'Av. Álamo, Sector El Teleférico, Calle Real, Casa N.º 14, Catia La Mar, La Guaira, Vargas',
+    ]))->assertSessionHasNoErrors();
+
+    $admission = Admission::query()->firstOrFail();
+
+    expect($admission->address)
+        ->toBe('Av. Álamo, Sector El Teleférico, Calle Real, Casa N.º 14, Catia La Mar, La Guaira, Vargas');
+});
+
 test('la residencia puede diferir del núcleo y la dirección se compone con el formato oficial', function () {
     Mail::fake();
     Storage::fake('local');
@@ -999,7 +1064,7 @@ test('la residencia puede diferir del núcleo y la dirección se compone con el 
     $admission = Admission::query()->firstOrFail();
 
     expect($admission->address)
-        ->toBe('Miranda Capital, Municipality Guaicaipuro, Parish Los Teques, Urbanización Los Pinos Calle 3')
+        ->toBe('Urbanización Los Pinos Calle 3, Los Teques, Miranda Capital, Guaicaipuro')
         ->and($admission->campus_id)->toBe(1)
         ->and($admission->getAttributes())->not->toHaveKey('address_detail')
         ->and($admission->getAttributes())->not->toHaveKey('state_id')

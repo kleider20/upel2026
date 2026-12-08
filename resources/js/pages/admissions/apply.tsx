@@ -230,6 +230,23 @@ function formatPhoneNumber(value: string): string {
 }
 
 /**
+ * EN: Prefix shown in the address placeholder, Google Maps style.
+ * ES: Prefijo mostrado en el placeholder de dirección, al estilo Google Maps.
+ */
+const addressPlaceholderPrefix =
+    'Ej. Av. Álamo, Sector El Teleférico, Calle Real, Casa N.º 14';
+
+/**
+ * EN: Default geography used in the placeholder until a location is chosen.
+ * ES: Geografía por defecto del placeholder hasta elegir una ubicación.
+ */
+const addressPlaceholderDefaultGeography = [
+    'Macuto',
+    'La Guaira',
+    'Vargas',
+];
+
+/**
  * Normaliza texto para comparar nombres sin distinguir mayúsculas ni acentos.
  */
 function normalizeSearch(value: string): string {
@@ -488,6 +505,32 @@ export default function AdmissionApply({
                 ]),
         ).values(),
     );
+
+    /**
+     * EN: Address placeholder, Google Maps style, built from the selected
+     * parish, state and municipality.
+     * ES: Placeholder de dirección, al estilo Google Maps, con la parroquia,
+     * estado y municipio elegidos.
+     */
+    const selectedState = states.find(
+        (state) => String(state.id) === data.state_id,
+    );
+    const selectedMunicipality = municipalities.find(
+        (municipality) => String(municipality.id) === data.municipality_id,
+    );
+    const selectedParish = parishes.find(
+        (parish) => String(parish.id) === data.parish_id,
+    );
+
+    let addressPlaceholder: string;
+
+    if (selectedParish && selectedState && selectedMunicipality) {
+        addressPlaceholder = `${addressPlaceholderPrefix}, ${selectedParish.name}, ${selectedState.name}, ${selectedMunicipality.name}`;
+    } else if (selectedState && selectedMunicipality) {
+        addressPlaceholder = `${addressPlaceholderPrefix}, ${selectedState.name}, ${selectedMunicipality.name}`;
+    } else {
+        addressPlaceholder = `${addressPlaceholderPrefix}, ${addressPlaceholderDefaultGeography.join(', ')}`;
+    }
 
     const highSchoolQuery = normalizeSearch(data.high_school);
     const highSchoolSuggestions =
@@ -1464,7 +1507,7 @@ export default function AdmissionApply({
                                             }
                                             onBlur={() => validateStep(2)}
                                             className="w-full rounded-[11px] border border-upel-mist bg-upel-cloud/50 px-3 py-2.5 text-sm font-medium text-upel-navy placeholder:text-upel-slate/50 focus:border-upel-blue focus:bg-white focus:ring-2 focus:ring-upel-blue/15 focus:outline-none"
-                                            placeholder="Calle, casa/apartamento y referencia"
+                                            placeholder={addressPlaceholder}
                                         />
                                         <InputError
                                             message={fieldError('address')}
