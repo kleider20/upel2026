@@ -1339,8 +1339,35 @@ sus propios permisos.
 - **Pruebas:** `tests/Feature/AdminBackupTest.php` cubre el permiso exclusivo, el acceso,
   el respaldo manual correcto y fallido, la prueba de conexión sin credenciales y el
   bloqueo para admin/decano.
-mp`) y no está disponible, la pantalla
-  lo advierte y bloquea el respaldo en lugar de fallar a mitad de camino.
-- **Pruebas:** `tests/Feature/AdminBackupTest.php` cubre el permiso exclusivo, el acceso,
-  el respaldo manual correcto y fallido, la prueba de conexión sin credenciales y el
-  bloqueo para admin/decano.
+
+## 23. Sede maestra y selector de sedes de la landing (7 de diciembre de 2026)
+
+**Migración:** `2026_12_08_020814_add_is_master_to_campuses_table.php`
+**Archivos:** `app/Models/Campus.php`, `app/Http/Controllers/LandingController.php`,
+`app/Http/Controllers/Admin/AdminCampusController.php`, `app/Http/Requests/CampusRequest.php`,
+`database/seeders/Campuses/CampusSeeder.php`, `resources/js/components/landing/navbar.tsx`,
+`resources/js/pages/landing/index.tsx`, `resources/js/components/landing/footer.tsx`,
+`resources/js/data/campuses.ts`
+
+- `campuses.is_master` (booleano, por defecto `false`, indexado) marca la **Sede Maestra**
+  institucional. El modelo garantiza unicidad: al guardar una sede con `is_master = true`
+  desmarca automáticamente la anterior y `Campus::master()` devuelve la vigente.
+- El seeder crea `RECT-00` / **Rectorado UPEL** al final del catálogo, de modo que `LG-01`
+  conserva el `id = 1` que usan las fábricas. Las demás sedes quedan con `is_master = false`.
+- `LandingController` comparte `masterCampus` (nombre, nombre completo, dirección, teléfono,
+  correo y horario) y `campuses` (sedes activas con estado, municipio, parroquia y
+  `display_label` «Estado - Nombre»). La Sede Maestra se excluye del selector; las sedes
+  principales se ordenan primero.
+- Carreras, cursos/talleres, docentes y noticias incluyen `campus_id` e `is_global`
+  (`campus_id === null`) para que el cliente filtre sin recargar.
+- El menú **Sedes ▼** (escritorio y móvil) ofrece «Todas las sedes (Vista general)», marca
+  la opción activa y enlaza al directorio `/sedes`. La elección se guarda en
+  `localStorage` y en la cookie `upel_selected_campus`, y también se refleja en `?sede=`.
+- Con una sede elegida se filtran Carreras, Cursos, Profesores y Noticias (los registros
+  globales siguen visibles) y el bloque de contacto del pie usa los datos de esa sede. La
+  vista general muestra todo y usa la Sede Maestra como contacto.
+- El formulario administrativo de sedes permite marcar «Sede maestra (Rectorado)» y el
+  listado la distingue con la insignia correspondiente.
+- **Pruebas:** `tests/Feature/LandingPageTest.php` cubre el payload de la sede maestra, el
+  selector de nueve sedes, la unicidad y las banderas `campus_id`/`is_global`;
+  `tests/Feature/AdminCampusTest.php` cubre el cambio de sede maestra desde el panel.
