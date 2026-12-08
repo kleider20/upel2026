@@ -30,8 +30,19 @@ function getItemsPerView(width: number): number {
 /**
  * Claustro docente registrado en la base de datos. Cada tarjeta muestra la
  * fotografía tipo carnet que el profesor carga desde su portal.
+ *
+ * EN: When a campus is selected and it has no professors, an institutional
+ * empty state is shown.
+ * ES: Cuando hay una sede seleccionada y no tiene docentes, se muestra un
+ * estado vacío institucional.
  */
-export function Teachers({ teachers }: { teachers: LandingTeacher[] }) {
+export function Teachers({
+    teachers,
+    hasSelectedCampus = false,
+}: {
+    teachers: LandingTeacher[];
+    hasSelectedCampus?: boolean;
+}) {
     const [page, setPage] = useState(0);
     const [itemsPerView, setItemsPerView] = useState(5);
     const getInitials = useInitials();
@@ -108,8 +119,9 @@ export function Teachers({ teachers }: { teachers: LandingTeacher[] }) {
                 {teachers.length === 0 ? (
                     <Reveal delay={80}>
                         <p className="mt-10 rounded-2xl border border-dashed border-upel-mist bg-white px-6 py-10 text-center text-sm font-semibold text-upel-slate">
-                            El claustro docente se publicará al registrar los
-                            perfiles de los profesores.
+                            {hasSelectedCampus
+                                ? 'No hay docentes registrados para esta sede.'
+                                : 'El claustro docente se publicará al registrar los perfiles de los profesores.'}
                         </p>
                     </Reveal>
                 ) : (

@@ -25,6 +25,17 @@ class LandingController extends Controller
     /**
      * Show the public UPEL landing page.
      *
+     * The full active catalogue is sent to the client, which filters each
+     * section strictly by the selected campus id. Without a selection (master
+     * campus view) every record is shown with the Rectorado contact data.
+     *
+     * Muestra la landing pública de la UPEL.
+     *
+     * Se envía el catálogo activo completo y el cliente filtra cada sección
+     * estrictamente por el id de la sede elegida. Sin selección (vista de la
+     * sede maestra) se muestran todos los registros con los datos de contacto
+     * del Rectorado.
+     *
      * Las fechas se calculan en la zona horaria de Venezuela (GMT-4) y se
      * envían al frontend como cadenas ISO-8601 para que los contadores y los
      * estados de los botones se mantengan sincronizados con el servidor.
@@ -419,6 +430,8 @@ class LandingController extends Controller
     }
 
     /**
+     * Public page with the extended information and pensum of a career.
+     *
      * Página pública con la información ampliada y el pensum de una carrera.
      */
     public function career(Career $career): Response
@@ -426,6 +439,7 @@ class LandingController extends Controller
         abort_unless($career->is_active, 404);
 
         $career->load([
+            'campus',
             'offerings' => static fn ($query) => $query
                 ->where('is_active', true)
                 ->orderBy('schedule')
@@ -469,7 +483,77 @@ class LandingController extends Controller
                     ->all(),
             ],
             'curricula' => $this->curriculum($career->subjects),
+            'offeringCampuses' => $this->offeringCampuses($career),
         ]);
+    }
+
+    /**
+     * Active campuses where the career is offered.
+     *
+     * Sedes activas donde se imparte la carrera.
+     *
+     * The list merges the campuses of the active offerings with the campus
+     * that owns the career, and keeps only active campuses.
+     *
+     * La lista une las sedes de las ofertas activas con la sede propietaria de
+     * la carrera, y conserva solo las sedes activas.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function offeringCampuses(Career $career): array
+    {
+        $campusIds = $career->offerings
+            ->pluck('campus_id')
+            ->push($career->campus_id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($campusIds->isEmpty()) {
+            return [];
+        }
+
+        return Campus::query()
+            ->with('state')
+            ->whereIn('id', $campusIds)
+            ->where('is_active', true)
+            ->orderBy('state_id')
+            ->orderBy('name')
+            ->get()
+            ->map(static function (Campus $campus) use ($career): array {
+                $offerings = $career->offerings
+                    ->where('campus_id', $campus->id)
+                    ->values();
+
+                $stateName = $campus->state?->name;
+
+                return [
+                    'id' => $campus->id,
+                    'code' => $campus->code,
+                    'name' => $campus->name,
+                    'full_name' => $campus->full_name,
+                    'slug' => $campus->slug,
+                    'state_name' => $stateName,
+                    'display_label' => $stateName !== null
+                        ? $stateName.' - '.$campus->name
+                        : $campus->name,
+                    'address' => $campus->address,
+                    'phone' => $campus->phone,
+                    'offerings' => $offerings
+                        ->map(static fn (CareerOffering $offering): array => [
+                            'id' => $offering->id,
+                            'modality' => $offering->modality,
+                            'modality_label' => $offering->modalityLabel(),
+                            'schedule' => $offering->schedule,
+                            'schedule_label' => $offering->scheduleLabel(),
+                            'shift' => $offering->shift,
+                            'shift_label' => $offering->shiftLabel(),
+                        ])
+                        ->all(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

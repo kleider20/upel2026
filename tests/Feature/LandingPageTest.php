@@ -9,7 +9,12 @@ use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
 use App\Services\CampusContextResolver;
+use Database\Seeders\Careers\AcademicSeeder;
+use Database\Seeders\Core\RolePermissionSeeder;
+use Database\Seeders\CourseSeeder;
 use Database\Seeders\CurriculaSeeder;
+use Database\Seeders\News\NewsPostSeeder;
+use Database\Seeders\ProfessorsSeeder;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -520,5 +525,87 @@ test('the landing page exposes campus ids and global flags for dynamic filtering
                 fn (array $post): bool => $post['campus_id'] === null
                     && $post['is_global'] === true,
             ))
+        );
+});
+
+test('una sede sin datos no mezcla los registros demo de La Guaira', function () {
+    $this->seed(AcademicSeeder::class);
+    $this->seed(CurriculaSeeder::class);
+    $this->seed(CourseSeeder::class);
+    $this->seed(RolePermissionSeeder::class);
+    $this->seed(ProfessorsSeeder::class);
+    $this->seed(NewsPostSeeder::class);
+
+    $laGuaira = Campus::query()->where('code', 'LG-01')->firstOrFail();
+    $aragua = Campus::query()->where('code', 'IPMAR-01')->firstOrFail();
+
+    // EN: The demo seeders assign every record to LG-01.
+    // ES: Los seeders demo asignan cada registro a LG-01.
+    expect(Career::query()->where('campus_id', $laGuaira->id)->count())->toBe(4)
+        ->and(Course::query()->where('campus_id', $laGuaira->id)->exists())->toBeTrue()
+        ->and(ProfessorProfile::query()->where('campus_id', $laGuaira->id)->count())->toBe(7)
+        ->and(NewsPost::query()->where('campus_id', $laGuaira->id)->count())->toBe(6);
+
+    // EN: Strict filter by campus_id: Aragua matches none of the La Guaira records.
+    // ES: Filtro estricto por campus_id: Aragua no coincide con ningún registro de La Guaira.
+    $onlyLaGuaira = static function ($items) use ($laGuaira, $aragua): bool {
+        $items = collect($items);
+
+        return $items->isNotEmpty()
+            && $items->every(
+                static fn (array $item): bool => $item['campus_id'] === $laGuaira->id,
+            )
+            && $items->where('campus_id', $aragua->id)->isEmpty();
+    };
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('careers', $onlyLaGuaira)
+            ->where('courses', $onlyLaGuaira)
+            ->where('teachers', $onlyLaGuaira)
+            ->where('newsPosts', $onlyLaGuaira)
+        );
+});
+
+test('la página de una carrera incluye a La Guaira en sus sedes ofertantes', function () {
+    $laGuaira = Campus::query()->where('code', 'LG-01')->firstOrFail();
+
+    $career = Career::factory()->create([
+        'code' => 'EDPRI',
+        'name' => 'Educación Primaria',
+        'campus_id' => $laGuaira->id,
+    ]);
+
+    CareerOffering::factory()->for($career)->create([
+        'campus_id' => $laGuaira->id,
+        'modality' => 'presencial',
+        'schedule' => 'lunes_viernes',
+        'shift' => 'diurno',
+        'is_active' => true,
+    ]);
+    CareerOffering::factory()->for($career)->create([
+        'campus_id' => $laGuaira->id,
+        'modality' => 'online',
+        'schedule' => 'sabatino',
+        'shift' => 'diurno',
+        'is_active' => true,
+    ]);
+
+    $this->get(route('careers.show', ['career' => 'EDPRI']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/career')
+            ->has('offeringCampuses', 1)
+            ->where('offeringCampuses.0.id', $laGuaira->id)
+            ->where('offeringCampuses.0.code', 'LG-01')
+            ->where('offeringCampuses.0.name', 'Extensión Académica Macuto')
+            ->where('offeringCampuses.0.slug', 'la-guaira-macuto')
+            ->where('offeringCampuses.0.state_name', 'La Guaira')
+            ->where('offeringCampuses.0.display_label', 'La Guaira - Extensión Académica Macuto')
+            ->has('offeringCampuses.0.offerings', 2)
+            ->where('offeringCampuses.0.offerings.0.modality_label', 'Presencial')
+            ->where('offeringCampuses.0.offerings.1.modality_label', 'Online')
         );
 });

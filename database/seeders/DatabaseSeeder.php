@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             BannerSlideSeeder::class,
             NewsPostSeeder::class,
             CourseProgramSeeder::class,
+            CourseSeeder::class,
             ClassroomSeeder::class,
             AdminSeeder::class,
             StudentsSeeder::class,

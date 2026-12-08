@@ -23,8 +23,19 @@ const filters: { value: Filter; label: string }[] = [
 /**
  * Catálogo de carreras ofertadas con filtro por modalidad.
  * Los datos llegan desde la base de datos a través de LandingController.
+ *
+ * EN: When a campus is selected and it has no careers, the institutional
+ * empty state replaces any fallback content.
+ * ES: Cuando hay una sede seleccionada y no tiene carreras, el estado vacío
+ * institucional sustituye cualquier contenido de respaldo.
  */
-export function Careers({ careers }: { careers: LandingCareer[] }) {
+export function Careers({
+    careers,
+    hasSelectedCampus = false,
+}: {
+    careers: LandingCareer[];
+    hasSelectedCampus?: boolean;
+}) {
     const [filter, setFilter] = useState<Filter>('todas');
 
     const visibleCareers =
@@ -48,7 +59,9 @@ export function Careers({ careers }: { careers: LandingCareer[] }) {
 
                 <Reveal delay={80}>
                     <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
-                        {filters.map((item) => {
+                        {careers.length === 0
+                            ? null
+                            : filters.map((item) => {
                             const count =
                                 item.value === 'todas'
                                     ? careers.length
@@ -91,11 +104,14 @@ export function Careers({ careers }: { careers: LandingCareer[] }) {
                     <Reveal delay={120}>
                         <div className="mt-10 rounded-[20px] border border-dashed border-upel-mist bg-white px-6 py-12 text-center">
                             <p className="text-sm font-bold text-upel-navy">
-                                No hay carreras disponibles en esta modalidad.
+                                {hasSelectedCampus
+                                    ? 'No hay carreras registradas para esta sede.'
+                                    : 'No hay carreras disponibles en esta modalidad.'}
                             </p>
                             <p className="mt-1 text-xs text-upel-slate">
-                                Cambia el filtro para consultar la oferta
-                                académica vigente.
+                                {hasSelectedCampus
+                                    ? 'Selecciona otra sede en el menú «Sedes» o vuelve a la vista general.'
+                                    : 'Cambia el filtro para consultar la oferta académica vigente.'}
                             </p>
                         </div>
                     </Reveal>

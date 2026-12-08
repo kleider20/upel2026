@@ -18,7 +18,7 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 | Nosotros            | `about.tsx`       | Historia institucional y sellos oficiales UPEL / IMPM en SVG.                                                                                                                                    |
 | Carreras            | `careers.tsx`     | Carreras activas con ofertas vigentes, filtros por modalidad calculados desde la base de datos y página de detalle con su pensum.                                                                |
 | Modalidad online    | `online-mode.tsx` | Bloque oscuro con 4 tarjetas de vidrio.                                                                                                                                                          |
-| Cursos              | `courses.tsx`     | 6 cursos y talleres con precio, duración y modalidad.                                                                                                                                            |
+| Cursos              | `courses.tsx`     | Cursos, talleres y diplomados activos desde la base de datos, con precio, duración y modalidad.                                                                                                  |
 | Profesores          | `teachers.tsx`    | Carrusel de los docentes registrados en la base de datos con cargo, reseña y foto tipo carnet (o iniciales si no hay foto).                                                                      |
 | Noticias            | `news.tsx`        | 6 noticias con arte generado.                                                                                                                                                                    |
 | Graduaciones        | `graduations.tsx` | Cuenta regresiva a la meta de graduación.                                                                                                                                                        |
@@ -816,6 +816,10 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
   idempotente para EDPRI, EDESP, GEHIS y LENLI; las ofertas UNCLE concretas
   (`is_elective_slot = false`) se cargan aparte y no forman parte del pensum base que muestran
   la landing y el PDF oficial.
+- Los seeders de demostración (`AcademicSeeder`, `CourseSeeder` con sus sub-seeders,
+  `ProfessorsSeeder` y `NewsPostSeeder`) asignan sus registros a **La Guaira (`LG-01`)** con
+  `ResolvesDemoCampus::demoCampusId()`: carreras, `career_offerings.campus_id`, cursos,
+  diplomados, talleres, programas, cuentas y perfiles docentes y noticias.
 - `SubjectCode` (`app/Support/SubjectCode.php`) y `resources/js/lib/subject-code.ts` generan
   el código de la materia desde el nombre, el periodo y la modalidad
   (`ApreMateI-PA1PRE`). En creación se recalcula en vivo; la edición manual se respeta y
@@ -1138,9 +1142,10 @@ más `store`, `update` y `destroy`
   para egresados con título de docente (`graduate/programs/index.tsx`).
 - El banner de cada tarjeta usa el color elegido o una imagen subida (JPG/PNG/WEBP,
   2 MB), con vista previa en el formulario.
-- `CourseSeeder` carga los seis cursos originales más dos ofertas para docentes y
-  postgrado, sin sobrescribir ediciones posteriores; los permisos se otorgan al rol
-  administrador por migración.
+- `CourseSeeder` orquesta los diplomados, cursos y talleres de formación continua y
+  `DatabaseSeeder` lo ejecuta tras `CourseProgramSeeder`; todas las ofertas demo se asignan a
+  `LG-01` y no sobrescriben ediciones posteriores hechas desde el panel. Los permisos se
+  otorgan al rol administrador por migración.
 - **Pruebas:** `tests/Feature/AdminCourseTest.php` cubre permisos, listado, alta, edición,
   baja, validación, público objetivo, imagen/color y publicación dinámica en la landing.
 
@@ -1372,11 +1377,44 @@ sus propios permisos.
 - El directorio `/sedes` usa el mismo encabezado y pie que la landing (`Navbar` y
   `Footer`), por lo que el menú **Sedes ▼** y el contacto dinámico funcionan igual; al
   elegir una sede desde allí se guarda la selección y se abre la landing filtrada.
-- Con una sede elegida se filtran Carreras, Cursos, Profesores y Noticias (los registros
-  globales siguen visibles) y el bloque de contacto del pie usa los datos de esa sede. La
-  vista general muestra todo y usa la Sede Maestra como contacto.
+- Con una sede elegida se filtran Carreras, Cursos, Profesores y Noticias y el bloque de
+  contacto del pie usa los datos de esa sede. La vista general muestra todo y usa la Sede
+  Maestra como contacto. Desde el módulo 24 el filtro es estricto por `campus_id` (sin
+  mezclar registros globales ni de otras sedes).
 - El formulario administrativo de sedes permite marcar «Sede maestra (Rectorado)» y el
   listado la distingue con la insignia correspondiente.
 - **Pruebas:** `tests/Feature/LandingPageTest.php` cubre el payload de la sede maestra, el
   selector de nueve sedes, la unicidad y las banderas `campus_id`/`is_global`;
   `tests/Feature/AdminCampusTest.php` cubre el cambio de sede maestra desde el panel.
+
+## 24. Filtrado directo por sede y sedes ofertantes de una carrera (8 de diciembre de 2026)
+
+**Archivos:** `app/Http/Controllers/LandingController.php`,
+`resources/js/pages/landing/index.tsx`, `resources/js/pages/landing/career.tsx`,
+`resources/js/components/landing/{careers,courses,teachers,news}.tsx`,
+`resources/js/data/campuses.ts`, `database/seeders/Concerns/ResolvesDemoCampus.php`,
+`database/seeders/Concerns/Manages{Courses,Programs,UsersProfiles}.php`,
+`database/seeders/Careers/AcademicSeeder.php`, `database/seeders/News/NewsPostSeeder.php`,
+`database/seeders/CourseSeeder.php`, `tests/Feature/LandingPageTest.php`
+
+- Los seeders demo asignan explícitamente a **La Guaira (`LG-01`)** las carreras,
+  `career_offerings`, cursos, diplomados, talleres, programas, docentes (cuenta y perfil) y
+  noticias. `ResolvesDemoCampus::demoCampusId()` centraliza la búsqueda por código para no
+  depender de un `id` fijo. `CourseSeeder` quedó enlazado en `DatabaseSeeder` y sus
+  importaciones corregidas.
+- La landing filtra **directamente por `campus_id`**: sin sede seleccionada se muestran todos
+  los registros activos y el contacto del Rectorado; con sede seleccionada solo aparecen los
+  registros de esa sede y su contacto. Los registros globales o de otras sedes ya no se
+  mezclan en la vista de una sede (`belongsToCampus` compara igualdad estricta).
+- Cuando hay sede seleccionada y una sección queda vacía, se desactiva cualquier respaldo
+  estático y se muestra un mensaje institucional por sección (carreras, cursos, docentes y
+  noticias). El filtro de modalidad/público se oculta si la sede no tiene registros.
+- La página `/carreras/{career:code}` recibe `offeringCampuses`: sedes activas que ofertan la
+  carrera (unión de las sedes de las ofertas activas y la sede propietaria), con `id`,
+  `code`, `name`, `full_name`, `slug`, `state_name`, `display_label`
+  («Estado - Nombre»), dirección, teléfono y las modalidades/horarios/turnos activos de cada
+  sede. La sección «Sedes donde se imparte esta carrera» muestra esos datos y enlaza a
+  `/sedes/{slug}` con Wayfinder.
+- **Pruebas:** `tests/Feature/LandingPageTest.php` valida que los datos demo quedan
+  íntegramente en `LG-01` (una sede sin datos como Aragua no mezcla registros) y que
+  `/carreras/EDPRI` incluye a `LG-01` en `offeringCampuses` con sus modalidades.

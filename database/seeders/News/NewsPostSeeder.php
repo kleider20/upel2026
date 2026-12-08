@@ -3,13 +3,18 @@
 namespace Database\Seeders\News;
 
 use App\Models\NewsPost;
+use Database\Seeders\Concerns\ResolvesDemoCampus;
 use Illuminate\Database\Seeder;
 
 /**
+ * Original landing news, respecting the edits made in the admin panel.
+ *
  * Noticias originales de la landing, respetando las ediciones del panel.
  */
 class NewsPostSeeder extends Seeder
 {
+    use ResolvesDemoCampus;
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -69,10 +74,18 @@ class NewsPostSeeder extends Seeder
 
     public function run(): void
     {
+        // Demo news belong to La Guaira (LG-01).
+        // Las noticias de demostración pertenecen a La Guaira (LG-01).
+        $campusId = $this->demoCampusId();
+
         foreach ($this->posts() as $post) {
             NewsPost::query()->firstOrCreate(
                 ['title' => $post['title']],
-                [...$post, 'slug' => NewsPost::uniqueSlug($post['title'])],
+                [
+                    ...$post,
+                    'campus_id' => $campusId,
+                    'slug' => NewsPost::uniqueSlug($post['title']),
+                ],
             );
         }
     }

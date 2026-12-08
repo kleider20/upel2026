@@ -20,7 +20,7 @@ use Illuminate\Support\Arr;
  */
 trait ManagesUsersProfiles
 {
-    use ResolvesAcademicEntities, SyncsRolePermissions;
+    use ResolvesAcademicEntities, ResolvesDemoCampus, SyncsRolePermissions;
 
     /**
      * Initial password for demo professors; changed on first access.
@@ -47,10 +47,22 @@ trait ManagesUsersProfiles
         array $subjectsByCareer = [],
         bool $mustChangePassword = true,
     ): void {
+        // Demo professors belong to La Guaira (LG-01).
+        // Los docentes de demostración pertenecen a La Guaira (LG-01).
+        $campusId = $this->demoCampusId();
+
         $user = $this->createUserWithRoles($name, $email, $password, $roles);
+
+        if ($campusId !== null && $user->campus_id !== $campusId) {
+            $user->forceFill(['campus_id' => $campusId])->save();
+        }
 
         if ($mustChangePassword && ! $user->must_change_password) {
             $user->forceFill(['must_change_password' => true])->save();
+        }
+
+        if ($campusId !== null) {
+            $profileData['campus_id'] = $campusId;
         }
 
         $profile = $this->createProfessorProfile($user, $profileData);
@@ -73,13 +85,14 @@ trait ManagesUsersProfiles
      *
      * Perfil docente de la cuenta indicada.
      *
-     * @param  array<string, mixed>  $data  employee_code, identity_document, department, academic_title
+     * @param  array<string, mixed>  $data  campus_id, employee_code, identity_document, department, academic_title
      */
     protected function createProfessorProfile(User $user, array $data): ProfessorProfile
     {
         return ProfessorProfile::query()->updateOrCreate(
             ['user_id' => $user->id],
             Arr::only($data, [
+                'campus_id',
                 'employee_code',
                 'identity_document',
                 'department',

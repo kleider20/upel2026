@@ -29,24 +29,22 @@ export type CampusOption = CampusContact & {
 
 export type CampusScoped = {
     campus_id?: number | null;
-    is_global?: boolean;
 };
 
 /**
- * EN: A record is visible when the general view is active, when it is global,
- * or when it belongs to the selected campus.
- * ES: Un registro es visible en vista general, cuando es global o cuando
- * pertenece a la sede seleccionada.
+ * EN: A record is visible in the general view or when it belongs exactly to
+ * the selected campus. Global records are not mixed into a campus view.
+ * ES: Un registro es visible en la vista general o cuando pertenece
+ * exactamente a la sede seleccionada. Los registros globales no se mezclan en
+ * la vista de una sede.
  */
 export function belongsToCampus(
     item: CampusScoped,
     selectedCampusId: number | null,
 ): boolean {
-    return (
-        selectedCampusId === null ||
-        item.is_global === true ||
-        item.campus_id === null ||
-        item.campus_id === undefined ||
-        item.campus_id === selectedCampusId
-    );
+    if (selectedCampusId === null) {
+        return true;
+    }
+
+    return item.campus_id === selectedCampusId;
 }

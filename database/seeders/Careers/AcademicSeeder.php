@@ -6,10 +6,13 @@ use App\Models\AcademicPeriod;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\Program;
+use Database\Seeders\Concerns\ResolvesDemoCampus;
 use Illuminate\Database\Seeder;
 
 class AcademicSeeder extends Seeder
 {
+    use ResolvesDemoCampus;
+
     /**
      * Loads UPEL academic offerings, periods and programs.
      *
@@ -17,11 +20,15 @@ class AcademicSeeder extends Seeder
      *
      * Carga la oferta académica, los períodos y los programas de la UPEL.
      *
-     * Los p?nsums de materias se cargan en CurriculaSeeder.
+     * Los pensum de materias se cargan en CurriculaSeeder.
      */
     public function run(): void
     {
         $careers = $this->careers();
+
+        // Demo academic records belong to La Guaira (LG-01).
+        // Los registros académicos de demostración pertenecen a La Guaira (LG-01).
+        $campusId = $this->demoCampusId();
 
         // Renames historical codes to preserve their pensums and offerings.
         // Renombra los códigos históricos para conservar sus pensum y ofertas.
@@ -31,7 +38,7 @@ class AcademicSeeder extends Seeder
         foreach ($careers as $careerData) {
             $career = Career::updateOrCreate(
                 ['code' => $careerData['code']],
-                $careerData,
+                [...$careerData, 'campus_id' => $campusId],
             );
 
             foreach ($this->offeringsFor($careerData) as $offering) {
@@ -42,7 +49,7 @@ class AcademicSeeder extends Seeder
                         'schedule' => $offering['schedule'],
                         'shift' => $offering['shift'],
                     ],
-                    ['is_active' => true],
+                    ['is_active' => true, 'campus_id' => $campusId],
                 );
             }
         }
@@ -132,7 +139,7 @@ class AcademicSeeder extends Seeder
         foreach ($programs as $program) {
             Program::updateOrCreate(
                 ['name' => $program['name']],
-                [...$program, 'is_active' => true],
+                [...$program, 'is_active' => true, 'campus_id' => $campusId],
             );
         }
     }

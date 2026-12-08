@@ -67,6 +67,7 @@ export default function LandingIndex({
     const navigate = (url: string) => router.visit(url);
     const { selectedCampusId, selectedCampus, selectCampus } =
         useSelectedCampus(campuses, initialCampusId);
+    const hasSelectedCampus = selectedCampusId !== null;
 
     const contactCampus: CampusContact | undefined =
         selectedCampus ?? masterCampus ?? undefined;
@@ -154,11 +155,23 @@ export default function LandingIndex({
                         <HeroSlider slides={heroSlides} />
                         <StatsBand />
                         <About />
-                        <Careers careers={visibleCareers} />
+                        <Careers
+                            careers={visibleCareers}
+                            hasSelectedCampus={hasSelectedCampus}
+                        />
                         <OnlineMode />
-                        <Courses courses={visibleCourses} />
-                        <Teachers teachers={visibleTeachers} />
-                        <News items={visibleNews} />
+                        <Courses
+                            courses={visibleCourses}
+                            hasSelectedCampus={hasSelectedCampus}
+                        />
+                        <Teachers
+                            teachers={visibleTeachers}
+                            hasSelectedCampus={hasSelectedCampus}
+                        />
+                        <News
+                            items={visibleNews}
+                            hasSelectedCampus={hasSelectedCampus}
+                        />
                         <Graduations graduationDate={graduationDate} />
                         <CTA
                             canRegister={canRegister}

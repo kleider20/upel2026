@@ -147,9 +147,20 @@ export function NewsCard({
 /**
  * Noticias institucionales. Cada tarjeta usa un gradiente único
  * y una ilustración SVG generada.
+ *
+ * EN: With a selected campus the static fallback is disabled: an empty list
+ * means that campus has no published news.
+ * ES: Con una sede seleccionada se desactiva el respaldo estático: una lista
+ * vacía significa que esa sede no tiene noticias publicadas.
  */
-export function News({ items }: { items?: NewsItem[] }) {
-    const published = items ?? fallbackNews;
+export function News({
+    items,
+    hasSelectedCampus = false,
+}: {
+    items?: NewsItem[];
+    hasSelectedCampus?: boolean;
+}) {
+    const published = hasSelectedCampus ? (items ?? []) : (items ?? fallbackNews);
 
     return (
         <section

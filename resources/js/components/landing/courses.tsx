@@ -36,8 +36,19 @@ const filters: { value: AudienceFilter; label: string }[] = [
 /**
  * EN: Continuing-education section with quick audience filter.
  * ES: Sección de formación continua con filtro rápido por público.
+ *
+ * EN: When a campus is selected and it has no offers, an institutional empty
+ * state is shown instead of any fallback content.
+ * ES: Cuando hay una sede seleccionada y no tiene ofertas, se muestra un
+ * estado vacío institucional en lugar de contenido de respaldo.
  */
-export function Courses({ courses }: { courses: Course[] }) {
+export function Courses({
+    courses,
+    hasSelectedCampus = false,
+}: {
+    courses: Course[];
+    hasSelectedCampus?: boolean;
+}) {
     const [filter, setFilter] = useState<AudienceFilter>('all');
 
     const visible = useMemo(
@@ -63,27 +74,31 @@ export function Courses({ courses }: { courses: Course[] }) {
                     />
 
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-                        {filters.map((item) => (
-                            <button
-                                key={item.value}
-                                type="button"
-                                onClick={() => setFilter(item.value)}
-                                className={cn(
-                                    'rounded-full border px-4 py-2 text-sm font-medium transition',
-                                    filter === item.value
-                                        ? 'border-upel-blue bg-upel-blue text-white shadow-sm'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-upel-blue/30 hover:text-upel-blue',
-                                )}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
+                        {courses.length === 0
+                            ? null
+                            : filters.map((item) => (
+                                  <button
+                                      key={item.value}
+                                      type="button"
+                                      onClick={() => setFilter(item.value)}
+                                      className={cn(
+                                          'rounded-full border px-4 py-2 text-sm font-medium transition',
+                                          filter === item.value
+                                              ? 'border-upel-blue bg-upel-blue text-white shadow-sm'
+                                              : 'border-slate-200 bg-white text-slate-600 hover:border-upel-blue/30 hover:text-upel-blue',
+                                      )}
+                                  >
+                                      {item.label}
+                                  </button>
+                              ))}
                     </div>
                 </Reveal>
 
                 {visible.length === 0 ? (
-                    <p className="mt-10 text-center text-sm text-slate-500">
-                        No hay ofertas disponibles para este filtro.
+                    <p className="mt-10 rounded-2xl border border-dashed border-upel-mist bg-white px-6 py-10 text-center text-sm font-semibold text-slate-500">
+                        {hasSelectedCampus
+                            ? 'No hay cursos ni talleres disponibles para esta sede.'
+                            : 'No hay ofertas disponibles para este filtro.'}
                     </p>
                 ) : (
                     <div className="mt-12 grid gap-8 md:grid-cols-2 xl:grid-cols-3">

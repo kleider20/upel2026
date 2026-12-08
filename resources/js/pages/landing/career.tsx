@@ -1,12 +1,15 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
     BookOpen,
+    Building2,
     CalendarDays,
     Clock3,
     GraduationCap,
     Layers,
+    MapPin,
+    Phone,
     Sun,
 } from 'lucide-react';
 import { Footer } from '@/components/landing/footer';
@@ -17,6 +20,7 @@ import { CurriculumTable } from '@/components/curriculum/curriculum-table';
 import { cn } from '@/lib/utils';
 import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import { create as admissionCreate } from '@/routes/admissions';
+import { show as campusShow } from '@/routes/campuses';
 import {
     modalityLabels,
     modalityStyles,
@@ -32,6 +36,29 @@ type CareerOffering = {
     schedule_label: string;
     shift: string;
     shift_label: string;
+};
+
+type OfferingCampus = {
+    id: number;
+    code: string;
+    name: string;
+    full_name: string;
+    slug: string;
+    state_name: string | null;
+    display_label: string;
+    address: string | null;
+    phone: string | null;
+    offerings: CareerOffering[];
+};
+
+/**
+ * EN: Badge tones for the modalities offered at each campus.
+ * ES: Tonos de las etiquetas de modalidad ofrecidas en cada sede.
+ */
+const offeringModalityStyles: Record<string, string> = {
+    presencial: 'bg-upel-gold/15 text-[#8a6c0d] ring-1 ring-upel-gold/30',
+    mixta: 'bg-upel-blue/10 text-upel-blue ring-1 ring-upel-blue/20',
+    online: 'bg-upel-green/10 text-upel-green ring-1 ring-upel-green/20',
 };
 
 type CareerDetail = {
@@ -57,10 +84,12 @@ type Props = {
     preEnrollmentStatus: PreEnrollmentStatus;
     career: CareerDetail;
     curricula: LandingCurriculumPeriod[];
+    offeringCampuses: OfferingCampus[];
 };
 
 /**
- * Página pública con la información ampliada y el curriculum de una carrera.
+ * EN: Public page with the extended information and curriculum of a career.
+ * ES: Página pública con la información ampliada y el pensum de una carrera.
  */
 export default function LandingCareer({
     canRegister,
@@ -69,6 +98,7 @@ export default function LandingCareer({
     preEnrollmentStatus,
     career,
     curricula,
+    offeringCampuses,
 }: Props) {
     const periods = curricula.length;
 
@@ -311,6 +341,180 @@ export default function LandingCareer({
                                                 </div>
                                             </article>
                                         ))}
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        <section className="bg-white py-14 sm:py-16">
+                            <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
+                                <Reveal>
+                                    <div className="max-w-3xl">
+                                        <p className="text-[0.66rem] font-bold tracking-[0.18em] text-upel-blue uppercase">
+                                            Presencia institucional
+                                        </p>
+                                        <h2 className="mt-1 font-display text-2xl font-bold text-upel-navy sm:text-3xl">
+                                            Sedes donde se imparte esta
+                                            carrera
+                                        </h2>
+                                        <p className="mt-2 text-sm leading-relaxed text-upel-slate">
+                                            Consulta la sede, su ubicación y
+                                            las modalidades disponibles para
+                                            cursar este programa.
+                                        </p>
+                                    </div>
+                                </Reveal>
+
+                                {offeringCampuses.length === 0 ? (
+                                    <div className="mt-6 rounded-2xl border border-dashed border-upel-mist bg-upel-cloud/60 px-5 py-8 text-center text-sm text-upel-slate">
+                                        La carrera aún no tiene sedes
+                                        registradas.
+                                    </div>
+                                ) : (
+                                    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                        {offeringCampuses.map((campus) => {
+                                            const modalities = Array.from(
+                                                new Map(
+                                                    campus.offerings.map(
+                                                        (offering) => [
+                                                            offering.modality,
+                                                            offering.modality_label,
+                                                        ],
+                                                    ),
+                                                ).entries(),
+                                            );
+
+                                            return (
+                                                <article
+                                                    key={campus.id}
+                                                    className="flex flex-col rounded-2xl border border-upel-mist bg-upel-cloud/40 p-5 shadow-sm"
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <span className="flex size-10 items-center justify-center rounded-xl bg-white text-upel-blue ring-1 ring-upel-mist">
+                                                            <Building2
+                                                                className="size-5"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </span>
+                                                        <span className="rounded-full bg-white px-2.5 py-1 text-[0.6rem] font-extrabold tracking-wide text-upel-slate uppercase ring-1 ring-upel-mist">
+                                                            {campus.code}
+                                                        </span>
+                                                    </div>
+
+                                                    <h3 className="mt-4 text-sm font-extrabold text-upel-navy">
+                                                        {campus.display_label}
+                                                    </h3>
+                                                    <p className="mt-1 text-[0.72rem] leading-relaxed text-upel-slate">
+                                                        {campus.full_name}
+                                                    </p>
+
+                                                    <div className="mt-3 space-y-1.5 text-[0.72rem] font-semibold text-upel-slate">
+                                                        {campus.state_name ? (
+                                                            <p className="flex items-start gap-2">
+                                                                <MapPin
+                                                                    className="mt-0.5 size-3.5 shrink-0 text-upel-blue"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                {
+                                                                    campus.state_name
+                                                                }
+                                                            </p>
+                                                        ) : null}
+                                                        {campus.address ? (
+                                                            <p className="flex items-start gap-2">
+                                                                <MapPin
+                                                                    className="mt-0.5 size-3.5 shrink-0 text-upel-blue"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                {campus.address}
+                                                            </p>
+                                                        ) : null}
+                                                        {campus.phone ? (
+                                                            <p className="flex items-center gap-2">
+                                                                <Phone
+                                                                    className="size-3.5 shrink-0 text-upel-blue"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                {campus.phone}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+
+                                                    {modalities.length > 0 ? (
+                                                        <div className="mt-4 flex flex-wrap gap-1.5">
+                                                            {modalities.map(
+                                                                ([
+                                                                    modality,
+                                                                    label,
+                                                                ]) => (
+                                                                    <span
+                                                                        key={
+                                                                            modality
+                                                                        }
+                                                                        className={cn(
+                                                                            'rounded-full px-2.5 py-1 text-[0.58rem] font-extrabold tracking-wide uppercase',
+                                                                            offeringModalityStyles[
+                                                                                modality
+                                                                            ] ??
+                                                                                'bg-upel-navy/8 text-upel-slate ring-1 ring-upel-mist',
+                                                                        )}
+                                                                    >
+                                                                        {label}
+                                                                    </span>
+                                                                ),
+                                                            )}
+                                                        </div>
+                                                    ) : null}
+
+                                                    {campus.offerings.length >
+                                                    0 ? (
+                                                        <ul className="mt-4 space-y-1.5 border-t border-upel-mist pt-3 text-[0.68rem] font-semibold text-upel-slate">
+                                                            {campus.offerings.map(
+                                                                (offering) => (
+                                                                    <li
+                                                                        key={
+                                                                            offering.id
+                                                                        }
+                                                                        className="flex items-start gap-2"
+                                                                    >
+                                                                        <CalendarDays
+                                                                            className="mt-0.5 size-3.5 shrink-0 text-upel-blue"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        <span>
+                                                                            {
+                                                                                offering.modality_label
+                                                                            }
+                                                                            {' · '}
+                                                                            {
+                                                                                offering.schedule_label
+                                                                            }
+                                                                            {' · '}
+                                                                            {
+                                                                                offering.shift_label
+                                                                            }
+                                                                        </span>
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    ) : null}
+
+                                                    <Link
+                                                        href={campusShow.url(
+                                                            campus.slug,
+                                                        )}
+                                                        className="mt-4 inline-flex items-center gap-1.5 text-[0.72rem] font-extrabold text-upel-blue transition-colors hover:text-upel-navy"
+                                                    >
+                                                        Ver sede
+                                                        <ArrowRight
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </article>
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
