@@ -3,23 +3,22 @@
 namespace Database\Seeders\Concerns;
 
 use App\Enums\AdmissionDocumentType;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * Generates and stores demonstration files for admission records.
+ * Builds logical metadata for seeded admission documents without touching disk.
  *
- * Genera y guarda archivos de demostración para los expedientes de admisión.
+ * Construye metadatos lógicos para documentos de admisión sembrados sin tocar el disco.
  */
 trait GeneratesDummyFiles
 {
     /**
-     * Stores a dummy file of the given type inside the admission record.
+     * Builds a logical dummy document reference for the given admission record.
      *
-     * Guarda un archivo falso del tipo indicado dentro del expediente.
+     * Construye una referencia lógica de documento falso para el expediente indicado.
      *
      * @return array{path: string, mime_type: string, size: int, original_name: string}
      */
-    protected function storeDummyDocument(string $admissionCode, AdmissionDocumentType $type): array
+    protected function buildDummyDocument(string $admissionCode, AdmissionDocumentType $type): array
     {
         $extension = $type === AdmissionDocumentType::Foto ? 'png' : 'pdf';
 
@@ -29,8 +28,6 @@ trait GeneratesDummyFiles
         $content = $extension === 'png'
             ? $this->generateDummyImage()
             : $this->generateDummyPdf($type);
-
-        Storage::disk((string) config('admissions.documents.disk'))->put($path, $content);
 
         return [
             'path' => $path,

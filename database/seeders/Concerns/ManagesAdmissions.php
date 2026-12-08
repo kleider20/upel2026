@@ -17,9 +17,9 @@ trait ManagesAdmissions
     use GeneratesDummyFiles, ResolvesAcademicEntities;
 
     /**
-     * Seeds a complete application with its documents and status history.
+     * Seeds a complete application with its documents and status history without creating physical files.
      *
-     * Siembra una solicitud completa con sus documentos e historial de estados.
+     * Siembra una solicitud completa con sus documentos e historial de estados sin crear archivos físicos.
      *
      * @param  array<string, mixed>  $attributes
      * @param  array<string, AdmissionDocumentStatus>  $documents
@@ -49,7 +49,7 @@ trait ManagesAdmissions
             $admission->documents()->updateOrCreate(
                 ['type' => $documentType->value],
                 [
-                    ...$this->storeDummyDocument($admission->code, $documentType),
+                    ...$this->buildDummyDocument($admission->code, $documentType),
                     'status' => $status->value,
                     'notes' => $documentNotes[$documentType->value] ?? null,
                     'reviewed_by' => $reviewed ? $reviewerId : null,
