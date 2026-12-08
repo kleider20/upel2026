@@ -18,8 +18,10 @@ use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\AdmissionRecordService;
 use App\Services\InitialPasswordService;
 use App\Support\AcademicOptions;
+use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
 use App\Support\StudentCodeGenerator;
 use Illuminate\Http\JsonResponse;
@@ -273,7 +275,7 @@ class AdminAdmissionController extends Controller
     /**
      * Elimina una solicitud no convertida y sus documentos privados.
      */
-    public function destroy(Request $request, Admission $admission): RedirectResponse
+    public function destroy(Request $request, Admission $admission, AdmissionRecordService $records): RedirectResponse
     {
         abort_unless($request->user()?->can(Permission::AdmissionsDelete->value), 403);
         abort_if($admission->converted_user_id !== null, 403, 'No se puede eliminar una solicitud convertida.');
@@ -286,6 +288,13 @@ class AdminAdmissionController extends Controller
             }
         }
 
+        // EN: Delete only the individual admission folder, preserving the campus parent folder.
+        // ES: Elimina solo la carpeta individual de admisión, conservando la carpeta padre de la sede.
+        $admissionDir = AdmissionRecordStorage::admissionDirectory($admission);
+        if ($disk->exists($admissionDir)) {
+            $disk->deleteDirectory($admissionDir);
+        }
+
         $admission->forceDelete();
 
         return redirect()
@@ -296,8 +305,11 @@ class AdminAdmissionController extends Controller
     /**
      * Cambia el estado de la solicitud y notifica al aspirante.
      */
-    public function updateStatus(UpdateAdmissionStatusRequest $request, Admission $admission): RedirectResponse
-    {
+    public function updateStatus(
+        UpdateAdmissionStatusRequest $request,
+        Admission $admission,
+        AdmissionRecordService $records,
+    ): RedirectResponse {
         $target = AdmissionStatus::from($request->string('status')->toString());
         $previous = $admission->statusEnum();
         $note = $request->string('note')->trim()->toString();
@@ -317,6 +329,18 @@ class AdminAdmissionController extends Controller
                 'changed_by' => $request->user()?->id,
             ]);
         });
+
+        // EN: On approval generate the official certificate and move files to student record.
+        // ES: Al aprobar genera la constancia oficial y mueve archivos al expediente estudiantil.
+        if ($target === AdmissionStatus::Aprobada) {
+            $records->handleApproved($admission->refresh(), $request->user()?->id);
+        }
+
+        // EN: On rejection delete only the applicant's individual admission folder.
+        // ES: Al rechazar elimina solo la carpeta individual de admisión del aspirante.
+        if ($target === AdmissionStatus::Rechazada) {
+            $records->handleRejected($admission->refresh(), $request->user()?->id);
+        }
 
         Mail::to($admission->email)->queue(
             new AdmissionStatusChanged($admission->refresh(), $previous, $note !== '' ? $note : null),
@@ -360,9 +384,11 @@ class AdminAdmissionController extends Controller
         $user = DB::transaction(function () use ($admission, $codes, $cohort): User {
             $disk = Storage::disk((string) config('admissions.documents.disk'));
 
-            if (! $disk->makeDirectory($admission->documentsDirectoryPath())) {
+            $studentDirectory = AdmissionRecordStorage::studentExpedienteDirectory($admission);
+            if (! $disk->exists($studentDirectory) && ! $disk->makeDirectory($studentDirectory)) {
                 throw new RuntimeException('No se pudo crear la carpeta privada del expediente estudiantil.');
             }
+            $disk->makeDirectory(AdmissionRecordStorage::studentConstanciasDirectory($admission));
 
             $user = User::query()->create([
                 'name' => $admission->fullName(),

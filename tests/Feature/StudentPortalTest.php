@@ -85,7 +85,7 @@ test('el dashboard expone el expediente de admisión del estudiante', function (
             ->where('profile.birth_date', $admission->birth_date->format('d/m/Y'))
             ->where('profile.admission_code', $admission->code)
             ->where('documents_upload_url', route('student.documents.store', absolute: false))
-            ->has('document_types', 4)
+            ->has('document_types', 6)
             ->where('document_types.0.value', AdmissionDocumentType::TituloBachiller->value)
             ->has('admission.documents', 1)
             ->where('admission.documents.0.type_label', AdmissionDocumentType::Cedula->label())

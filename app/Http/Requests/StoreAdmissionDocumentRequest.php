@@ -33,7 +33,7 @@ class StoreAdmissionDocumentRequest extends FormRequest
                 'required',
                 Rule::in(array_map(
                     static fn (AdmissionDocumentType $type): string => $type->value,
-                    AdmissionDocumentType::cases(),
+                    array_filter(AdmissionDocumentType::cases(), static fn (AdmissionDocumentType $type): bool => $type->isUploadableByApplicant()),
                 )),
             ],
             'document' => [

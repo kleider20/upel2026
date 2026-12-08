@@ -17,6 +17,7 @@ use App\Models\HighSchool;
 use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\State;
+use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
 use Illuminate\Http\JsonResponse;
@@ -245,15 +246,18 @@ class AdmissionController extends Controller
     public function storeDocument(StoreAdmissionDocumentRequest $request, Admission $admission): RedirectResponse
     {
         $type = AdmissionDocumentType::from($request->string('type')->toString());
+        abort_unless($type->isUploadableByApplicant(), 422, 'Este documento no puede cargarse manualmente.');
+
         $file = $request->file('document');
         $disk = (string) config('admissions.documents.disk');
 
         abort_if($file === null, 422, 'No se recibió ningún archivo.');
 
-        $path = $file->store(
-            $admission->documentsDirectoryPath().'/'.$type->value,
-            $disk,
-        );
+        $extension = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin'));
+        $fileName = AdmissionRecordStorage::admissionFileName($admission, $type, $extension);
+        $directory = $admission->documentsDirectoryPath();
+
+        $path = $file->storeAs($directory, $fileName, $disk);
 
         if (! is_string($path)) {
             throw new RuntimeException('No se pudo guardar el documento en el almacenamiento privado.');
@@ -265,13 +269,14 @@ class AdmissionController extends Controller
             ['type' => $type->value],
             [
                 'status' => 'pendiente',
-                'original_name' => $file->getClientOriginalName(),
+                'original_name' => $fileName,
                 'path' => $path,
                 'mime_type' => $file->getClientMimeType(),
                 'size' => $file->getSize(),
                 'notes' => null,
                 'reviewed_by' => null,
                 'reviewed_at' => null,
+                'review_requested_at' => null,
             ],
         );
 
@@ -283,7 +288,7 @@ class AdmissionController extends Controller
     }
 
     /**
-     * Elimina un documento mientras la solicitud esté abierta.
+     * Elimina un documento mientras la solicitud est? abierta.
      */
     public function destroyDocument(Admission $admission, AdmissionDocument $document): RedirectResponse
     {

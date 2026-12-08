@@ -37,9 +37,12 @@ return [
     'documents' => [
         'disk' => env('ADMISSIONS_DOCUMENTS_DISK', 'local'),
         'max_kb' => (int) env('ADMISSIONS_DOCUMENTS_MAX_KB', 5120),
-        'path' => env('ADMISSIONS_DOCUMENTS_PATH', 'admissions'),
-        // Raíz física alternativa reconocida para huérfanos y papelera.
-        'documentos_root' => env('ADMISSIONS_DOCUMENTOS_ROOT', 'documentos/admissions'),
+        // EN: Physical institutional admission root. | ES: Raíz física institucional de admisiones.
+        'path' => env('ADMISSIONS_DOCUMENTS_PATH', 'admisiones/sede'),
+        // EN: Physical institutional student-record root. | ES: Raíz física institucional de expedientes estudiantiles.
+        'students_path' => env('STUDENTS_DOCUMENTS_PATH', 'estudiantes/sede'),
+        // EN: Legacy roots still recognized for existing files. | ES: Raíces legadas aún reconocidas para archivos existentes.
+        'legacy_roots' => ['admissions', 'documentos/admissions'],
         // Días en papelera antes de purga automática.
         'trash_retention_days' => (int) env('ADMISSIONS_TRASH_RETENTION_DAYS', 90),
     ],

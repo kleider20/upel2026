@@ -107,7 +107,7 @@ test('la preinscripción se habilita a partir del 2 de noviembre', function () {
             ->component('admissions/apply')
             ->where('periodYear', 2027)
             ->has('careers', 1)
-            ->has('documentTypes', 4)
+            ->has('documentTypes', 6)
             ->has('highSchools', 2)
             ->where('highSchools.0', 'Liceo Andrés Bello')
             ->where('highSchools.1', 'Liceo Fermín Toro')
@@ -219,7 +219,7 @@ test('un aspirante puede registrar su solicitud y recibe su código', function (
         ->and($admission->submitted_at)->not->toBeNull()
         ->and($admission->statusHistories()->count())->toBe(1);
 
-    Storage::disk('local')->assertExists('admissions/'.($admission->campus_id ?? 1).'/18765432');
+    Storage::disk('local')->assertExists('admisiones/sede/'.($admission->campus_id ?? 1).'/V-18765432');
     Mail::assertQueued(AdmissionReceived::class);
 });
 
@@ -615,8 +615,8 @@ test('el aspirante puede cargar un documento desde el seguimiento', function () 
 
     expect($document->type)->toBe('titulo_bachiller')
         ->and($document->status)->toBe('pendiente')
-        ->and($document->original_name)->toBe('titulo.pdf')
-        ->and($document->path)->toStartWith('admissions/'.$admission->campus_id.'/'.$admission->id_number.'/titulo_bachiller/');
+        ->and($document->original_name)->toBe('V-'.$admission->id_number.'-admission-titulo_bachiller.pdf')
+        ->and($document->path)->toStartWith('admisiones/sede/'.$admission->campus_id.'/V-'.$admission->id_number.'/');
 
     Storage::disk('local')->assertExists($document->path);
 
@@ -689,7 +689,7 @@ test('la fotografía tipo carnet acepta imágenes', function () {
     $document = $admission->documents()->firstOrFail();
 
     expect($document->type)->toBe('foto')
-        ->and($document->original_name)->toBe('foto.png');
+        ->and($document->original_name)->toBe('V-'.$admission->id_number.'-admission-foto.png');
 
     Storage::disk('local')->assertExists($document->path);
 });

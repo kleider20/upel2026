@@ -88,7 +88,7 @@ test('mover un documento a un destino sin ese tipo lo deja oficial y conserva su
     expect($moved->status)->toBe(AdmissionDocumentStatus::Validado->value)
         ->and($moved->path)->toBe('admissions/1/22222222/cedula/documento.pdf')
         ->and(Storage::disk('local')->exists('admissions/1/22222222/cedula/documento.pdf'))->toBeTrue()
-        ->and(Storage::disk('local')->exists('admissions/1/11111111/cedula/documento.pdf'))->toBeFalse();
+        ->and(Storage::disk('local')->exists('admisiones/sede/1/11111111/cedula/documento.pdf'))->toBeFalse();
 
     expect(DB::table('system_logs')->where('message', 'Documento movido entre expedientes')->exists())->toBeTrue();
 });
@@ -187,7 +187,7 @@ test('aprobar una revisión envía el oficial anterior a la papelera y ocupa su 
         ->and(Storage::disk('local')->exists($revisionPath))->toBeFalse()
         ->and(Storage::disk('local')->get($officialPath))->toBe('revision');
 
-    expect(collect(Storage::disk('local')->allFiles('admissions/papelera'))->isNotEmpty())->toBeTrue()
+    expect(collect(Storage::disk('local')->allFiles('admisiones/sede/papelera'))->isNotEmpty())->toBeTrue()
         ->and(DB::table('system_logs')->where('message', 'Revisión de documento aprobada')->exists())->toBeTrue();
 });
 
@@ -236,7 +236,7 @@ test('reintentar una revisión rechazada la elimina y mueve el archivo a la pape
 
     expect(AdmissionDocumentRevision::query()->whereKey($revision->id)->exists())->toBeFalse()
         ->and(Storage::disk('local')->exists($revisionPath))->toBeFalse()
-        ->and(collect(Storage::disk('local')->allFiles('admissions/papelera'))->isNotEmpty())->toBeTrue();
+        ->and(collect(Storage::disk('local')->allFiles('admisiones/sede/papelera'))->isNotEmpty())->toBeTrue();
 
     expect(DB::table('system_logs')->where('message', 'Revisión de documento reintentada')->exists())->toBeTrue();
 });
@@ -335,9 +335,9 @@ test('cambiar de núcleo mueve carpeta, documentos, admisión, usuario y perfil 
     $document = $document->fresh();
 
     expect($admission->campus_id)->toBe($otro->id)
-        ->and($document->path)->toBe('admissions/'.$otro->id.'/11111111/cedula/documento.pdf')
-        ->and(Storage::disk('local')->exists('admissions/'.$otro->id.'/11111111/cedula/documento.pdf'))->toBeTrue()
-        ->and(Storage::disk('local')->exists('admissions/'.$otro->id.'/11111111/cedula/extra.pdf'))->toBeTrue()
+        ->and($document->path)->toBe('admisiones/sede/'.$otro->id.'/11111111/cedula/documento.pdf')
+        ->and(Storage::disk('local')->exists('admisiones/sede/'.$otro->id.'/11111111/cedula/documento.pdf'))->toBeTrue()
+        ->and(Storage::disk('local')->exists('admisiones/sede/'.$otro->id.'/11111111/cedula/extra.pdf'))->toBeTrue()
         ->and(Storage::disk('local')->exists($oldPath))->toBeFalse()
         ->and($user->fresh()->campus_id)->toBe($otro->id)
         ->and($profile->fresh()->campus_id)->toBe($otro->id);
@@ -353,7 +353,7 @@ test('cambiar de núcleo con carpeta destino existente fusiona sin sobrescribir'
     $admission = revisionAdmission('11111111', 1, AdmissionDocumentType::Cedula->value);
     $document = $admission->documents()->firstOrFail();
 
-    $targetBase = 'admissions/'.$otro->id.'/11111111';
+    $targetBase = 'admisiones/sede/'.$otro->id.'/11111111';
     Storage::disk('local')->put($targetBase.'/extra.txt', 'no colisiona');
     // Old file with no database record that clashes with the official document path. | Archivo viejo sin registro en BD que choca con la ruta del documento oficial.
     Storage::disk('local')->put($targetBase.'/cedula/documento.pdf', 'viejo sin registro');
@@ -485,7 +485,7 @@ test('campus_id null no se trata como núcleo LG id=1', function () {
     expect($admission->fresh()->campus_id)->toBe($lg->id)
         ->and($operation->old_campus_id)->toBeNull()
         ->and($operation->new_campus_id)->toBe($lg->id)
-        ->and(Storage::disk('local')->exists('admissions/'.$lg->id.'/11111111/cedula/documento.pdf'))->toBeTrue();
+        ->and(Storage::disk('local')->exists('admisiones/sede/'.$lg->id.'/11111111/cedula/documento.pdf'))->toBeTrue();
 });
 
 test('cambiar de núcleo registra historial y permite rollback admin si nada cambió después', function () {

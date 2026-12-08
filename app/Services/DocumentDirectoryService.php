@@ -12,6 +12,7 @@ use App\Models\Campus;
 use App\Models\CampusMoveOperation;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\AdmissionRecordStorage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -46,31 +47,35 @@ class DocumentDirectoryService
     }
 
     /**
-     * Ra�ces reconocidas para listar hu�rfanos y validar rutas.
+     * Raíces reconocidas para listar huérfanos y validar rutas.
      *
-     * El esquema vigente es `admissions`, pero tambi�n se acepta la ra�z
-     * f�sica alternativa `documentos/admissions` (instalaciones con el disco
+     * El esquema vigente es `admissions`, pero también se acepta la raíz
+     * física alternativa `documentos/admissions` (instalaciones con el disco
      * bajo `documentos/`). Las escrituras nuevas usan `root()`.
      *
      * @return array<int, string>
      */
     public function roots(): array
     {
-        $documentosRoot = trim((string) config('admissions.documents.documentos_root', 'documentos/'.$this->root()), '/');
-
-        return array_values(array_unique([$this->root(), $documentosRoot]));
+        return AdmissionRecordStorage::knownRoots();
     }
 
     /**
-     * Carpeta de papelera para archivos hu�rfanos, sin registro en BD.
+     * Student record root.
+     * Raíz de expedientes estudiantiles.
      */
+    public function studentRoot(): string
+    {
+        return AdmissionRecordStorage::studentRoot();
+    }
+
     public function orphansTrashPath(): string
     {
         return $this->root().'/orphans/papelera';
     }
 
     /**
-     * D�as de retenci�n en papelera antes de purga autom�tica.
+     * Días de retención en papelera antes de purga automática.
      */
     public function trashRetentionDays(): int
     {
@@ -195,44 +200,97 @@ class DocumentDirectoryService
         $this->assertUniqueNationalId($newDigits, $admission->id, $admission->converted_user_id);
 
         $oldIdNumber = $admission->id_number;
-        $oldDir = $this->legacyDirectory($admission, $oldDigits);
-        $newDir = $this->directory($admission, $newDigits);
+        $oldPrefix = AdmissionRecordStorage::identityPrefix($admission->nationality, $oldDigits);
+        $newPrefix = AdmissionRecordStorage::identityPrefix($admission->nationality, $newDigits);
         $disk = $this->disk();
-        $moved = false;
 
+        $oldAdmissionDir = $this->legacyDirectory($admission, $oldDigits);
+        $oldStudentDir = AdmissionRecordStorage::studentDirectory($admission);
+        if (! $disk->exists($oldStudentDir)) {
+            // Try to locate any student dir under campus matching old prefix.
+            $campusRoot = AdmissionRecordStorage::studentRoot().'/'.(int) ($admission->campus_id ?? 1);
+            foreach ($disk->directories($campusRoot) as $dir) {
+                if (str_starts_with(basename($dir), $oldPrefix.'-')) {
+                    $oldStudentDir = $dir;
+                    break;
+                }
+            }
+        }
+
+        $moved = [];
         try {
-            DB::transaction(function () use ($admission, $newIdNumber, $oldIdNumber, $oldDir, $newDir, $disk, &$moved): void {
-                if ($disk->exists($oldDir) && ! $disk->exists($newDir)) {
-                    $moved = $this->moveDirectory($disk, $oldDir, $newDir);
+            DB::transaction(function () use ($admission, $newIdNumber, $oldIdNumber, $oldDigits, $newDigits, $oldPrefix, $newPrefix, $oldAdmissionDir, $oldStudentDir, $disk, &$moved): void {
+                $admission->update(['id_number' => $newIdNumber]);
+                $fresh = $admission->fresh();
+
+                $newAdmissionDir = AdmissionRecordStorage::admissionDirectory($fresh);
+                $newStudentDir = AdmissionRecordStorage::studentDirectory($fresh);
+
+                $dirPairs = [];
+                if ($disk->exists($oldAdmissionDir) && $oldAdmissionDir !== $newAdmissionDir) {
+                    $dirPairs[] = [$oldAdmissionDir, $newAdmissionDir];
+                }
+                if ($disk->exists($oldStudentDir) && $oldStudentDir !== $newStudentDir) {
+                    $dirPairs[] = [$oldStudentDir, $newStudentDir];
                 }
 
-                $admission->update(['id_number' => $newIdNumber]);
+                foreach ($dirPairs as [$from, $to]) {
+                    if (! $disk->exists($to)) {
+                        $this->moveDirectory($disk, $from, $to);
+                        $moved[] = [$from, $to];
+                    }
+                }
+
+                // EN: Also rename files that include the identity prefix.
+                // ES: También renombra archivos que incluyen el prefijo de identidad.
+                foreach (array_merge([$newAdmissionDir, $newStudentDir], []) as $dir) {
+                    if (! $disk->exists($dir)) {
+                        continue;
+                    }
+                    foreach ($disk->allFiles($dir) as $path) {
+                        $basename = basename($path);
+                        $newBase = str_replace([$oldPrefix, $oldDigits], [$newPrefix, $newDigits], $basename);
+                        if ($newBase !== $basename) {
+                            $newPath = dirname($path).'/'.$newBase;
+                            if (! $disk->exists($newPath)) {
+                                $disk->move($path, $newPath);
+                            }
+                        }
+                    }
+                }
 
                 StudentProfile::query()
                     ->where('identity_document', $oldIdNumber)
                     ->update(['identity_document' => $newIdNumber]);
 
                 foreach ($admission->documents as $document) {
-                    if (str_starts_with((string) $document->path, $oldDir.'/')) {
-                        $document->update([
-                            'path' => $newDir.'/'.Str::of($document->path)->after($oldDir.'/')->toString(),
-                        ]);
+                    $path = (string) $document->path;
+                    $updated = str_replace([$oldAdmissionDir, $oldStudentDir, $oldPrefix, $oldDigits], [$newAdmissionDir, $newStudentDir, $newPrefix, $newDigits], $path);
+                    $basename = basename($updated);
+                    $newBase = str_replace([$oldPrefix, $oldDigits], [$newPrefix, $newDigits], $basename);
+                    $updated = dirname($updated).'/'.$newBase;
+                    if ($updated !== $path) {
+                        $document->update(['path' => $updated]);
                     }
                 }
 
                 foreach ($admission->revisions as $revision) {
-                    if (str_starts_with((string) $revision->path, $oldDir.'/')) {
-                        $revision->update([
-                            'path' => $newDir.'/'.Str::of($revision->path)->after($oldDir.'/')->toString(),
-                        ]);
+                    $path = (string) $revision->path;
+                    $updated = str_replace([$oldAdmissionDir, $oldStudentDir, $oldPrefix, $oldDigits], [$newAdmissionDir, $newStudentDir, $newPrefix, $newDigits], $path);
+                    $basename = basename($updated);
+                    $newBase = str_replace([$oldPrefix, $oldDigits], [$newPrefix, $newDigits], $basename);
+                    $updated = dirname($updated).'/'.$newBase;
+                    if ($updated !== $path) {
+                        $revision->update(['path' => $updated]);
                     }
                 }
             });
         } catch (Throwable $error) {
-            if ($moved && $disk->exists($newDir)) {
-                $this->moveDirectory($disk, $newDir, $oldDir);
+            foreach (array_reverse($moved) as [$from, $to]) {
+                if ($disk->exists($to) && ! $disk->exists($from)) {
+                    $this->moveDirectory($disk, $to, $from);
+                }
             }
-
             throw $error;
         }
 
@@ -244,12 +302,6 @@ class DocumentDirectoryService
         ]);
     }
 
-    /**
-     * Mueve el contenido de un expediente a otro. Los archivos en colisión van
-     * a cuarentena sin sobrescribir nada.
-     *
-     * @return array{moved: int, quarantined: int}
-     */
     public function moveContents(Admission $source, Admission $target, ?User $actor): array
     {
         $this->assertSameNucleus($source, $target);
@@ -582,6 +634,33 @@ class DocumentDirectoryService
         $disk = $this->disk();
         $sourceDir = $this->legacyDirectory($admission, $digits);
         $targetDir = $this->root().'/'.$campus->id.'/'.$digits;
+
+        // EN: Support new institutional folders (admission and student record).
+        // ES: Soporta carpetas institucionales nuevas (admisión y expediente estudiantil).
+        $studentSourceDir = AdmissionRecordStorage::studentDirectory($admission);
+        if (! $disk->exists($studentSourceDir)) {
+            $campusRoot = AdmissionRecordStorage::studentRoot().'/'.(int) ($admission->campus_id ?? 1);
+            $prefix = AdmissionRecordStorage::identityPrefix($admission->nationality, $digits);
+            if ($disk->exists($campusRoot)) {
+                foreach ($disk->directories($campusRoot) as $dir) {
+                    if (str_starts_with(basename($dir), $prefix.'-') || basename($dir) === $prefix) {
+                        $studentSourceDir = $dir;
+                        break;
+                    }
+                }
+            }
+        }
+        $hasStudentDir = $disk->exists($studentSourceDir);
+        $admissionSourceDir = AdmissionRecordStorage::admissionDirectory($admission);
+        $hasAdmissionDir = $disk->exists($admissionSourceDir);
+        // Prefer moving the student record folder when it exists (approved student case).
+        if ($hasStudentDir) {
+            $sourceDir = $studentSourceDir;
+            $targetDir = AdmissionRecordStorage::studentRoot().'/'.$campus->id.'/'.basename($studentSourceDir);
+        } elseif ($hasAdmissionDir) {
+            $sourceDir = $admissionSourceDir;
+            $targetDir = AdmissionRecordStorage::admissionRoot().'/'.$campus->id.'/'.basename($admissionSourceDir);
+        }
         $counts = ['moved' => 0, 'quarantined' => 0, 'merged' => false];
         $movedDirectory = false;
         $operationId = (string) Str::uuid();
@@ -1239,19 +1318,29 @@ class DocumentDirectoryService
     public function admissionDirectory(Admission $admission): string
     {
         $disk = $this->disk();
-        $base = $this->root().'/'.(int) ($admission->campus_id ?? 1);
+        $campusId = (int) ($admission->campus_id ?? 1);
         $formatted = $admission->formattedIdNumber();
         $digits = preg_replace('/\D+/', '', $admission->id_number) ?? '';
 
-        if ($disk->exists($base.'/'.$formatted)) {
-            return $base.'/'.$formatted;
+        $candidates = [
+            AdmissionRecordStorage::admissionDirectory($admission),
+            AdmissionRecordStorage::studentDirectory($admission),
+            $this->root().'/'.$campusId.'/'.$formatted,
+            $this->root().'/'.$campusId.'/'.$digits,
+            'admissions/'.$campusId.'/'.$formatted,
+            'admissions/'.$campusId.'/'.$digits,
+            'admissions/'.$digits,
+            'documentos/admissions/'.$campusId.'/'.$digits,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && $disk->exists($candidate)) {
+                return $candidate;
+            }
         }
 
-        if ($digits !== '' && $disk->exists($base.'/'.$digits)) {
-            return $base.'/'.$digits;
-        }
-
-        return $base.'/'.$formatted;
+        // EN: Default to new institutional admission folder. | ES: Por defecto usa la carpeta institucional nueva.
+        return AdmissionRecordStorage::admissionDirectory($admission);
     }
 
     /**
@@ -1471,41 +1560,39 @@ class DocumentDirectoryService
      */
     private function directory(Admission $admission, string $digits): string
     {
-        return $this->root().'/'.(int) ($admission->campus_id ?? 1).'/'.$digits;
+        $disk = $this->disk();
+        $formatted = $admission->formattedIdNumber();
+        $campusId = (int) ($admission->campus_id ?? 1);
+        $prefix = AdmissionRecordStorage::identityPrefix($admission->nationality, $digits);
+
+        $candidates = [
+            AdmissionRecordStorage::admissionDirectory($admission),
+            AdmissionRecordStorage::studentDirectory($admission),
+            $this->root().'/'.$campusId.'/'.$prefix,
+            $this->root().'/'.$campusId.'/'.$formatted,
+            $this->root().'/'.$campusId.'/'.$digits,
+            'admissions/'.$campusId.'/'.$formatted,
+            'admissions/'.$campusId.'/'.$digits,
+            'admissions/'.$formatted,
+            'admissions/'.$digits,
+            'documentos/admissions/'.$campusId.'/'.$formatted,
+            'documentos/admissions/'.$campusId.'/'.$digits,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && $disk->exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return AdmissionRecordStorage::admissionDirectory($admission);
     }
 
-    /**
-     * Directorio legado, admitido para expedientes anteriores al cambio.
-     */
     private function legacyDirectory(Admission $admission, string $digits): string
     {
-        $disk = $this->disk();
-        $current = $this->directory($admission, $digits);
-        $base = $this->root().'/'.(int) ($admission->campus_id ?? 1);
-
-        // Nombre con cédula formateada (p. ej. `E-84512367`) si la carpeta existe.
-        $formatted = $base.'/'.$admission->formattedIdNumber();
-        if ($disk->exists($formatted)) {
-            return $formatted;
-        }
-
-        // Directorio actual `admissions/{campus_id}/{cedula}`.
-        if ($disk->exists($current)) {
-            return $current;
-        }
-
-        // Ruta legada `admissions/{cedula}`.
-        $legacy = $this->root().'/'.$digits;
-        if ($disk->exists($legacy)) {
-            return $legacy;
-        }
-
-        return $current;
+        return $this->directory($admission, $digits);
     }
 
-    /**
-     * Extrae el núcleo del prefijo de la ruta cuando está presente.
-     */
     private function nucleoFromPath(string $path): ?int
     {
         $parts = explode('/', $path);

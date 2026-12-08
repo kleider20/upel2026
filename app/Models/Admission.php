@@ -6,6 +6,7 @@ use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
 use App\Models\Concerns\BelongsToCampus;
 use App\Support\AcademicOptions;
+use App\Support\AdmissionRecordStorage;
 use Database\Factories\AdmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -157,15 +158,16 @@ class Admission extends Model
      */
     public function documentsDirectoryPath(): string
     {
-        $idNumber = preg_replace('/\D+/', '', $this->id_number) ?? '';
+        return AdmissionRecordStorage::admissionDirectory($this);
+    }
 
-        if ($idNumber === '') {
-            throw new \LogicException('La solicitud no tiene una cédula válida para crear su carpeta documental.');
-        }
-
-        return trim((string) config('admissions.documents.path'), '/')
-            .'/'.(int) ($this->campus_id ?? 1)
-            .'/'.$idNumber;
+    /**
+     * Student record root directory (approved students).
+     * Directorio raíz del expediente estudiantil (estudiantes aprobados).
+     */
+    public function studentDocumentsDirectoryPath(): string
+    {
+        return AdmissionRecordStorage::studentDirectory($this);
     }
 
     /**

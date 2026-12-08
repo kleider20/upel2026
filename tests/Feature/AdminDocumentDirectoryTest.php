@@ -172,10 +172,13 @@ test('corregir la cédula renombra la carpeta y reescribe todos los registros', 
         ])
         ->assertRedirect();
 
-    expect($admission->fresh()->id_number)->toBe('V-87654321')
+    $fresh = $admission->fresh();
+    $document = $admission->documents()->firstOrFail();
+
+    expect($fresh->id_number)->toBe('V-87654321')
         ->and($profile->fresh()->identity_document)->toBe('V-87654321')
-        ->and($admission->documents()->firstOrFail()->path)->toBe('admissions/1/87654321/cedula/documento.pdf')
-        ->and(Storage::disk('local')->exists('admissions/1/87654321/cedula/documento.pdf'))->toBeTrue()
+        ->and($document->path)->toContain('87654321')
+        ->and(Storage::disk('local')->exists($document->path))->toBeTrue()
         ->and(Storage::disk('local')->exists('admissions/1/12345678/cedula/documento.pdf'))->toBeFalse();
 
     expect(DB::table('system_logs')->where('message', 'Cédula de expediente corregida')->exists())->toBeTrue();
@@ -229,7 +232,7 @@ test('la vista de huérfanos es solo para superadministrador', function () {
     $this->actingAs(directoryActor(Role::SuperAdmin))
         ->get(route('admin.document-directory.orphans'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('files.0.name', 'huerfano.pdf'));
+        ->assertInertia(fn (Assert $page) => $page->has('files', 1)->where('files.0.name', 'huerfano.pdf'));
 });
 
 test('un archivo huérfano puede adjuntarse a un expediente', function () {

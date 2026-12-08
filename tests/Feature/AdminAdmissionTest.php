@@ -12,6 +12,7 @@ use App\Models\Admission;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\AdmissionRecordStorage;
 use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -23,12 +24,16 @@ beforeEach(function () {
 });
 
 /**
- * Attach the four mandatory documents to an application.
- * Adjunta los cuatro documentos obligatorios a una solicitud.
+ * Attach the mandatory admission documents to an application.
+ * Adjunta los documentos obligatorios de admisi?n a una solicitud.
  */
 function attachCompleteAdmissionDocuments(Admission $admission): void
 {
     foreach (AdmissionDocumentType::cases() as $type) {
+        if (! $type->requiredForAdmission()) {
+            continue;
+        }
+
         $admission->documents()->create([
             'type' => $type->value,
             'status' => AdmissionDocumentStatus::Validado->value,
@@ -949,7 +954,7 @@ test('an approved applicant becomes a student with their profile', function () {
         ->and(Hash::check($admission->id_number, $user->password))->toBeFalse()
         ->and($user->needsPasswordChange())->toBeTrue();
 
-    expect(Storage::disk('local')->directoryExists('admissions/'.$admission->campus_id.'/'.$admission->id_number))
+    expect(Storage::disk('local')->directoryExists(AdmissionRecordStorage::studentExpedienteDirectory($admission->fresh())))
         ->toBeTrue();
 
     $admission->refresh();

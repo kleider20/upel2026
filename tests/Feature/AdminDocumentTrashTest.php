@@ -126,7 +126,7 @@ test('restore recovers admissions, admission_documents, admission_document_revis
     expect(Admission::query()->find($admission->id))->toBeNull()
         ->and(Storage::disk('local')->exists($originalDoc))->toBeFalse()
         ->and(Storage::disk('local')->exists($originalRev))->toBeFalse()
-        ->and(collect(Storage::disk('local')->allFiles('admissions/1/papelera'))->isNotEmpty())->toBeTrue();
+        ->and(collect(Storage::disk('local')->allFiles('admisiones/sede/1/papelera'))->isNotEmpty())->toBeTrue();
 
     $this->actingAs(papeleraActor(Role::SuperAdmin))
         ->post(route('admin.document-directory.trash.restore', ['admission' => $admission->id]))
@@ -255,5 +255,5 @@ test('the trash folder for orphans does not contaminate the orphans list', funct
         ->and(collect($orphans)->pluck('path')->contains('admissions/orphans/papelera/x.pdf'))->toBeFalse()
         ->and(collect($orphans)->pluck('path')->contains('admissions/1/papelera/y.pdf'))->toBeFalse();
 
-    expect(app(DocumentDirectoryService::class)->orphansTrashPath())->toBe('admissions/orphans/papelera');
+    expect(app(DocumentDirectoryService::class)->orphansTrashPath())->toBe('admisiones/sede/orphans/papelera');
 });
