@@ -56,7 +56,7 @@ type Props = {
     preEnrollmentClosesAt: string;
     preEnrollmentStatus: PreEnrollmentStatus;
     career: CareerDetail;
-    curriculum: LandingCurriculumPeriod[];
+    curricula: LandingCurriculumPeriod[];
 };
 
 /**
@@ -68,9 +68,9 @@ export default function LandingCareer({
     preEnrollmentClosesAt,
     preEnrollmentStatus,
     career,
-    curriculum,
+    curricula,
 }: Props) {
-    const periods = curriculum.length;
+    const periods = curricula.length;
 
     return (
         <>
@@ -79,7 +79,7 @@ export default function LandingCareer({
                     name="description"
                     content={
                         career.description ??
-                        `Conoce el p?nsum y las modalidades de ${career.name} en la UPEL.`
+                        `Conoce el pénsum y las modalidades de ${career.name} en la UPEL.`
                     }
                 />
             </Head>
@@ -208,7 +208,7 @@ export default function LandingCareer({
                                                 className="size-4"
                                                 aria-hidden="true"
                                             />
-                                            Ver p?nsum
+                                            Ver pénsum
                                         </a>
                                     </div>
                                 </div>
@@ -337,7 +337,7 @@ export default function LandingCareer({
                                     </div>
                                 </Reveal>
 
-                                {curriculum.length === 0 ? (
+                                {curricula.length === 0 ? (
                                     <div className="mt-8 rounded-2xl border border-dashed border-upel-mist bg-upel-cloud/60 px-6 py-12 text-center">
                                         <BookOpen
                                             className="mx-auto size-8 text-upel-blue"
@@ -357,7 +357,7 @@ export default function LandingCareer({
                                         <CurriculumTable
                                             id="curriculum-preview"
                                             career={career}
-                                            curriculum={curriculum}
+                                            curriculum={curricula}
                                         />
                                     </Reveal>
                                 )}
