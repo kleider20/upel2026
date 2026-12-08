@@ -64,6 +64,26 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
   con un autocompletado que sugiere los nombres del catálogo `high_schools` sin distinguir
   mayúsculas ni acentos; si el aspirante escribe uno nuevo, se agrega al catálogo al enviar
   la solicitud (`HighSchool::firstOrCreate`).
+
+### Paso 1: Núcleo / Sede de estudio
+
+- El select **«Núcleo / Sede de estudio»** inicia con la sede elegida previamente en la
+  landing, si existe. `AdmissionController::create()` lee la cookie `upel_selected_campus`
+  y la valida (sede activa con `is_master = false`, id numérico) antes de pasarla como
+  `initialCampusId`.
+- Si no hay sede guardada, si la cookie apunta a la Sede Maestra (`RECT-00`), a una sede
+  inactiva, a un id inexistente o a un valor no numérico, `initialCampusId` es `null`.
+- `apply.tsx` inicializa `campus_id` con `initialCampusId` del servidor; si no llega, usa
+  el valor guardado en `localStorage` (`upel_selected_campus`, landing) o la cookie del
+  mismo nombre; lo que haya quedado vacío usa `"Selecciona un núcleo"`.
+- Al preseleccionar o cambiar la sede, `handleCampusChange()` precarga la ubicación
+  (`state_id`, `municipality_id`, `parish_id`) de esa sede; esos selects y los demás campos
+  siguen **totalmente editables**. Sin sede inicial, `campus_id` inicia vacío
+  (`"Selecciona un núcleo"`).
+- Sin importar la preselección, el aspirante puede cambiar la sede a cualquier otro núcleo
+  antes de pulsar **Continuar**; pulsar **Continuar** exige `campus_id` distinto de `''`.
+- Cualquier valor guardado que no coincida con una sede listada se ignora y el select inicia
+  vacío («Selecciona un núcleo»), por ejemplo en vista general o con la Sede Maestra.
 - `HighSchoolSeeder` carga 15 planteles iniciales (liceos y unidades educativas de Caracas).
 - Validación en `StoreAdmissionRequest`: edad mínima de 15 años; cédula no registrada en
   ninguna convocatoria previa; correo no asociado a cuentas, correos personales de

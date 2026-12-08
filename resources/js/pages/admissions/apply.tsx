@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Head, Link, useForm, useHttp } from '@inertiajs/react';
 import {
@@ -12,6 +12,7 @@ import {
     LockKeyhole,
 } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { SELECTED_CAMPUS_STORAGE_KEY } from '@/hooks/use-selected-campus';
 import { cn } from '@/lib/utils';
 import {
     lookup as admissionLookup,
@@ -103,6 +104,7 @@ type Props = {
     documentTypes: DocumentTypeOption[];
     highSchools: string[];
     opensAt: string;
+    initialCampusId?: number | null;
 };
 
 const steps = [
@@ -239,6 +241,64 @@ function normalizeSearch(value: string): string {
 }
 
 /**
+ * EN: Reads the campus id persisted by the landing (localStorage first, then
+ * the `upel_selected_campus` cookie).
+ * ES: Lee el id de sede guardado por la landing (primero localStorage y luego
+ * la cookie `upel_selected_campus`).
+ */
+function readStoredCampusValue(): string | null {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
+    const cookieValue = document.cookie
+        .split('; ')
+        .find((entry) =>
+            entry.startsWith(`${SELECTED_CAMPUS_STORAGE_KEY}=`),
+        )
+        ?.split('=')[1];
+
+    return (
+        window.localStorage.getItem(SELECTED_CAMPUS_STORAGE_KEY) ??
+        cookieValue ??
+        null
+    );
+}
+
+/**
+ * EN: Resolves the campus preselected in step 1 from the server id or the
+ * stored landing selection. Returns null when it does not match a campus.
+ * ES: Resuelve la sede preseleccionada del paso 1 desde el id del servidor o
+ * la selección guardada por la landing. Devuelve null si no coincide con una
+ * sede disponible.
+ */
+function resolveInitialCampus(
+    campuses: CampusOption[],
+    initialCampusId: number | null,
+): CampusOption | null {
+    const candidates = [
+        initialCampusId !== null ? String(initialCampusId) : null,
+        readStoredCampusValue(),
+    ];
+
+    for (const candidate of candidates) {
+        if (candidate === null) {
+            continue;
+        }
+
+        const campus = campuses.find(
+            (option) => String(option.id) === candidate,
+        );
+
+        if (campus) {
+            return campus;
+        }
+    }
+
+    return null;
+}
+
+/**
  * Formulario público de preinscripción en tres pasos.
  *
  * Los documentos no se adjuntan aquí: una vez creada la solicitud, el
@@ -253,12 +313,19 @@ export default function AdmissionApply({
     periodYear,
     documentTypes,
     highSchools,
+    initialCampusId = null,
 }: Props) {
     const [step, setStep] = useState(1);
     const [highSchoolOpen, setHighSchoolOpen] = useState(false);
     const [clientErrors, setClientErrors] = useState<
         Partial<Record<keyof AdmissionFormData, string>>
     >({});
+
+    // EN: Preselect the campus chosen on the landing; the select stays editable.
+    // ES: Preselecciona la sede elegida en la landing; el select sigue editable.
+    const [initialCampus] = useState(() =>
+        resolveInitialCampus(campuses, initialCampusId),
+    );
 
     const { data, setData, post, processing, errors, clearErrors } =
         useForm<AdmissionFormData>({
@@ -273,10 +340,16 @@ export default function AdmissionApply({
             phone: '',
             address: '',
             address_detail: '',
-            campus_id: '',
-            state_id: '',
-            municipality_id: '',
-            parish_id: '',
+            campus_id: initialCampus ? String(initialCampus.id) : '',
+            state_id: initialCampus?.state_id
+                ? String(initialCampus.state_id)
+                : '',
+            municipality_id: initialCampus?.municipality_id
+                ? String(initialCampus.municipality_id)
+                : '',
+            parish_id: initialCampus?.parish_id
+                ? String(initialCampus.parish_id)
+                : '',
             career_id: '',
             modality: '',
             schedule: '',
@@ -430,7 +503,10 @@ export default function AdmissionApply({
         highSchoolOpen && highSchoolSuggestions.length > 0;
 
     /**
-     * Cambia la carrera y ajusta modalidad, horario y turno a su primera oferta.
+     * EN: Changes the study campus and preloads its residence location. The
+     * state, municipality and parish selects remain editable afterwards.
+     * ES: Cambia el núcleo de estudio y precarga su ubicación de residencia. Los
+     * selects de estado, municipio y parroquia siguen editables después.
      */
     const handleCampusChange = (value: string) => {
         const nucleo = campuses.find((item) => String(item.id) === value);

@@ -21,6 +21,7 @@ use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -35,9 +36,17 @@ class AdmissionController extends Controller
     public function __construct(private AdmissionWindow $window) {}
 
     /**
+     * Shows the public pre-enrollment form.
+     *
      * Muestra el formulario público de preinscripción.
+     *
+     * The campus chosen on the landing is read from the cookie and sent as
+     * `initialCampusId`; the form still lets the applicant change it freely.
+     *
+     * La sede elegida en la landing se lee de la cookie y se envía como
+     * `initialCampusId`; el formulario permite cambiarla libremente.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         if (! $this->window->isOpen()) {
             $closure = $this->window->closureContext();
@@ -52,6 +61,7 @@ class AdmissionController extends Controller
         }
 
         return Inertia::render('admissions/apply', [
+            'initialCampusId' => $this->selectedCampusId($request),
             'campuses' => Campus::query()
                 ->where('is_active', true)
                 ->orderBy('name')
@@ -110,6 +120,29 @@ class AdmissionController extends Controller
                 ->values(),
             'opensAt' => $this->window->opensAt()->toIso8601String(),
         ]);
+    }
+
+    /**
+     * EN: Campus previously selected on the landing, limited to active
+     * non-master campuses.
+     * ES: Sede elegida previamente en la landing, limitada a sedes activas no
+     * maestras.
+     */
+    private function selectedCampusId(Request $request): ?int
+    {
+        $stored = $request->cookie('upel_selected_campus');
+
+        if (! is_string($stored) || ! ctype_digit($stored)) {
+            return null;
+        }
+
+        $campusId = Campus::query()
+            ->whereKey((int) $stored)
+            ->where('is_active', true)
+            ->where('is_master', false)
+            ->value('id');
+
+        return $campusId === null ? null : (int) $campusId;
     }
 
     /**

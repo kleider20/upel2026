@@ -114,6 +114,46 @@ test('la preinscripción se habilita a partir del 2 de noviembre', function () {
         );
 });
 
+test('la preinscripción recibe la sede elegida previamente en la landing', function () {
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    $campus = Campus::query()->where('code', 'LG-01')->firstOrFail();
+    $master = Campus::master();
+
+    $this->get(route('admissions.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/apply')
+            ->where('initialCampusId', null)
+        );
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $campus->id)
+        ->get(route('admissions.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/apply')
+            ->where('initialCampusId', $campus->id)
+        );
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $master->id)
+        ->get(route('admissions.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/apply')
+            ->where('initialCampusId', null)
+        );
+
+    $campus->update(['is_active' => false]);
+
+    $this->withUnencryptedCookie('upel_selected_campus', (string) $campus->id)
+        ->get(route('admissions.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/apply')
+            ->where('initialCampusId', null)
+        );
+});
+
 test('solo se muestran las carreras activas con ofertas activas', function () {
     $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
 
