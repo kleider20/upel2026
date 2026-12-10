@@ -10,6 +10,7 @@ use App\Models\DatabaseConnection;
 use App\Models\SystemBackup;
 use App\Services\DatabaseBackupService;
 use App\Services\DatabaseManagerService;
+use App\Support\StorageModeResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -75,6 +76,10 @@ class DatabaseManagerController extends Controller
                     'download_url' => route('admin.backups.download', $backup),
                     'delete_url' => route('admin.backups.destroy', $backup),
                 ])->values()->all(),
+            'storage_settings' => [
+                'database_storage_mode' => StorageModeResolver::databaseStorageMode(),
+                'db_backups_storage_mode' => StorageModeResolver::dbBackupsMode(),
+            ],
         ]);
     }
 

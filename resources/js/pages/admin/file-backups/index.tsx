@@ -34,7 +34,7 @@ type Props = {
     backups: BackupRow[];
     trashed_count: number;
     trash_url: string;
-    storage_settings: {
+    storage_settings?: {
         documents_storage_mode: StorageMode;
         file_backups_storage_mode: StorageMode;
     };
@@ -69,9 +69,12 @@ const runLabels: Record<RunType, { title: string; description: string; confirm: 
 
 export default function AdminFileBackupsPage({ disk_label, document_disk, backups, trashed_count, trash_url, storage_settings }: Props) {
     const [runType, setRunType] = useState<RunType | null>(null);
+    // EN: Defensive default prevents crashes when the Inertia payload is stale or partial.
+    // ES: Valor por defecto defensivo evita fallos cuando el payload de Inertia está desactualizado o parcial.
+    const resolvedStorage = storage_settings ?? { documents_storage_mode: 'local' as const, file_backups_storage_mode: 'local' as const };
     const storageForm = useForm({
-        documents_storage_mode: storage_settings.documents_storage_mode,
-        file_backups_storage_mode: storage_settings.file_backups_storage_mode,
+        documents_storage_mode: resolvedStorage.documents_storage_mode,
+        file_backups_storage_mode: resolvedStorage.file_backups_storage_mode,
     });
     const [running, setRunning] = useState(false);
     const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);

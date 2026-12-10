@@ -48,7 +48,7 @@ type StorageMode = 'local' | 'b2' | 'both';
 type Props = {
     connections: Connection[];
     backups: BackupRow[];
-    storage_settings: {
+    storage_settings?: {
         database_storage_mode: StorageMode;
         db_backups_storage_mode: StorageMode;
     };
@@ -64,9 +64,12 @@ function humanSize(bytes: number): string {
 /** Database management panel. | Panel de gestión de base de datos. */
 export default function AdminDatabaseManagerPage({ connections, backups, storage_settings }: Props) {
     const [runOpen, setRunOpen] = useState(false);
+    // EN: Defensive default prevents crashes when the Inertia payload is stale or partial.
+    // ES: Valor por defecto defensivo evita fallos cuando el payload de Inertia está desactualizado o parcial.
+    const resolvedStorage = storage_settings ?? { database_storage_mode: 'local' as const, db_backups_storage_mode: 'local' as const };
     const storageForm = useForm({
-        database_storage_mode: storage_settings.database_storage_mode,
-        db_backups_storage_mode: storage_settings.db_backups_storage_mode,
+        database_storage_mode: resolvedStorage.database_storage_mode,
+        db_backups_storage_mode: resolvedStorage.db_backups_storage_mode,
     });
     const [running, setRunning] = useState(false);
     const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
