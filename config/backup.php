@@ -13,6 +13,12 @@ use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes;
 
 return [
 
+    /*
+     * EN: Default backup disk for the custom backup module. DB setting can override it when explicitly saved.
+     * ES: Disco por defecto del módulo de respaldos. El ajuste en BD puede sobreescribirlo cuando se guarda explícitamente.
+     */
+    'disk' => env('BACKUPS_DISK', env('BACKUP_DISK', 'local')),
+
     'backup' => [
         /*
          * The name of this application. You can use this name to monitor

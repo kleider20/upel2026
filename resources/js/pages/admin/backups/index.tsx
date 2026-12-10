@@ -13,6 +13,13 @@ type Props = {
         disk: string;
         disk_label: string;
     };
+    disk_options: Array<{ value: 'local' | 'b2'; label: string; description: string }>;
+    b2: {
+        bucket: string;
+        region: string;
+        endpoint: string;
+        configured: boolean;
+    };
     summary: {
         database: number;
         files_private: number;
@@ -34,13 +41,14 @@ const autoFilesLabel: Record<Props['settings']['auto_files'], string> = {
     both: 'Todo: Base de Datos + Private + Public',
 };
 
-export default function AdminBackupsSchedulePage({ settings, summary }: Props) {
+export default function AdminBackupsSchedulePage({ settings, disk_options, b2, summary }: Props) {
     const form = useForm({
         enabled: settings.enabled,
         frequency: settings.frequency,
         time: settings.time,
         retention_count: settings.retention_count,
         auto_files: settings.auto_files ?? 'both',
+        disk: settings.disk === 'backup' ? 'local' : (settings.disk as 'local' | 'b2'),
     });
 
     const saveSettings = (e: React.FormEvent) => {
@@ -140,6 +148,26 @@ export default function AdminBackupsSchedulePage({ settings, summary }: Props) {
                             </div>
 
                             <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Almacenamiento de respaldos</label>
+                                <select
+                                    value={form.data.disk}
+                                    onChange={(e) => form.setData('disk', e.target.value as 'local' | 'b2')}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                >
+                                    {disk_options.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">
+                                    {form.data.disk === 'b2'
+                                        ? `Backblaze B2 · Bucket: ${b2.bucket || 'no configurado'} · Endpoint: ${b2.endpoint || 'no configurado'}`
+                                        : 'Local (servidor) · storage/app/backup'}
+                                </p>
+                            </div>
+
+                            <div>
                                 <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Retención máxima</label>
                                 <input
                                     type="number"
@@ -180,6 +208,11 @@ export default function AdminBackupsSchedulePage({ settings, summary }: Props) {
                                 <div>
                                     <p className="font-semibold text-foreground">Disco activo</p>
                                     <p className="text-xs text-muted-foreground">{settings.disk_label}</p>
+                                    {form.data.disk === 'b2' ? (
+                                        <p className="mt-1 text-[0.65rem] text-muted-foreground">
+                                            B2_BUCKET: {b2.bucket || '—'} · B2_ENDPOINT: {b2.endpoint || '—'}
+                                        </p>
+                                    ) : null}
                                 </div>
                             </div>
                             <div className="flex items-start gap-3">

@@ -30,6 +30,10 @@ class BackupController extends Controller
         $this->authorizeBackups($request);
 
         $disk = $this->databaseBackups->diskName();
+        $preference = $this->databaseBackups->diskPreference();
+        $b2Bucket = (string) config('filesystems.disks.b2.bucket', env('B2_BUCKET', ''));
+        $b2Region = (string) config('filesystems.disks.b2.region', env('B2_REGION', ''));
+        $b2Endpoint = (string) config('filesystems.disks.b2.endpoint', '');
 
         return Inertia::render('admin/backups/index', [
             'status' => $this->backups->status(),
@@ -39,8 +43,28 @@ class BackupController extends Controller
                 'time' => (string) SystemSetting::get('backup_time', '02:00'),
                 'retention_count' => (int) SystemSetting::get('backup_retention_count', '15'),
                 'auto_files' => (string) SystemSetting::get('backup_auto_files', 'both'),
-                'disk' => $disk,
-                'disk_label' => $disk === 'local' ? 'Local (storage/app/backup)' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
+                'disk' => $preference,
+                'disk_label' => $disk === 'backup' || $disk === 'local'
+                    ? 'Local (storage/app/backup)'
+                    : 'Backblaze B2 · '.($b2Bucket !== '' ? $b2Bucket : 'bucket no configurado'),
+            ],
+            'disk_options' => [
+                [
+                    'value' => 'local',
+                    'label' => 'Local (servidor)',
+                    'description' => 'storage/app/backup',
+                ],
+                [
+                    'value' => 'b2',
+                    'label' => 'Backblaze B2 (S3)',
+                    'description' => $b2Bucket !== '' ? "Bucket: {$b2Bucket}" : 'Bucket no configurado',
+                ],
+            ],
+            'b2' => [
+                'bucket' => $b2Bucket,
+                'region' => $b2Region,
+                'endpoint' => $b2Endpoint,
+                'configured' => $b2Bucket !== '' && $b2Region !== '',
             ],
             'summary' => [
                 'database' => SystemBackup::query()->where('type', 'database')->where('status', 'completed')->count(),
@@ -108,6 +132,7 @@ class BackupController extends Controller
             'time' => ['required', 'date_format:H:i'],
             'retention_count' => ['required', 'integer', 'min:1', 'max:100'],
             'auto_files' => ['required', 'in:none,private,public,both'],
+            'disk' => ['required', 'in:local,b2'],
         ]);
 
         SystemSetting::set('backup_auto_enabled', $validated['enabled'] ? 'true' : 'false', 'backups');
@@ -115,7 +140,8 @@ class BackupController extends Controller
         SystemSetting::set('backup_time', $validated['time'], 'backups');
         SystemSetting::set('backup_retention_count', (string) $validated['retention_count'], 'backups');
         SystemSetting::set('backup_auto_files', $validated['auto_files'], 'backups');
-        SystemSetting::set('backup_disk', $this->databaseBackups->diskName(), 'backups');
+        SystemSetting::set('backup_disk', (string) $validated['disk'], 'backups');
+        SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
         $this->audit->log('Configuración de respaldos actualizada', $validated, 'info');
 

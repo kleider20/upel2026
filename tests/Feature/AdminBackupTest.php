@@ -5,6 +5,7 @@ use App\Enums\Role as RoleEnum;
 use App\Models\SystemBackup;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\DatabaseBackupService;
 use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -46,6 +47,7 @@ test('non superadmins cannot access backups routes', function (RoleEnum $role) {
         'time' => '02:00',
         'retention_count' => 15,
         'auto_files' => 'both',
+        'disk' => 'local',
     ])->assertForbidden();
     $this->actingAs($user)->get(route('admin.file-backups.index'))->assertForbidden();
     $this->actingAs($user)->post(route('admin.file-backups.run'), ['type' => 'files_private'])->assertForbidden();
@@ -58,6 +60,7 @@ test('superadmin can create a manual backup on b2 disk', function () {
     Storage::fake('b2');
     config()->set('filesystems.disks.b2.bucket', 'respaldos-upel2026');
     SystemSetting::set('backup_disk', 'b2', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
     $superAdmin = User::factory()->create();
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
@@ -139,6 +142,7 @@ test('superadmin can save automatic backup settings', function () {
             'time' => '03:30',
             'retention_count' => 20,
             'auto_files' => 'both',
+            'disk' => 'b2',
         ])
         ->assertRedirect()
         ->assertSessionHas('success');
@@ -147,12 +151,15 @@ test('superadmin can save automatic backup settings', function () {
         ->and(SystemSetting::get('backup_frequency'))->toBe('weekly')
         ->and(SystemSetting::get('backup_time'))->toBe('03:30')
         ->and(SystemSetting::get('backup_retention_count'))->toBe('20')
-        ->and(SystemSetting::get('backup_auto_files'))->toBe('both');
+        ->and(SystemSetting::get('backup_auto_files'))->toBe('both')
+        ->and(SystemSetting::get('backup_disk'))->toBe('b2')
+        ->and(SystemSetting::get('backup_disk_explicit'))->toBe('true');
 });
 
 test('automatic backup run applies retention policy', function () {
     Storage::fake('backup');
-    SystemSetting::set('backup_disk', 'backup', 'backups');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
     SystemSetting::set('backup_retention_count', '2', 'backups');
 
     $superAdmin = User::factory()->create();
@@ -196,7 +203,8 @@ test('superadmin can create a manual private files backup', function () {
     Storage::fake('backup');
     Storage::fake('local');
     config()->set('filesystems.documents_disk', 'local');
-    SystemSetting::set('backup_disk', 'backup', 'backups');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
     Storage::disk('local')->put('private/admisiones/test.txt', 'demo');
 
     $superAdmin = User::factory()->create();
@@ -253,7 +261,8 @@ test('file backup zip excludes gitignore and backup folders', function () {
     Storage::fake('backup');
     Storage::fake('local');
     config()->set('filesystems.documents_disk', 'local');
-    SystemSetting::set('backup_disk', 'backup', 'backups');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
     Storage::disk('local')->put('admisiones/doc.txt', 'demo');
     Storage::disk('local')->put('.gitignore', '*');
     Storage::disk('local')->put('backups/old.zip', 'old');
@@ -284,4 +293,21 @@ test('file backup zip excludes gitignore and backup folders', function () {
         ->and($names)->not->toContain('.gitignore')
         ->and($names)->not->toContain('backups/old.zip')
         ->and($names)->not->toContain('backup/nested.zip');
+});
+
+test('backup disk falls back to env when not explicitly configured', function () {
+    config()->set('backup.disk', 'b2');
+    SystemSetting::query()->where('key', 'backup_disk')->delete();
+    SystemSetting::query()->where('key', 'backup_disk_explicit')->delete();
+
+    expect(app(DatabaseBackupService::class)->diskName())->toBe('b2')
+        ->and(app(DatabaseBackupService::class)->diskPreference())->toBe('b2');
+});
+
+test('explicit backup disk setting overrides env default', function () {
+    config()->set('backup.disk', 'b2');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+
+    expect(app(DatabaseBackupService::class)->diskName())->toBe('backup');
 });

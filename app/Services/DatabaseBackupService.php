@@ -133,9 +133,32 @@ class DatabaseBackupService
 
     public function diskName(): string
     {
-        $disk = (string) (SystemSetting::get('backup_disk', env('BACKUPS_DISK', env('BACKUP_DISK', 'local'))) ?: 'local');
+        $explicit = filter_var(SystemSetting::get('backup_disk_explicit', 'false'), FILTER_VALIDATE_BOOLEAN);
+        $configuredDefault = (string) config('backup.disk', env('BACKUPS_DISK', env('BACKUP_DISK', 'local')));
+        $disk = $explicit
+            ? (string) (SystemSetting::get('backup_disk', $configuredDefault) ?: $configuredDefault)
+            : $configuredDefault;
 
+        $disk = $disk !== '' ? $disk : 'local';
+
+        // EN: Map logical "local" to the Laravel disk name used for backups.
+        // ES: Mapea "local" lógico al nombre de disco Laravel usado para respaldos.
         return $disk === 'local' ? 'backup' : $disk;
+    }
+
+    /**
+     * EN: Logical disk preference for UI/env (local|b2).
+     * ES: Preferencia lógica de disco para UI/env (local|b2).
+     */
+    public function diskPreference(): string
+    {
+        $explicit = filter_var(SystemSetting::get('backup_disk_explicit', 'false'), FILTER_VALIDATE_BOOLEAN);
+        $configuredDefault = (string) config('backup.disk', env('BACKUPS_DISK', env('BACKUP_DISK', 'local')));
+        $disk = $explicit
+            ? (string) (SystemSetting::get('backup_disk', $configuredDefault) ?: $configuredDefault)
+            : $configuredDefault;
+
+        return in_array($disk, ['local', 'b2', 'backup'], true) ? ($disk === 'backup' ? 'local' : $disk) : $disk;
     }
 
     public function fileName(string $type = 'database'): string
