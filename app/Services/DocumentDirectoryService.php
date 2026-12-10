@@ -14,6 +14,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AdmissionRecordStorage;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -1168,6 +1169,7 @@ class DocumentDirectoryService
                     'days_remaining' => max(0, $retentionDays - $daysInTrash),
                     'expires_at' => $expiresAt?->toISOString(),
                     'expired' => $expiresAt !== null && $expiresAt->isPast(),
+                    'folders' => $this->recordFolders($admission, true),
                 ];
             })
             ->all();
@@ -1315,6 +1317,305 @@ class DocumentDirectoryService
     /**
      * Carpeta física del expediente `admissions/{campus_id}/E-84512367`.
      */
+    /**
+     * Lists files grouped by subfolder for an admission/student record.
+     * Lista archivos agrupados por subcarpeta para un expediente de admisión/estudiante.
+     *
+     * @return array<int, array{name: string, path: string, files: array<int, array<string, mixed>>}>
+     */
+    public function recordFolders(Admission $admission, bool $trashed = false): array
+    {
+        $disk = $this->disk();
+        $dirs = [];
+
+        if ($trashed) {
+            $trashFolder = $admission->trash_folder;
+            if (is_string($trashFolder) && $trashFolder !== '' && $disk->exists($trashFolder)) {
+                $dirs[] = $trashFolder;
+            }
+
+            $original = $admission->trash_original_folder;
+            if (is_string($original) && $original !== '' && $disk->exists($original)) {
+                $dirs[] = $original;
+            }
+        } else {
+            $candidates = [
+                AdmissionRecordStorage::admissionDirectory($admission),
+                AdmissionRecordStorage::studentDirectory($admission),
+                $this->legacyDirectory($admission, preg_replace('/\D+/', '', $admission->id_number) ?? ''),
+            ];
+
+            foreach ($candidates as $dir) {
+                if ($dir !== '' && $disk->exists($dir)) {
+                    $dirs[] = $dir;
+                }
+            }
+        }
+
+        $dirs = array_values(array_unique($dirs));
+        $folders = [];
+        $seenPaths = [];
+
+        // EN: Map DB documents/revisions by path so folder files can expose move/download/review actions.
+        // ES: Mapea documentos/revisiones BD por ruta para exponer acciones de mover/descargar/revisión.
+        $documentsByPath = $admission->relationLoaded('documents')
+            ? $admission->documents->keyBy('path')
+            : collect();
+        $revisionsByPath = $admission->relationLoaded('revisions')
+            ? $admission->revisions->keyBy('path')
+            : collect();
+
+        foreach ($dirs as $dir) {
+            $isStudentDir = str_starts_with($dir, $this->studentRoot().'/') || str_contains($dir, '/estudiantes/sede/');
+
+            foreach (['expediente', 'constancias'] as $sub) {
+                $subPath = $dir.'/'.$sub;
+                $files = $this->filesInDirectory($disk, $subPath, $seenPaths, true, $trashed, $admission, $documentsByPath, $revisionsByPath);
+                if ($files !== [] || $isStudentDir) {
+                    $this->appendFolder($folders, $sub, $subPath, $files);
+                }
+            }
+
+            $rootFiles = $this->filesInDirectory($disk, $dir, $seenPaths, false, $trashed, $admission, $documentsByPath, $revisionsByPath);
+            if ($rootFiles !== []) {
+                $this->appendFolder($folders, basename($dir), $dir, $rootFiles);
+            }
+
+            foreach ($disk->directories($dir) as $child) {
+                $name = basename($child);
+                if (in_array($name, ['expediente', 'constancias'], true)) {
+                    continue;
+                }
+                $files = $this->filesInDirectory($disk, $child, $seenPaths, true, $trashed, $admission, $documentsByPath, $revisionsByPath);
+                if ($files !== []) {
+                    $this->appendFolder($folders, $name, $child, $files);
+                }
+            }
+        }
+
+        // EN: Expose DB revisions not already present as physical files (keeps approve/reject/retry in the tree).
+        // ES: Expone revisiones BD no presentes como archivos físicos (mantiene aprobar/rechazar/reintentar en el árbol).
+        if ($admission->relationLoaded('revisions') && $admission->revisions->isNotEmpty()) {
+            $revisionFiles = [];
+
+            foreach ($admission->revisions as $revision) {
+                $path = (string) $revision->path;
+                if ($path !== '' && isset($seenPaths[$path])) {
+                    continue;
+                }
+
+                $name = basename($path !== '' ? $path : 'revision-'.$revision->type);
+                $size = (int) $revision->size;
+
+                $revisionFiles[] = [
+                    'id' => null,
+                    'name' => $name,
+                    'original_name' => $revision->original_name,
+                    'path' => $path,
+                    'size' => $size,
+                    'human_size' => $this->humanSize($size),
+                    'type' => (string) $revision->type,
+                    'type_label' => $revision->typeLabel(),
+                    'status' => (string) $revision->status,
+                    'status_label' => $revision->statusLabel(),
+                    'is_previewable' => $revision->isPreviewable(),
+                    'view_url' => route('admin.document-directory.preview', ['path' => $path], false),
+                    'preview_url' => route('admin.document-directory.preview', ['path' => $path], false),
+                    'download_url' => route('admin.document-directory.download', ['path' => $path], false),
+                    'document_id' => null,
+                    'can_move' => false,
+                    'revision_id' => $revision->id,
+                    'notes' => $revision->notes,
+                    'reviewed_at' => $revision->reviewed_at?->format('d/m/Y H:i'),
+                    'approve_url' => route('admin.document-directory.revisions.approve', ['revision' => $revision->id]),
+                    'reject_url' => route('admin.document-directory.revisions.reject', ['revision' => $revision->id]),
+                    'retry_url' => route('admin.document-directory.revisions.retry', ['revision' => $revision->id]),
+                ];
+            }
+
+            if ($revisionFiles !== []) {
+                $this->appendFolder($folders, 'en_revision', ($dirs[0] ?? AdmissionRecordStorage::studentDirectory($admission)).'/en_revision', $revisionFiles);
+            }
+        }
+
+        // EN: For approved/student records show canonical subfolders even when empty; for applicants keep real folders only.
+        // ES: Para expedientes estudiantiles muestra subcarpetas canónicas aunque estén vacías; para aspirantes solo carpetas reales.
+        if ($folders === []) {
+            $studentDir = AdmissionRecordStorage::studentDirectory($admission);
+            $hasStudentDir = $disk->exists($studentDir);
+            $isStudentLocation = collect($dirs)->contains(fn (string $dir): bool => str_starts_with($dir, $this->studentRoot().'/') || str_contains($dir, '/estudiantes/sede/'));
+
+            if ($hasStudentDir || $isStudentLocation) {
+                $folders[] = [
+                    'name' => 'expediente',
+                    'path' => AdmissionRecordStorage::studentExpedienteDirectory($admission),
+                    'files' => [],
+                ];
+                $folders[] = [
+                    'name' => 'constancias',
+                    'path' => AdmissionRecordStorage::studentConstanciasDirectory($admission),
+                    'files' => [],
+                ];
+            }
+        }
+
+        return array_values($folders);
+    }
+
+    /**
+     * @param  array<string, bool>  $seenPaths
+     * @param  Collection<string, AdmissionDocument>  $documentsByPath
+     * @return array<int, array<string, mixed>>
+     */
+    /**
+     * @param  array<string, bool>  $seenPaths
+     * @param  Collection<string, AdmissionDocument>  $documentsByPath
+     * @param  Collection<string, AdmissionDocumentRevision>  $revisionsByPath
+     * @return array<int, array<string, mixed>>
+     */
+    private function filesInDirectory(Filesystem $disk, string $dir, array &$seenPaths, bool $recursive = true, bool $allowTrash = false, ?Admission $admission = null, $documentsByPath = null, $revisionsByPath = null): array
+    {
+        if ($dir === '' || ! $disk->exists($dir)) {
+            return [];
+        }
+
+        $paths = $recursive ? $disk->allFiles($dir) : $disk->files($dir);
+        $files = [];
+        $documentsByPath ??= collect();
+        $revisionsByPath ??= collect();
+
+        foreach ($paths as $path) {
+            if (isset($seenPaths[$path]) || (! $allowTrash && $this->isTrashPath($path))) {
+                continue;
+            }
+
+            $seenPaths[$path] = true;
+            $files[] = $this->filePayload($disk, $path, $admission, $documentsByPath->get($path), $revisionsByPath->get($path));
+        }
+
+        usort($files, static fn (array $a, array $b): int => strcmp((string) $a['name'], (string) $b['name']));
+
+        return $files;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    /**
+     * @return array<string, mixed>
+     */
+    private function filePayload(Filesystem $disk, string $path, ?Admission $admission = null, ?AdmissionDocument $document = null, ?AdmissionDocumentRevision $revision = null): array
+    {
+        $name = basename($path);
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $size = $disk->exists($path) ? (int) $disk->size($path) : (int) ($document?->size ?? $revision?->size ?? 0);
+        $type = $document?->type ?? $revision?->type ?? $this->inferDocumentTypeFromPath($path);
+        $status = $document?->status ?? $revision?->status;
+
+        return [
+            'id' => $document?->id ?? $revision?->id,
+            'name' => $name,
+            'original_name' => $document?->original_name ?? $revision?->original_name ?? $name,
+            'path' => $path,
+            'size' => $size,
+            'human_size' => $this->humanSize($size),
+            'type' => $type,
+            'type_label' => $document
+                ? (AdmissionDocumentType::tryFrom((string) $document->type)?->label() ?? (string) $document->type)
+                : ($revision
+                    ? $revision->typeLabel()
+                    : $this->inferDocumentTypeLabel($type, $name)),
+            'status' => $status,
+            'status_label' => $document
+                ? (AdmissionDocumentStatus::tryFrom((string) $document->status)?->label() ?? (string) $document->status)
+                : ($revision ? $revision->statusLabel() : null),
+            'is_previewable' => in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true),
+            'view_url' => route('admin.document-directory.preview', ['path' => $path], false),
+            'preview_url' => route('admin.document-directory.preview', ['path' => $path], false),
+            'download_url' => route('admin.document-directory.download', ['path' => $path], false),
+            'document_id' => $document?->id,
+            'can_move' => $document !== null && $admission !== null,
+            'revision_id' => $revision?->id,
+            'notes' => $revision?->notes,
+            'reviewed_at' => $revision?->reviewed_at?->format('d/m/Y H:i'),
+            'approve_url' => $revision ? route('admin.document-directory.revisions.approve', ['revision' => $revision->id]) : null,
+            'reject_url' => $revision ? route('admin.document-directory.revisions.reject', ['revision' => $revision->id]) : null,
+            'retry_url' => $revision ? route('admin.document-directory.revisions.retry', ['revision' => $revision->id]) : null,
+        ];
+    }
+
+    /**
+     * Infer a document type key from a file path/name.
+     * Infiere la clave de tipo documental desde la ruta/nombre del archivo.
+     */
+    private function inferDocumentTypeFromPath(string $path): string
+    {
+        $name = strtolower(basename($path));
+
+        foreach (AdmissionDocumentType::cases() as $type) {
+            if (str_contains($name, $type->value)) {
+                return $type->value;
+            }
+        }
+
+        return 'documento';
+    }
+
+    /**
+     * Infer a human label for a file when no DB document exists.
+     * Infiere una etiqueta legible para un archivo sin registro en BD.
+     */
+    private function inferDocumentTypeLabel(string $type, string $name): string
+    {
+        $enum = AdmissionDocumentType::tryFrom($type);
+
+        if ($enum !== null) {
+            return $enum->label();
+        }
+
+        return str($name)->beforeLast('.')->replace(['-', '_'], ' ')->title()->toString();
+    }
+
+    /**
+     * @param  array<int, array{name: string, path: string, files: array<int, array<string, mixed>>}>  $folders
+     * @param  array<int, array<string, mixed>>  $files
+     */
+    private function appendFolder(array &$folders, string $name, string $path, array $files): void
+    {
+        foreach ($folders as $index => $folder) {
+            if ($folder['name'] === $name) {
+                $existing = array_column($folders[$index]['files'], 'path');
+                foreach ($files as $file) {
+                    if (! in_array($file['path'], $existing, true)) {
+                        $folders[$index]['files'][] = $file;
+                        $existing[] = $file['path'];
+                    }
+                }
+
+                return;
+            }
+        }
+
+        $folders[] = [
+            'name' => $name,
+            'path' => $path,
+            'files' => $files,
+        ];
+    }
+
+    private function humanSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2).' MB';
+        }
+
+        if ($bytes >= 1024) {
+            return number_format($bytes / 1024, 1).' KB';
+        }
+
+        return $bytes.' B';
+    }
+
     public function admissionDirectory(Admission $admission): string
     {
         $disk = $this->disk();
@@ -1598,7 +1899,9 @@ class DocumentDirectoryService
         $parts = explode('/', $path);
         $candidate = null;
 
-        foreach ($this->roots() as $root) {
+        $roots = array_merge($this->roots(), [$this->studentRoot()]);
+
+        foreach ($roots as $root) {
             $rootParts = explode('/', $root);
             $rootLength = count($rootParts);
 
@@ -1607,6 +1910,11 @@ class DocumentDirectoryService
 
                 break;
             }
+        }
+
+        // Supports estudiantes/sede/{campus_id}/...
+        if (! is_numeric($candidate) && ($parts[0] ?? '') === 'estudiantes' && ($parts[1] ?? '') === 'sede') {
+            $candidate = $parts[2] ?? null;
         }
 
         if (! is_numeric($candidate)) {

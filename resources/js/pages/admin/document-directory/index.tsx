@@ -1,6 +1,9 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    RefreshCw, Fragment, useEffect, useState, type FormEvent } from 'react';
+import {
+    RefreshCw, Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    RefreshCw,
     ArrowLeftRight,
     Check,
     ChevronDown,
@@ -20,10 +23,14 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { PageHeader } from '@/components/portal/page-header';
-import { Pagination, type PaginationLink } from '@/components/pagination';
-import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import {
+    RefreshCw, PageHeader } from '@/components/portal/page-header';
+import {
+    RefreshCw, Pagination, type PaginationLink } from '@/components/pagination';
+import {
+    RefreshCw, ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import {
+    RefreshCw,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -31,8 +38,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
-import { orphans as orphansIndex } from '@/routes/admin/document-directory';
+import {
+    RefreshCw, cn } from '@/lib/utils';
+import {
+    RefreshCw, orphans as orphansIndex } from '@/routes/admin/document-directory';
 
 type SortKey = 'code' | 'applicant' | 'id_number' | 'campus' | 'documents' | 'created_at';
 
@@ -47,6 +56,31 @@ type DocumentRow = {
     is_previewable: boolean;
     preview_url: string;
     download_url: string;
+};
+
+type FolderFileRow = {
+    id: number | null;
+    document_id: number | null;
+    name: string;
+    original_name: string;
+    path: string;
+    size: number;
+    human_size: string;
+    type: string;
+    type_label: string;
+    status: string | null;
+    status_label: string | null;
+    is_previewable: boolean;
+    view_url: string;
+    preview_url: string;
+    download_url: string;
+    can_move: boolean;
+};
+
+type FolderRow = {
+    name: string;
+    path: string;
+    files: FolderFileRow[];
 };
 
 type RevisionRow = {
@@ -77,7 +111,9 @@ type AdmissionRow = {
     campus: string;
     campus_id: number;
     documents_count: number;
+    physical_files_count: number;
     documents: DocumentRow[];
+    folders: FolderRow[];
     revisions: RevisionRow[];
     move_campus_url: string;
     correct_url: string;
@@ -148,14 +184,14 @@ export default function AdminDocumentDirectoryIndex({
     const [search, setSearch] = useState(filters.search);
     const [campusId, setCampusId] = useState(String(filters.campus_id ?? ''));
     const [expanded, setExpanded] = useState<number[]>([]);
+    const [expandedFolders, setExpandedFolders] = useState<string[]>([]);
+    const allExpanded = admissions.data.length > 0 && admissions.data.every((admission) => expanded.includes(admission.id));
     const [correcting, setCorrecting] = useState<AdmissionRow | null>(null);
     const [moving, setMoving] = useState<AdmissionRow | null>(null);
     const [movingCampus, setMovingNucleo] = useState<AdmissionRow | null>(null);
     const [trashing, setTrashing] = useState<AdmissionRow | null>(null);
-    const [movingDocument, setMovingDocument] = useState<{
-        admission: AdmissionRow;
-        document: DocumentRow;
-    } | null>(null);
+    type MoveTarget = { id: number; type_label: string; original_name: string };
+    const [movingDocument, setMovingDocument] = useState<{ admission: AdmissionRow; document: MoveTarget } | null>(null);
     const [destinationSearch, setDestinationSearch] = useState('');
     const [destinationResults, setDestinationResults] = useState<DestinationResult[]>([]);
     const [destinationLoading, setDestinationLoading] = useState(false);
@@ -224,18 +260,25 @@ export default function AdminDocumentDirectoryIndex({
 
     const toggleRow = (id: number) => {
         setExpanded((current) =>
-            current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+            current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
         );
     };
 
-    const allExpanded =
-        admissions.data.length > 0 &&
-        admissions.data.every((admission) => expanded.includes(admission.id));
+    /**
+     * Folder row key: admission + folder path.
+     * Clave de subcarpeta: admisión + ruta de carpeta.
+     */
+    const folderKey = (admissionId: number, folderPath: string): string => admissionId + ':' + folderPath;
+    const isFolderExpanded = (admissionId: number, folderPath: string): boolean => expandedFolders.includes(folderKey(admissionId, folderPath));
+    const toggleFolder = (admissionId: number, folderPath: string): void => {
+        const key = folderKey(admissionId, folderPath);
+        setExpandedFolders((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]));
+    };
 
     const toggleAll = () => {
         setExpanded(allExpanded ? [] : admissions.data.map((admission) => admission.id));
+        setExpandedFolders([]);
     };
-
     const submitCorrection = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!correcting) {
@@ -262,13 +305,21 @@ export default function AdminDocumentDirectoryIndex({
         });
     };
 
-    const openDocumentMove = (admission: AdmissionRow, document: DocumentRow) => {
+    /**
+     * Opens the move-document modal for a physical file row.
+     * Abre el modal de mover documento para una fila de archivo físico.
+     */
+    const openDocumentMove = (admission: AdmissionRow, document: { id: number | null; type_label: string; original_name: string }) => {
+        if (!document.id) {
+            return;
+        }
+
         setSelectedDestination(null);
         setDestinationSearch('');
         setDestinationResults([]);
         setDestinationError(null);
         setDestinationLoading(false);
-        setMovingDocument({ admission, document });
+        setMovingDocument({ admission, document: { id: document.id, type_label: document.type_label, original_name: document.original_name } });
     };
 
     useEffect(() => {
@@ -484,7 +535,7 @@ export default function AdminDocumentDirectoryIndex({
                                             {renderSortHeader('Núcleo', 'campus')}
                                         </th>
                                         <th scope="col" className="px-4 py-3">
-                                            {renderSortHeader('N.º docs', 'documents')}
+                                            {renderSortHeader('N.° docs', 'documents')}
                                         </th>
                                         <th scope="col" className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                                             Acciones
@@ -730,167 +781,76 @@ export default function AdminDocumentDirectoryIndex({
 
                                                 {open ? (
                                                     <>
-                                                    {admission.documents.length === 0 ? (
-                                                        <tr className="bg-upel-cloud/25 dark:bg-muted/20">
-                                                            <td className="px-3 py-2.5" />
-                                                            <td colSpan={5} className="px-4 py-2.5 text-[0.68rem] font-semibold text-muted-foreground">
-                                                                Sin documentos registrados en la BD.
-                                                            </td>
-                                                        </tr>
-                                                    ) : (
-                                                        admission.documents.map((document) => {
-                                                            const status = documentStatusMeta[document.status] ?? {
-                                                                label: document.status,
-                                                                tone: 'slate' as Tone,
-                                                            };
+                                                    <tr className="bg-upel-cloud/20 dark:bg-muted/15">
+                                                        <td className="relative px-3 py-3 align-top">
+                                                            <span className="absolute top-0 left-1/2 h-full w-px bg-border" />
+                                                        </td>
+                                                        <td colSpan={5} className="px-4 py-3">
+                                                            <div className="mb-2">
+                                                                <p className="text-[0.64rem] font-bold tracking-[0.12em] text-muted-foreground uppercase">Subcarpetas del expediente</p>
+                                                            </div>
+                                                            <div className="space-y-2">
+                                                                {(admission.folders ?? []).map((folder) => {
+                                                                    const folderOpen = isFolderExpanded(admission.id, folder.path);
 
-                                                            return (
-                                                                <tr key={document.id} className="bg-upel-cloud/25 hover:bg-upel-cloud/50 dark:bg-muted/20 dark:hover:bg-muted/30">
-                                                                    <td className="relative px-3 py-2.5">
-                                                                        <span className="absolute top-0 left-1/2 h-full w-px bg-border" />
-                                                                        <span className="absolute top-1/2 left-1/2 h-px w-4 bg-border" />
-                                                                    </td>
-                                                                    <td className="px-4 py-2.5">
-                                                                        <div className="flex items-center gap-2 pl-3">
-                                                                            <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                                                                            <span className="truncate text-[0.68rem] font-bold text-foreground">{document.type_label}</span>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td className="max-w-[280px] truncate px-4 py-2.5 text-[0.68rem] font-semibold text-muted-foreground" title={document.original_name}>
-                                                                        {document.original_name}
-                                                                    </td>
-                                                                    <td className="px-4 py-2.5 text-[0.68rem] font-semibold text-muted-foreground">{document.size}</td>
-                                                                    <td className="px-4 py-2.5">
-                                                                        <ToneBadge tone={status.tone}>{status.label}</ToneBadge>
-                                                                    </td>
-                                                                    <td className="px-4 py-2.5">
-                                                                        <div className="flex flex-wrap gap-1.5">
-                                                                            {document.is_previewable ? (
-                                                                                <a
-                                                                                    href={document.preview_url}
-                                                                                    target="_blank"
-                                                                                    rel="noreferrer"
-                                                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"
-                                                                                >
-                                                                                    <Eye className="size-3.5" />
-                                                                                    Ver
-                                                                                </a>
-                                                                            ) : null}
-                                                                            <a
-                                                                                href={document.download_url}
-                                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"
-                                                                            >
-                                                                                <Download className="size-3.5" />
-                                                                                Descargar
-                                                                            </a>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => openDocumentMove(admission, document)}
-                                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"
-                                                                            >
-                                                                                <MoveRight className="size-3.5" />
-                                                                                Mover
+                                                                    return (
+                                                                        <div key={folder.path} className="rounded-xl border border-border bg-white/85 dark:bg-card/60">
+                                                                            <button type="button" onClick={() => toggleFolder(admission.id, folder.path)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-upel-cloud/40 dark:hover:bg-muted/30">
+                                                                                {folderOpen ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronRight className="size-3.5 text-muted-foreground" />}
+                                                                                <FolderOpen className="size-4 text-upel-navy dark:text-upel-blue-300" />
+                                                                                <span className="text-[0.7rem] font-extrabold text-foreground">{folder.name}/</span>
+                                                                                <span className="text-[0.62rem] font-semibold text-muted-foreground">{folder.files.length} archivo(s)</span>
                                                                             </button>
-                                                                        </div>
-                                                                    </td>
-                                                                </tr>
-                                                            );
-                                                        })
-                                                    )}
-                                                    {admission.revisions.length > 0 ? (
-                                                        <tr className="bg-amber-50/40 dark:bg-amber-950/10">
-                                                            <td className="relative px-3 py-3">
-                                                                <span className="absolute top-0 left-1/2 h-full w-px bg-border" />
-                                                                <span className="absolute top-1/2 left-1/2 h-px w-4 bg-border" />
-                                                            </td>
-                                                            <td colSpan={5} className="px-4 py-3">
-                                                                <div className="rounded-xl border border-amber-200 bg-white/80 p-3 dark:border-amber-900/50 dark:bg-card/60">
-                                                                    <div className="mb-2 flex items-center gap-2">
-                                                                        <ShieldAlert className="size-4 text-amber-600" />
-                                                                        <p className="text-[0.66rem] font-bold tracking-[0.12em] text-amber-700 uppercase dark:text-amber-300">
-                                                                            Revisión
-                                                                        </p>
-                                                                        <ToneBadge tone="amber">{admission.revisions.length}</ToneBadge>
-                                                                    </div>
-                                                                    <div className="space-y-2">
-                                                                        {admission.revisions.map((revision) => {
-                                                                            const status = documentStatusMeta[revision.status] ?? {
-                                                                                label: revision.status_label,
-                                                                                tone: 'slate' as Tone,
-                                                                            };
 
-                                                                            return (
-                                                                                <div
-                                                                                    key={revision.id}
-                                                                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-white px-3 py-2 dark:bg-muted/30"
-                                                                                >
-                                                                                    <div className="min-w-0">
-                                                                                        <p className="text-[0.68rem] font-bold text-foreground">
-                                                                                            Revisión de {revision.type_label}
-                                                                                        </p>
-                                                                                        <p className="truncate text-[0.66rem] font-semibold text-muted-foreground" title={revision.original_name}>
-                                                                                            {revision.original_name} · {revision.size}
-                                                                                        </p>
-                                                                                        {revision.notes ? (
-                                                                                            <p className="mt-1 text-[0.66rem] font-semibold text-red-600">{revision.notes}</p>
-                                                                                        ) : null}
-                                                                                    </div>
-                                                                                    <div className="flex flex-wrap items-center gap-1.5">
-                                                                                        <ToneBadge tone={status.tone}>{status.label}</ToneBadge>
-                                                                                        {revision.is_previewable ? (
-                                                                                            <a
-                                                                                                href={revision.preview_url}
-                                                                                                target="_blank"
-                                                                                                rel="noreferrer"
-                                                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
-                                                                                            >
-                                                                                                <Eye className="size-3" />
-                                                                                                Ver
-                                                                                            </a>
-                                                                                        ) : null}
-                                                                                        {revision.status === 'pendiente' ? (
-                                                                                            <>
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    onClick={() => router.post(revision.approve_url, {}, { preserveScroll: true })}
-                                                                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 px-2.5 py-1.5 text-[0.64rem] font-bold text-green-700 hover:bg-green-50 dark:border-green-900/50 dark:text-green-400 dark:hover:bg-green-950/40"
-                                                                                                >
-                                                                                                    <Check className="size-3" />
-                                                                                                    Aprobar
-                                                                                                </button>
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    onClick={() => {
-                                                                                                        rejectForm.reset();
-                                                                                                        rejectForm.clearErrors();
-                                                                                                        setRejectingRevision(revision);
-                                                                                                    }}
-                                                                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.64rem] font-bold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
-                                                                                                >
-                                                                                                    <X className="size-3" />
-                                                                                                    Rechazar
-                                                                                                </button>
-                                                                                            </>
-                                                                                        ) : null}
-                                                                                        {revision.status === 'rechazado' ? (
-                                                                                            <button
-                                                                                                type="button"
-                                                                                                onClick={() => router.post(revision.retry_url, {}, { preserveScroll: true })}
-                                                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
-                                                                                            >
-                                                                                                <RotateCcw className="size-3" />
-                                                                                                Reintentar
-                                                                                            </button>
-                                                                                        ) : null}
-                                                                                    </div>
+                                                                            {folderOpen ? (
+                                                                                <div className="border-t border-border/70 px-3 py-2">
+                                                                                    {folder.files.length === 0 ? (
+                                                                                        <p className="px-2 py-2 text-[0.66rem] font-semibold text-muted-foreground">Carpeta vacía.</p>
+                                                                                    ) : (
+                                                                                        <div className="space-y-1.5">
+                                                                                            {folder.files.map((file) => {
+                                                                                                const status = file.status ? (documentStatusMeta[file.status] ?? { label: file.status_label ?? file.status, tone: 'slate' as Tone }) : null;
+                                                                                                return (
+                                                                                                    <div key={file.path} className="ml-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 bg-upel-cloud/15 px-3 py-2 dark:bg-muted/20">
+                                                                                                        <div className="min-w-0">
+                                                                                                            <div className="flex min-w-0 items-center gap-2">
+                                                                                                                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                                                                                                                <span className="truncate text-[0.68rem] font-bold text-foreground">{file.type_label}</span>
+                                                                                                                {status ? <ToneBadge tone={status.tone}>{status.label.toUpperCase()}</ToneBadge> : null}
+                                                                                                            </div>
+                                                                                                            <p className="truncate pl-5 text-[0.64rem] font-semibold text-muted-foreground" title={file.original_name}>{file.original_name} · {file.human_size}</p>
+                                                                                                        </div>
+                                                                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                                                                            {file.is_previewable ? (
+                                                                                                                <a href={file.view_url || file.preview_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"><Eye className="size-3" />Ver</a>
+                                                                                                            ) : null}
+                                                                                                            <a href={file.download_url} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"><Download className="size-3" />Descargar</a>
+                                                                                                            {file.revision_id && file.status === 'pendiente' && file.approve_url && file.reject_url ? (
+                                                                                                                <>
+                                                                                                                    <button type="button" onClick={() => router.post(file.approve_url as string, {}, { preserveScroll: true })} className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 px-2.5 py-1.5 text-[0.64rem] font-bold text-green-700 hover:bg-green-50 dark:border-green-900/50 dark:text-green-400 dark:hover:bg-green-950/40"><Check className="size-3" />Aprobar</button>
+                                                                                                                    <button type="button" onClick={() => { rejectForm.reset(); rejectForm.clearErrors(); setRejectingRevision({ id: file.revision_id as number, type: file.type, type_label: file.type_label, original_name: file.original_name, path: file.path, size: file.human_size, status: file.status ?? 'pendiente', status_label: file.status_label ?? 'Pendiente', notes: file.notes ?? null, reviewed_at: file.reviewed_at ?? null, is_previewable: file.is_previewable, preview_url: file.preview_url, approve_url: file.approve_url as string, reject_url: file.reject_url as string, retry_url: file.retry_url as string }); }} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.64rem] font-bold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"><X className="size-3" />Rechazar</button>
+                                                                                                                </>
+                                                                                                            ) : null}
+                                                                                                            {file.revision_id && file.status === 'rechazado' && file.retry_url ? (
+                                                                                                                <button type="button" onClick={() => router.post(file.retry_url as string, {}, { preserveScroll: true })} className="inline-flex items-center gap-1.5 rounded-lg border border-upel-navy/20 px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-upel-cloud dark:border-border dark:text-foreground dark:hover:bg-muted"><RefreshCw className="size-3" />Reintentar</button>
+                                                                                                            ) : null}
+                                                                                                            {file.can_move && file.document_id ? (
+                                                                                                                <button type="button" onClick={() => openDocumentMove(admission, { id: file.document_id, type_label: file.type_label, original_name: file.original_name })} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.64rem] font-bold text-upel-navy hover:bg-white dark:text-foreground dark:hover:bg-muted"><MoveRight className="size-3" />Mover</button>
+                                                                                                            ) : null}
+                                                                                                        </div>
+                                                                                                    </div>
+                                                                                                );
+                                                                                            })}
+                                                                                        </div>
+                                                                                    )}
                                                                                 </div>
-                                                                            );
-                                                                        })}
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    ) : null}
+                                                                            ) : null}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
                                                     </>
                                                 ) : null}
                                             </Fragment>

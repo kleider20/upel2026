@@ -1,8 +1,23 @@
-﻿import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { History, RotateCcw } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+
+type FolderFileRow = {
+    name: string;
+    path: string;
+    size: number;
+    human_size: string;
+    is_previewable: boolean;
+    preview_url: string;
+};
+
+type FolderRow = {
+    name: string;
+    path: string;
+    files: FolderFileRow[];
+};
 
 type PapeleraEntry = {
     id: number;
@@ -24,6 +39,7 @@ type PapeleraEntry = {
     days_remaining: number;
     expires_at: string | null;
     expired: boolean;
+    folders: FolderRow[];
 };
 
 type PapeleraHistoryItem = {
@@ -123,8 +139,27 @@ export default function AdminDocumentDirectoryTrash({
                                             </td>
                                             <td className="px-5 py-3.5 text-xs text-foreground">{entry.applicant}</td>
                                             <td className="px-5 py-3.5 text-xs text-foreground">{entry.campus ?? '—'}</td>
-                                            <td className="max-w-[240px] truncate px-5 py-3.5 font-mono text-[0.68rem] text-muted-foreground" title={entry.original_folder ?? ''}>
-                                                {entry.original_folder ?? '—'}
+                                            <td className="max-w-[320px] px-5 py-3.5">
+                                                <div className="truncate font-mono text-[0.68rem] text-muted-foreground" title={entry.original_folder ?? ''}>{entry.original_folder ?? '—'}</div>
+                                                <div className="mt-2 space-y-1.5">
+                                                    {(entry.folders ?? []).map((folder) => (
+                                                        <details key={folder.path} className="rounded-lg border border-border/70 bg-upel-cloud/20 px-2 py-1.5 dark:bg-muted/20">
+                                                            <summary className="cursor-pointer text-[0.66rem] font-bold text-foreground">{folder.name}/ <span className="font-semibold text-muted-foreground">({folder.files.length})</span></summary>
+                                                            {folder.files.length === 0 ? (
+                                                                <p className="mt-1 text-[0.62rem] text-muted-foreground">Vacía</p>
+                                                            ) : (
+                                                                <ul className="mt-1 space-y-1">
+                                                                    {folder.files.map((file) => (
+                                                                        <li key={file.path} className="flex items-center justify-between gap-2 text-[0.62rem]">
+                                                                            <span className="truncate text-muted-foreground" title={file.name}>{file.name}</span>
+                                                                            {file.is_previewable ? <a href={file.preview_url} target="_blank" rel="noreferrer" className="font-bold text-upel-navy hover:underline dark:text-foreground">Ver</a> : null}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            )}
+                                                        </details>
+                                                    ))}
+                                                </div>
                                             </td>
                                             <td className="px-5 py-3.5 text-xs text-foreground">
                                                 {entry.documents_count} doc. / {entry.revisions_count} rev.

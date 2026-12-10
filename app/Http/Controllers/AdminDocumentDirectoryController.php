@@ -126,6 +126,8 @@ class AdminDocumentDirectoryController extends Controller
                         : '—',
                     'campus_id' => (int) $admission->campus_id,
                     'documents_count' => (int) $admission->documents_count,
+                    'folders' => ($folders = $this->directory->recordFolders($admission)),
+                    'physical_files_count' => collect($folders)->sum(static fn (array $folder): int => count($folder['files'])),
                     'documents' => $admission->documents->map(fn ($document): array => [
                         'id' => $document->id,
                         'type' => $document->type,
@@ -141,6 +143,7 @@ class AdminDocumentDirectoryController extends Controller
                             'document' => $document->id,
                         ]),
                     ])->values()->all(),
+                    'folders' => $this->directory->recordFolders($admission),
                     'revisions' => $admission->revisions->map(fn (AdmissionDocumentRevision $revision): array => [
                         'id' => $revision->id,
                         'type' => $revision->type,
@@ -545,6 +548,23 @@ class AdminDocumentDirectoryController extends Controller
     }
 
     /**
+     * Secure file download from the document directory.
+     * Descarga segura de archivos del directorio documental.
+     */
+    public function download(Request $request): StreamedResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor?->can(Permission::DocumentsDirectoryManage->value), 403);
+
+        $path = $request->string('path')->toString();
+        $this->directory->assertSafePath($path);
+        $this->authorizePath($request, $path);
+        abort_unless($this->directory->disk()->exists($path), 404, 'El archivo ya no existe.');
+
+        return $this->directory->disk()->download($path, basename($path));
+    }
+
+    /**
      * Verifica el permiso y el núcleo del expediente.
      */
     private function authorizeAdmission(Request $request, Admission $admission): void
@@ -598,7 +618,13 @@ class AdminDocumentDirectoryController extends Controller
         }
 
         $parts = explode('/', $path);
-        $nucleoId = is_numeric($parts[1] ?? null) ? (int) $parts[1] : null;
+        $nucleoId = null;
+
+        if (($parts[0] ?? '') === 'estudiantes' && ($parts[1] ?? '') === 'sede' && is_numeric($parts[2] ?? null)) {
+            $nucleoId = (int) $parts[2];
+        } elseif (is_numeric($parts[1] ?? null)) {
+            $nucleoId = (int) $parts[1];
+        }
 
         if ($nucleoId === null) {
             $digits = preg_replace('/\D+/', '', $parts[1] ?? '') ?? '';

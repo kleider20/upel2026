@@ -251,6 +251,7 @@ Route::prefix('administracion')->group(function () {
                 Route::post('directorio-documental/papelera/{admission}/restaurar', 'restore')->name('document-directory.trash.restore')->withTrashed();
                 Route::post('directorio-documental/papelera/{admission}/eliminar-definitivamente', 'forceDeleteTrash')->name('document-directory.trash.force-delete')->withTrashed();
                 Route::get('directorio-documental/vista-previa', 'preview')->name('document-directory.preview');
+                Route::get('directorio-documental/descargar', 'download')->name('document-directory.download');
                 Route::get('directorio-documental/destinos', 'destinations')->name('document-directory.destinations');
                 Route::post('directorio-documental/mover', 'move')->name('document-directory.move');
                 Route::post('directorio-documental/mover-documento', 'moveDocument')->name('document-directory.move-document');
