@@ -29,16 +29,29 @@ try {
     $backupEnabled = filter_var(SystemSetting::get('backup_auto_enabled', 'false'), FILTER_VALIDATE_BOOLEAN);
     $backupTime = (string) SystemSetting::get('backup_time', '02:00');
     $backupFrequency = (string) SystemSetting::get('backup_frequency', 'daily');
+    $backupFiles = (string) SystemSetting::get('backup_auto_files', 'both');
     if (preg_match('/^\d{2}:\d{2}$/', $backupTime) !== 1) {
         $backupTime = '02:00';
     }
-    $backupSchedule = Schedule::command('backups:run --automatic')->withoutOverlapping();
-    if ($backupEnabled) {
-        match ($backupFrequency) {
-            'weekly' => $backupSchedule->weeklyOn(1, $backupTime),
-            'monthly' => $backupSchedule->monthlyOn(1, $backupTime),
-            default => $backupSchedule->dailyAt($backupTime),
-        };
+
+    $types = ['database'];
+    if ($backupFiles === 'both' || $backupFiles === 'all') {
+        $types = ['database', 'files_private', 'files_public'];
+    } elseif ($backupFiles === 'private') {
+        $types = ['database', 'files_private'];
+    } elseif ($backupFiles === 'public') {
+        $types = ['database', 'files_public'];
+    }
+
+    foreach ($types as $type) {
+        $backupSchedule = Schedule::command("backups:run --automatic --type={$type}")->withoutOverlapping();
+        if ($backupEnabled) {
+            match ($backupFrequency) {
+                'weekly' => $backupSchedule->weeklyOn(1, $backupTime),
+                'monthly' => $backupSchedule->monthlyOn(1, $backupTime),
+                default => $backupSchedule->dailyAt($backupTime),
+            };
+        }
     }
 } catch (Throwable) {
     // EN: Settings table may be unavailable during bootstrap.

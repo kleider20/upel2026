@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SwitchDatabaseRequest;
 use App\Http\Requests\UpdateDatabaseConnectionRequest;
 use App\Models\DatabaseConnection;
+use App\Services\DatabaseBackupService;
 use App\Services\DatabaseManagerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,10 @@ use Inertia\Response;
 
 class DatabaseManagerController extends Controller
 {
-    public function __construct(private readonly DatabaseManagerService $databases) {}
+    public function __construct(
+        private readonly DatabaseManagerService $databases,
+        private readonly DatabaseBackupService $backups,
+    ) {}
 
     private function authorize(Request $request): void
     {
@@ -71,12 +75,14 @@ class DatabaseManagerController extends Controller
     public function createBackup(Request $request): RedirectResponse
     {
         $this->authorize($request);
-        $ok = $this->databases->createManualBackup(database_path('upel2026backup.db'));
 
-        return back()->with(
-            $ok ? 'success' : 'error',
-            $ok ? 'Respaldo creado correctamente.' : 'No se pudo crear el respaldo.',
-        );
+        try {
+            $backup = $this->backups->run('manual', $request->user(), 'database');
+
+            return back()->with('success', 'Respaldo de base de datos creado correctamente ('.($backup->path).').');
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function syncGlobalBackup(Request $request): RedirectResponse

@@ -10,7 +10,7 @@ it('configures the b2 filesystem disk', function (): void {
         ->and($disk['driver'])->toBe('s3')
         ->and($disk['bucket'])->toBeString()
         ->and($disk['use_path_style_endpoint'])->toBeFalse()
-        ->and($disk['throw'])->toBeFalse();
+        ->and($disk['throw'])->toBeTrue();
 });
 
 it('uses local document roots when documents disk is local', function (): void {

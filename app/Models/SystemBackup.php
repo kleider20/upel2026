@@ -13,6 +13,7 @@ class SystemBackup extends Model
     /** @var list<string> */
     protected $fillable = [
         'name',
+        'type',
         'disk',
         'path',
         'size_bytes',

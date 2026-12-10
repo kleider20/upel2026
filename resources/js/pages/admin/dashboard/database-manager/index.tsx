@@ -3,6 +3,7 @@ import { ArrowLeft, Database, HardDrive, RefreshCw, ShieldCheck } from 'lucide-r
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import { dashboard as adminDashboard } from '@/routes/admin';
+import { index as backupsIndex } from '@/routes/admin/backups';
 import {
     backup as backupRoute,
     checkHealth as checkHealthRoute,
@@ -40,7 +41,7 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                 <PageHeader
                     eyebrow="Sistema"
                     title="Bases de datos y respaldos"
-                    description="La base principal es la única fuente de verdad. Los demás archivos son copias en frío."
+                    description="La base principal es la única fuente de verdad. Los respaldos se gestionan en el módulo unificado de respaldos (BD y archivos)."
                     actions={
                         <div className="flex flex-wrap gap-2">
                             <button
@@ -57,8 +58,15 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                                 className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
                             >
                                 <HardDrive className="h-4 w-4" />
-                                Crear respaldo
+                                Crear respaldo BD
                             </button>
+                            <Link
+                                href={backupsIndex.url()}
+                                className="inline-flex items-center gap-2 rounded-xl border border-upel-navy/20 bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                            >
+                                <Database className="h-4 w-4" />
+                                Respaldos (BD y archivos)
+                            </Link>
                             <button
                                 type="button"
                                 onClick={() => router.post(syncGlobalRoute().url, {}, { preserveScroll: true })}

@@ -9,22 +9,24 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\Process\Process;
+use ZipArchive;
 
 class DatabaseBackupService
 {
     /**
-     * Run a database backup and persist its history record.
-     * Ejecuta un respaldo de base de datos y guarda su historial.
+     * Run a backup (database or files) and persist its history record.
+     * Ejecuta un respaldo (BD o archivos) y guarda su historial.
      */
-    public function run(string $origin = 'manual', ?User $user = null): SystemBackup
+    public function run(string $origin = 'manual', ?User $user = null, string $type = 'database'): SystemBackup
     {
         $diskName = $this->diskName();
-        $fileName = $this->fileName();
-        $path = 'backups/database/'.$fileName;
+        $fileName = $this->fileName($type);
+        $path = $this->storagePath($type, $fileName);
         $tempPath = $this->tempPath($fileName);
 
         $record = SystemBackup::query()->create([
             'name' => $fileName,
+            'type' => $type,
             'disk' => $diskName,
             'path' => $path,
             'size_bytes' => 0,
@@ -35,7 +37,12 @@ class DatabaseBackupService
         ]);
 
         try {
-            $this->dumpTo($tempPath);
+            match ($type) {
+                'database' => $this->dumpDatabaseToZip($tempPath),
+                'files_private' => $this->dumpFilesToZip($tempPath, 'private'),
+                'files_public' => $this->dumpFilesToZip($tempPath, 'public'),
+                default => throw new RuntimeException('Unsupported backup type. | Tipo de respaldo no soportado.'),
+            };
 
             $size = is_file($tempPath) ? (int) filesize($tempPath) : 0;
             if ($size <= 0) {
@@ -68,16 +75,17 @@ class DatabaseBackupService
                 'error_message' => null,
             ])->save();
 
-            $this->applyRetention($diskName);
+            $this->applyRetention($diskName, $type);
 
             return $record->fresh();
         } catch (\Throwable $e) {
+            $message = $this->humanizeError($e);
             $record->forceFill([
                 'status' => 'failed',
-                'error_message' => mb_substr($e->getMessage(), 0, 1000),
+                'error_message' => mb_substr($message, 0, 1500),
             ])->save();
 
-            throw $e;
+            throw new RuntimeException($message, previous: $e);
         } finally {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
@@ -89,14 +97,20 @@ class DatabaseBackupService
      * Apply retention policy by deleting oldest completed backups over limit.
      * Aplica retención eliminando respaldos completados más antiguos del límite.
      */
-    public function applyRetention(?string $diskName = null): void
+    public function applyRetention(?string $diskName = null, ?string $type = null): void
     {
         $limit = max(1, (int) SystemSetting::get('backup_retention_count', '15'));
         $diskName = $diskName ?? $this->diskName();
 
-        $oldBackups = SystemBackup::query()
+        $query = SystemBackup::query()
             ->where('disk', $diskName)
-            ->where('status', 'completed')
+            ->where('status', 'completed');
+
+        if ($type !== null) {
+            $query->where('type', $type);
+        }
+
+        $oldBackups = $query
             ->latest('created_at')
             ->latest('id')
             ->skip($limit)
@@ -109,8 +123,8 @@ class DatabaseBackupService
                     Storage::disk($backup->disk)->delete($backup->path);
                 }
             } catch (\Throwable) {
-                // EN: Ignore remote delete failures; DB record is still removed to keep list consistent.
-                // ES: Ignora fallos al borrar remoto; se elimina el registro para mantener consistencia.
+                // EN: Ignore remote delete failures; DB record is still removed.
+                // ES: Ignora fallos de borrado remoto; el registro se elimina igual.
             }
 
             $backup->delete();
@@ -119,47 +133,144 @@ class DatabaseBackupService
 
     public function diskName(): string
     {
-        return (string) (SystemSetting::get('backup_disk', env('BACKUPS_DISK', env('BACKUP_DISK', 'local'))) ?: 'local');
+        $disk = (string) (SystemSetting::get('backup_disk', env('BACKUPS_DISK', env('BACKUP_DISK', 'local'))) ?: 'local');
+
+        return $disk === 'local' ? 'backup' : $disk;
     }
 
-    public function fileName(): string
+    public function fileName(string $type = 'database'): string
     {
-        $connection = config('database.default');
-        $driver = (string) config("database.connections.{$connection}.driver", 'mysql');
-        $extension = $driver === 'sqlite' ? 'sqlite.gz' : 'sql.gz';
         $prefix = (string) config('backup.backup.name', env('BACKUP_NAME', config('app.name', 'upel')));
+        $slug = str($prefix)->slug('-')->toString();
+        $stamp = now()->format('Y-m-d-His');
 
-        return str($prefix)->slug('-').'-'.now()->format('Y-m-d-His').'.'.$extension;
+        return match ($type) {
+            'files_private' => $slug.'-files-private-'.$stamp.'.zip',
+            'files_public' => $slug.'-files-public-'.$stamp.'.zip',
+            default => $slug.'-db-'.$stamp.'.zip',
+        };
+    }
+
+    public function storagePath(string $type, string $fileName): string
+    {
+        return match ($type) {
+            'files_private' => 'backup/archivos/private/'.$fileName,
+            'files_public' => 'backup/archivos/public/'.$fileName,
+            default => 'backup/database/'.$fileName,
+        };
     }
 
     private function tempPath(string $fileName): string
     {
-        $dir = storage_path('app/backup-temp');
+        $dir = storage_path('app/backup');
         if (! is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
 
-        return $dir.DIRECTORY_SEPARATOR.$fileName;
+        return $dir.DIRECTORY_SEPARATOR.'.tmp-'.$fileName;
     }
 
-    private function dumpTo(string $tempPath): void
+    private function dumpDatabaseToZip(string $zipPath): void
     {
         $connection = config('database.default');
         $driver = (string) config("database.connections.{$connection}.driver", 'mysql');
+        $dumpName = $driver === 'sqlite' ? 'database.sqlite' : 'database.sql';
+        $tempDump = $zipPath.'.'.$dumpName;
 
-        if ($driver === 'sqlite') {
-            $this->dumpSqlite($tempPath);
+        try {
+            if ($driver === 'sqlite') {
+                $this->dumpSqlite($tempDump);
+            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+                $this->dumpMysql($tempDump);
+            } else {
+                throw new RuntimeException("Unsupported database driver [{$driver}] for backups.");
+            }
 
-            return;
+            $this->zipFiles($zipPath, [$tempDump => $dumpName]);
+        } finally {
+            if (is_file($tempDump)) {
+                @unlink($tempDump);
+            }
+        }
+    }
+
+    private function dumpFilesToZip(string $zipPath, string $scope): void
+    {
+        [$sourceDiskName, $sourcePrefix] = $this->sourceForFiles($scope);
+        $source = Storage::disk($sourceDiskName);
+        $files = $sourcePrefix === '' ? $source->allFiles() : $source->allFiles($sourcePrefix);
+
+        $zip = new ZipArchive;
+        $opened = $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        if ($opened !== true) {
+            throw new RuntimeException('Unable to create ZIP file. | No se pudo crear el archivo ZIP.');
         }
 
-        if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            $this->dumpMysql($tempPath);
+        $added = 0;
+        try {
+            foreach ($files as $file) {
+                if (str_starts_with($file, 'backup/')) {
+                    continue;
+                }
+                $content = $source->get($file);
+                $relative = $sourcePrefix !== '' ? ltrim(substr($file, strlen($sourcePrefix)), '/') : $file;
+                $zip->addFromString($relative !== '' ? $relative : basename($file), $content);
+                $added++;
+            }
 
-            return;
+            // EN: Keep empty backup valid with a manifest.
+            // ES: Mantiene válido un respaldo vacío con un manifiesto.
+            $zip->addFromString('_backup_manifest.json', json_encode([
+                'scope' => $scope,
+                'generated_at' => now()->toIso8601String(),
+                'files_count' => $added,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * @return array{0:string,1:string}
+     */
+    private function sourceForFiles(string $scope): array
+    {
+        $docsDisk = (string) config('admissions.documents.disk', 'local');
+
+        if ($scope === 'public') {
+            if ($docsDisk === 'b2') {
+                return ['b2', 'public'];
+            }
+
+            return ['public', ''];
         }
 
-        throw new RuntimeException("Unsupported database driver [{$driver}] for backups.");
+        // private
+        if ($docsDisk === 'b2') {
+            return ['b2', 'private'];
+        }
+
+        return ['local', ''];
+    }
+
+    /**
+     * @param  array<string,string>  $files
+     */
+    private function zipFiles(string $zipPath, array $files): void
+    {
+        $zip = new ZipArchive;
+        $opened = $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        if ($opened !== true) {
+            throw new RuntimeException('Unable to create ZIP file. | No se pudo crear el archivo ZIP.');
+        }
+
+        try {
+            foreach ($files as $source => $name) {
+                $zip->addFile($source, $name);
+            }
+        } finally {
+            $zip->close();
+        }
     }
 
     private function dumpSqlite(string $tempPath): void
@@ -167,30 +278,12 @@ class DatabaseBackupService
         $connectionName = config('database.default');
         $database = (string) config("database.connections.{$connectionName}.database", '');
 
-        // EN: For file-based SQLite, use VACUUM INTO when possible, else copy+gzip.
-        // ES: Para SQLite en archivo, usa VACUUM INTO cuando sea posible, si no copia+gzip.
         if ($database !== '' && $database !== ':memory:' && is_file($database)) {
-            $tempSqlite = $tempPath.'.sqlite';
+            $tempSqlite = $tempPath.'.tmp.sqlite';
             try {
                 $pdo = DB::connection($connectionName)->getPdo();
                 $pdo->exec("VACUUM INTO '".$this->escapeSqlitePath($tempSqlite)."'");
-                $source = fopen($tempSqlite, 'rb');
-                $target = gzopen($tempPath, 'wb9');
-                if ($source === false || $target === false) {
-                    if (is_resource($source)) {
-                        fclose($source);
-                    }
-                    if (is_resource($target)) {
-                        gzclose($target);
-                    }
-                    throw new RuntimeException('Unable to create SQLite backup. | No se pudo crear respaldo SQLite.');
-                }
-                try {
-                    stream_copy_to_stream($source, $target);
-                } finally {
-                    fclose($source);
-                    gzclose($target);
-                }
+                copy($tempSqlite, $tempPath);
 
                 return;
             } catch (\Throwable) {
@@ -208,13 +301,13 @@ class DatabaseBackupService
     private function dumpSqliteViaPdo(string $tempPath, string $connectionName): void
     {
         $pdo = DB::connection($connectionName)->getPdo();
-        $gz = gzopen($tempPath, 'wb9');
-        if ($gz === false) {
+        $fh = fopen($tempPath, 'wb');
+        if ($fh === false) {
             throw new RuntimeException('Unable to create SQLite backup. | No se pudo crear respaldo SQLite.');
         }
 
         try {
-            gzwrite($gz, "PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\n");
+            fwrite($fh, "PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\n");
             $tables = $pdo->query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
                 ->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -224,7 +317,7 @@ class DatabaseBackupService
                 if ($name === '' || $sql === '') {
                     continue;
                 }
-                gzwrite($gz, "DROP TABLE IF EXISTS \"{$name}\";\n{$sql};\n");
+                fwrite($fh, "DROP TABLE IF EXISTS \"{$name}\";\n{$sql};\n");
                 $rows = $pdo->query('SELECT * FROM "'.str_replace('"', '""', $name).'"');
                 while ($row = $rows->fetch(\PDO::FETCH_ASSOC)) {
                     $columns = array_map(static fn ($col) => '"'.str_replace('"', '""', (string) $col).'"', array_keys($row));
@@ -238,7 +331,7 @@ class DatabaseBackupService
 
                         return $pdo->quote((string) $value);
                     }, array_values($row));
-                    gzwrite($gz, 'INSERT INTO "'.str_replace('"', '""', $name).'" ('.implode(',', $columns).') VALUES ('.implode(',', $values).");\n");
+                    fwrite($fh, 'INSERT INTO "'.str_replace('"', '""', $name).'" ('.implode(',', $columns).') VALUES ('.implode(',', $values).");\n");
                 }
             }
 
@@ -246,13 +339,13 @@ class DatabaseBackupService
                 ->fetchAll(\PDO::FETCH_COLUMN);
             foreach ($indexes as $indexSql) {
                 if (is_string($indexSql) && $indexSql !== '') {
-                    gzwrite($gz, $indexSql.";\n");
+                    fwrite($fh, $indexSql.";\n");
                 }
             }
 
-            gzwrite($gz, "COMMIT;\n");
+            fwrite($fh, "COMMIT;\n");
         } finally {
-            gzclose($gz);
+            fclose($fh);
         }
     }
 
@@ -281,6 +374,7 @@ class DatabaseBackupService
             '--routines',
             '--triggers',
             '--quick',
+            '--result-file='.$tempPath,
             $database,
         ];
 
@@ -291,16 +385,24 @@ class DatabaseBackupService
         if (! $process->isSuccessful()) {
             throw new RuntimeException('mysqldump failed: '.trim($process->getErrorOutput() ?: $process->getOutput()));
         }
+    }
 
-        $gz = gzopen($tempPath, 'wb9');
-        if ($gz === false) {
-            throw new RuntimeException('Unable to create backup archive. | No se pudo crear el archivo de respaldo.');
+    private function humanizeError(\Throwable $e): string
+    {
+        $message = $e->getMessage();
+
+        if (str_contains($message, 'AccessDenied') || str_contains($message, 'InvalidAccessKeyId') || str_contains($message, 'SignatureDoesNotMatch')) {
+            return 'Error de credenciales B2/S3: verifica B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET y permisos. Detalle: '.$message;
         }
 
-        try {
-            gzwrite($gz, $process->getOutput());
-        } finally {
-            gzclose($gz);
+        if (str_contains($message, 'Could not resolve host') || str_contains($message, 'cURL error') || str_contains($message, 'Connection refused') || str_contains($message, 'endpoint')) {
+            return 'Error de conexión/endpoint S3 Backblaze: verifica B2_ENDPOINT y B2_REGION. Detalle: '.$message;
         }
+
+        if (str_contains($message, 'mysqldump') || str_contains($message, 'VACUUM') || str_contains($message, 'ZipArchive') || str_contains($message, 'ZIP')) {
+            return 'Error del servidor/base de datos al generar respaldo: '.$message;
+        }
+
+        return 'No se pudo crear el respaldo: '.$message;
     }
 }

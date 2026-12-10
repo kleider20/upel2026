@@ -38,8 +38,9 @@ class BackupController extends Controller
                 'frequency' => (string) SystemSetting::get('backup_frequency', 'daily'),
                 'time' => (string) SystemSetting::get('backup_time', '02:00'),
                 'retention_count' => (int) SystemSetting::get('backup_retention_count', '15'),
+                'auto_files' => (string) SystemSetting::get('backup_auto_files', 'both'),
                 'disk' => $disk,
-                'disk_label' => $disk === 'local' ? 'Local' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
+                'disk_label' => $disk === 'local' ? 'Local (storage/app/backup)' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
             ],
             'backups' => SystemBackup::query()
                 ->with('user:id,name')
@@ -49,8 +50,14 @@ class BackupController extends Controller
                 ->map(static fn (SystemBackup $backup): array => [
                     'id' => $backup->id,
                     'name' => $backup->name,
+                    'type' => $backup->type,
+                    'type_label' => match ($backup->type) {
+                        'files_private' => 'Archivos (private)',
+                        'files_public' => 'Archivos (public)',
+                        default => 'Base de datos',
+                    },
                     'disk' => $backup->disk,
-                    'disk_label' => $backup->disk === 'local' ? 'Local' : 'Backblaze B2',
+                    'disk_label' => str_contains($backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
                     'path' => $backup->path,
                     'size_bytes' => $backup->size_bytes,
                     'origin' => $backup->origin,
@@ -70,23 +77,47 @@ class BackupController extends Controller
     {
         $this->authorizeBackups($request);
 
-        try {
-            $backup = $this->databaseBackups->run('manual', $request->user());
+        $validated = $request->validate([
+            'type' => ['nullable', 'in:database,files_private,files_public,all,files'],
+        ]);
+        $type = (string) ($validated['type'] ?? 'database');
+        $types = match ($type) {
+            'all' => ['database', 'files_private', 'files_public'],
+            'files' => ['files_private', 'files_public'],
+            default => [$type],
+        };
 
-            $this->audit->log('Respaldo manual de base de datos ejecutado', [
-                'backup_id' => $backup->id,
-                'disk' => $backup->disk,
-                'path' => $backup->path,
-            ], 'info');
+        $created = [];
+        $errors = [];
 
-            return back()->with('success', 'Respaldo creado correctamente en '.($backup->disk === 'local' ? 'almacenamiento local' : 'Backblaze B2').'.');
-        } catch (\Throwable $e) {
-            $this->audit->log('Respaldo manual de base de datos falló', [
-                'error' => $e->getMessage(),
-            ], 'error');
-
-            return back()->with('error', 'El respaldo falló: '.$e->getMessage());
+        foreach ($types as $backupType) {
+            try {
+                $backup = $this->databaseBackups->run('manual', $request->user(), $backupType);
+                $created[] = $backup->type_label ?? $backupType;
+                $this->audit->log('Respaldo manual ejecutado', [
+                    'backup_id' => $backup->id,
+                    'type' => $backup->type,
+                    'disk' => $backup->disk,
+                    'path' => $backup->path,
+                ], 'info');
+            } catch (\Throwable $e) {
+                $errors[] = $e->getMessage();
+                $this->audit->log('Respaldo manual falló', [
+                    'type' => $backupType,
+                    'error' => $e->getMessage(),
+                ], 'error');
+            }
         }
+
+        if ($errors !== []) {
+            $message = implode(' | ', $errors);
+
+            return back()->with('error', $created !== []
+                ? 'Algunos respaldos se crearon, pero hubo errores: '.$message
+                : $message);
+        }
+
+        return back()->with('success', 'Respaldo(s) creado(s) correctamente: '.implode(', ', $created).'.');
     }
 
     public function updateSettings(Request $request): RedirectResponse
@@ -98,12 +129,14 @@ class BackupController extends Controller
             'frequency' => ['required', 'in:daily,weekly,monthly'],
             'time' => ['required', 'date_format:H:i'],
             'retention_count' => ['required', 'integer', 'min:1', 'max:100'],
+            'auto_files' => ['required', 'in:none,private,public,both'],
         ]);
 
         SystemSetting::set('backup_auto_enabled', $validated['enabled'] ? 'true' : 'false', 'backups');
         SystemSetting::set('backup_frequency', $validated['frequency'], 'backups');
         SystemSetting::set('backup_time', $validated['time'], 'backups');
         SystemSetting::set('backup_retention_count', (string) $validated['retention_count'], 'backups');
+        SystemSetting::set('backup_auto_files', $validated['auto_files'], 'backups');
         SystemSetting::set('backup_disk', $this->databaseBackups->diskName(), 'backups');
 
         $this->audit->log('Configuración de respaldos actualizada', $validated, 'info');

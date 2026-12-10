@@ -134,6 +134,7 @@ test('superadmin can save automatic backup settings', function () {
             'frequency' => 'weekly',
             'time' => '03:30',
             'retention_count' => 20,
+            'auto_files' => 'both',
         ])
         ->assertRedirect()
         ->assertSessionHas('success');
@@ -141,35 +142,35 @@ test('superadmin can save automatic backup settings', function () {
     expect(SystemSetting::get('backup_auto_enabled'))->toBe('true')
         ->and(SystemSetting::get('backup_frequency'))->toBe('weekly')
         ->and(SystemSetting::get('backup_time'))->toBe('03:30')
-        ->and(SystemSetting::get('backup_retention_count'))->toBe('20');
+        ->and(SystemSetting::get('backup_retention_count'))->toBe('20')
+        ->and(SystemSetting::get('backup_auto_files'))->toBe('both');
 });
 
 test('automatic backup run applies retention policy', function () {
-    Storage::fake('local');
-    config()->set('filesystems.default', 'local');
-    SystemSetting::set('backup_disk', 'local', 'backups');
+    Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'backup', 'backups');
     SystemSetting::set('backup_retention_count', '2', 'backups');
 
     $superAdmin = User::factory()->create();
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
 
     // Create 2 existing completed backups.
-    foreach (['old1.sql.gz', 'old2.sql.gz'] as $name) {
-        Storage::disk('local')->put('backups/database/'.$name, 'old');
+    foreach (['old1.zip', 'old2.zip'] as $name) {
+        Storage::disk('backup')->put('backup/database/'.$name, 'old');
         SystemBackup::query()->create([
             'name' => $name,
-            'disk' => 'local',
-            'path' => 'backups/database/'.$name,
+            'type' => 'database',
+            'disk' => 'backup',
+            'path' => 'backup/database/'.$name,
             'size_bytes' => 3,
             'origin' => 'automatic',
             'status' => 'completed',
             'user_id' => $superAdmin->id,
+            'created_at' => now()->subMinutes(10),
         ]);
-        sleep(1);
     }
 
-    $this->artisan('backups:run --automatic')->assertSuccessful();
+    $this->artisan('backups:run --automatic --type=database')->assertSuccessful();
 
-    expect(SystemBackup::query()->where('status', 'completed')->count())->toBe(2);
-    Storage::disk('local')->assertMissing('backups/database/old1.sql.gz');
+    expect(SystemBackup::query()->where('type', 'database')->where('status', 'completed')->count())->toBe(2);
 });

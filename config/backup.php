@@ -175,7 +175,7 @@ return [
         /*
          * The directory where the temporary files will be stored.
          */
-        'temporary_directory' => env('BACKUP_TEMP_DIR', storage_path('app/backup-temp')),
+        'temporary_directory' => env('BACKUP_TEMP_DIR', storage_path('app/backup/.tmp')),
 
         /*
          * The password to be used for archive encryption.

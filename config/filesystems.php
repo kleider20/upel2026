@@ -47,6 +47,15 @@ return [
             'report' => false,
         ],
 
+        // EN: Local backup root (storage/app/backup). | ES: Raíz local de respaldos (storage/app/backup).
+        'backup' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backup'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
@@ -87,9 +96,24 @@ return [
             'secret' => env('B2_APPLICATION_KEY', env('B2_SECRET_ACCESS_KEY')),
             'region' => env('B2_REGION', env('B2_DEFAULT_REGION', 'us-east-005')),
             'bucket' => env('B2_BUCKET', 'respaldos-upel2026'),
-            'endpoint' => env('B2_ENDPOINT', 'https://backblazeb2.com'),
+            'endpoint' => (static function (): string {
+                $endpoint = (string) env('B2_ENDPOINT', '');
+                $region = (string) env('B2_REGION', env('B2_DEFAULT_REGION', 'us-east-005'));
+
+                if ($endpoint === '') {
+                    return 'https://s3.'.$region.'.backblazeb2.com';
+                }
+
+                // EN: Normalize common B2 endpoint to regional S3 endpoint.
+                // ES: Normaliza endpoint B2 común al endpoint S3 regional.
+                if ($endpoint === 'https://backblazeb2.com' || $endpoint === 'https://api.backblazeb2.com') {
+                    return 'https://s3.'.$region.'.backblazeb2.com';
+                }
+
+                return $endpoint;
+            })(),
             'use_path_style_endpoint' => false,
-            'throw' => false,
+            'throw' => true,
             'report' => false,
         ],
 

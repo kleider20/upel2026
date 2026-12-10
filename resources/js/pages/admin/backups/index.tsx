@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 type BackupRow = {
     id: number;
     name: string;
+    type: string;
+    type_label: string;
     disk: string;
     disk_label: string;
     path: string;
@@ -29,6 +31,7 @@ type Props = {
         frequency: 'daily' | 'weekly' | 'monthly';
         time: string;
         retention_count: number;
+        auto_files: 'none' | 'private' | 'public' | 'both';
         disk: string;
         disk_label: string;
     };
@@ -48,11 +51,14 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
     const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
     const [deleting, setDeleting] = useState(false);
 
+    const [runType, setRunType] = useState<'database' | 'files_private' | 'files_public' | 'all'>('database');
+
     const form = useForm({
         enabled: settings.enabled,
         frequency: settings.frequency,
         time: settings.time,
         retention_count: settings.retention_count,
+        auto_files: settings.auto_files ?? 'both',
     });
 
     const saveSettings = (e: React.FormEvent) => {
@@ -62,7 +68,7 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
 
     const runNow = () => {
         setRunning(true);
-        router.post('/administracion/panel/respaldos/ejecutar', {}, {
+        router.post('/administracion/panel/respaldos/ejecutar', { type: runType }, {
             preserveScroll: true,
             onSuccess: () => setRunOpen(false),
             onFinish: () => setRunning(false),
@@ -89,14 +95,27 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
                     title="Respaldos de base de datos"
                     description="Gestiona respaldos manuales y automáticos de la base de datos. En producción se almacenan en Backblaze B2; en desarrollo en disco local."
                     actions={
-                        <button
-                            type="button"
-                            onClick={() => setRunOpen(true)}
-                            className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90 disabled:opacity-60"
-                        >
-                            <Database className="h-4 w-4" />
-                            Crear respaldo ahora
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <select
+                                value={runType}
+                                onChange={(e) => setRunType(e.target.value as 'database' | 'files_private' | 'files_public' | 'all')}
+                                className="h-10 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground dark:bg-muted"
+                                aria-label="Tipo de respaldo"
+                            >
+                                <option value="database">Base de datos</option>
+                                <option value="files_private">Archivos (private/)</option>
+                                <option value="files_public">Archivos (public/)</option>
+                                <option value="all">Todo (BD + archivos)</option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={() => setRunOpen(true)}
+                                className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90 disabled:opacity-60"
+                            >
+                                <Database className="h-4 w-4" />
+                                Crear respaldo ahora
+                            </button>
+                        </div>
                     }
                 />
 
@@ -156,7 +175,21 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
                                     onChange={(e) => form.setData('retention_count', Number(e.target.value))}
                                     className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
                                 />
-                                <p className="mt-1 text-[0.65rem] text-muted-foreground">Cantidad de respaldos completados a conservar.</p>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">Cantidad de respaldos completados a conservar por tipo.</p>
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Archivos en automático</label>
+                                <select
+                                    value={form.data.auto_files}
+                                    onChange={(e) => form.setData('auto_files', e.target.value as Props['settings']['auto_files'])}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                >
+                                    <option value="both">Private + Public</option>
+                                    <option value="private">Solo private/</option>
+                                    <option value="public">Solo public/</option>
+                                    <option value="none">Ninguno (solo BD)</option>
+                                </select>
                             </div>
 
                             <div className="flex items-end">
@@ -215,6 +248,7 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
                                 <thead>
                                     <tr className="bg-upel-cloud/70 dark:bg-muted/50">
                                         <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Fecha</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tipo</th>
                                         <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Archivo</th>
                                         <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Origen</th>
                                         <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Almacenamiento</th>
@@ -227,8 +261,10 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
                                     {backups.map((backup) => (
                                         <tr key={backup.id} className="border-t border-border/70 align-middle">
                                             <td className="px-4 py-3 text-xs text-foreground">{backup.created_at ?? '—'}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{backup.type_label}</td>
                                             <td className="px-4 py-3">
                                                 <p className="text-xs font-semibold text-foreground">{backup.name}</p>
+                                                <p className="mt-0.5 text-[0.62rem] text-muted-foreground">{backup.path}</p>
                                                 {backup.error_message ? <p className="mt-1 max-w-md text-[0.65rem] text-red-600">{backup.error_message}</p> : null}
                                             </td>
                                             <td className="px-4 py-3 text-xs text-muted-foreground">{backup.origin_label}</td>
@@ -262,7 +298,7 @@ export default function AdminBackupsPage({ settings, backups }: Props) {
                 open={runOpen}
                 onOpenChange={setRunOpen}
                 title="¿Crear respaldo ahora?"
-                description="Se generará un respaldo de la base de datos y se guardará en el disco configurado. Esto puede tardar unos segundos."
+                description={`Se generará el respaldo seleccionado (${runType === 'database' ? 'Base de datos' : runType === 'all' ? 'BD + archivos private/public' : runType === 'files_private' ? 'Archivos private/' : 'Archivos public/'}) y se guardará en el disco configurado.`}
                 confirmLabel={running ? 'Creando respaldo...' : 'Sí, crear respaldo'}
                 variant="primary"
                 processing={running}
