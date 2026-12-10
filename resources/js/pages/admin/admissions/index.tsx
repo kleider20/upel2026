@@ -20,6 +20,7 @@ import {
     toneClasses,
 } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as admissionsIndex } from '@/routes/admin/admissions';
 
@@ -116,16 +117,17 @@ export default function AdminAdmissionsIndex({
         applyFilters('', '');
     };
 
-    const deleteAdmission = (row: AdmissionRow) => {
-        if (
-            !window.confirm(
-                `¿Eliminar la solicitud ${row.code} de ${row.applicant}? También se borrarán sus documentos privados.`,
-            )
-        ) {
-            return;
-        }
+    const [admissionToDelete, setAdmissionToDelete] = useState<AdmissionRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        router.delete(row.delete_url, { preserveScroll: true });
+    const confirmDeleteAdmission = () => {
+        if (!admissionToDelete) return;
+        setDeleting(true);
+        router.delete(admissionToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setAdmissionToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     const hasFilters = search.trim() !== '' || status !== '';
@@ -133,6 +135,17 @@ export default function AdminAdmissionsIndex({
     return (
         <>
             <Head title="Admisiones" />
+
+            <ConfirmDialog
+                open={admissionToDelete !== null}
+                onOpenChange={(open) => { if (!open) setAdmissionToDelete(null); }}
+                title={admissionToDelete ? `¿Eliminar solicitud ${admissionToDelete.code}?` : 'Eliminar solicitud'}
+                description={admissionToDelete ? `Se eliminará la solicitud de ${admissionToDelete.applicant} y también se borrarán sus documentos privados. Esta acción no se puede deshacer.` : ''}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar solicitud'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteAdmission}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -387,11 +400,7 @@ export default function AdminAdmissionsIndex({
                                                     {row.can_delete ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteAdmission(
-                                                                    row,
-                                                                )
-                                                            }
+                                                            onClick={() => setAdmissionToDelete(row)}
                                                             aria-label={`Eliminar solicitud ${row.code}`}
                                                             className="inline-flex items-center justify-center rounded-lg border border-red-200 p-2 text-red-700 transition-colors hover:bg-red-50"
                                                         >

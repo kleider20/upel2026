@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     ArrowLeft,
     ExternalLink,
@@ -18,6 +19,7 @@ import {
 } from '@/components/portal/tone-badge';
 import { Pagination, type PaginationLink } from '@/components/pagination';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { create as newsCreate } from '@/routes/admin/news';
 
@@ -90,21 +92,33 @@ const visibilityTones: Record<string, Tone> = {
  * Listado de las noticias publicadas en la sección "Noticias y novedades".
  */
 export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
-    const deletePost = (post: NewsRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar la noticia "${post.title}"? Esta acción no se puede deshacer.`,
-        );
+    const [postToDelete, setPostToDelete] = useState<NewsRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(post.delete_url, { preserveScroll: true });
+    const confirmDeletePost = () => {
+        if (!postToDelete) return;
+        setDeleting(true);
+        router.delete(postToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setPostToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title="Noticias y novedades" />
+
+            <ConfirmDialog
+                open={postToDelete !== null}
+                onOpenChange={(open) => { if (!open) setPostToDelete(null); }}
+                title={postToDelete ? `¿Eliminar noticia "${postToDelete.title}"?` : 'Eliminar noticia'}
+                description="Esta acción eliminará la noticia seleccionada y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar noticia'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeletePost}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -325,11 +339,7 @@ export default function AdminNewsIndex({ posts, stats, can_manage }: Props) {
                                                             </Link>
                                                             <button
                                                                 type="button"
-                                                                onClick={() =>
-                                                                    deletePost(
-                                                                        post,
-                                                                    )
-                                                                }
+                                                                onClick={() => setPostToDelete(post)}
                                                                 className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                             >
                                                                 <Trash2

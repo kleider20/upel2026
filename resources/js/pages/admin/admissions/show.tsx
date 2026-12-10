@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
@@ -27,6 +28,7 @@ import {
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { index as admissionsIndex } from '@/routes/admin/admissions';
 import {
     convert as convertAdmission,
@@ -154,37 +156,56 @@ export default function AdminAdmissionsShow({
         );
     };
 
-    const handleConvert = () => {
-        if (
-            !window.confirm(
-                `¿Crear la cuenta de estudiante para ${admission.full_name}? Se generará su código y se enviará el correo de acceso.`,
-            )
-        ) {
-            return;
-        }
+    const [confirmConvertOpen, setConfirmConvertOpen] = useState(false);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [converting, setConverting] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
+    const handleConvert = () => {
+        setConverting(true);
         router.post(
             convertAdmission.url({ admission: admission.code }),
             {},
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => setConfirmConvertOpen(false),
+                onFinish: () => setConverting(false),
+            },
         );
     };
 
     const handleDelete = () => {
-        if (
-            !window.confirm(
-                `¿Eliminar la solicitud ${admission.code} de ${admission.full_name}? También se borrarán sus documentos privados.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(admission.delete_url);
+        setDeleting(true);
+        router.delete(admission.delete_url, {
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title={`Solicitud ${admission.code}`} />
+
+            <ConfirmDialog
+                open={confirmConvertOpen}
+                onOpenChange={setConfirmConvertOpen}
+                title="¿Crear cuenta de estudiante?"
+                description={`Se creará la cuenta de estudiante para ${admission.full_name}. Se generará su código y se enviará el correo de acceso.`}
+                confirmLabel={converting ? 'Creando cuenta...' : 'Sí, crear cuenta de estudiante'}
+                variant="primary"
+                processing={converting}
+                onConfirm={handleConvert}
+            />
+
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title={`¿Eliminar solicitud ${admission.code}?`}
+                description={`Se eliminará la solicitud de ${admission.full_name} y también se borrarán sus documentos privados. Esta acción no se puede deshacer.`}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar solicitud'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={handleDelete}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -208,7 +229,7 @@ export default function AdminAdmissionsShow({
                             {can_delete && admission.converted_user === null ? (
                                 <button
                                     type="button"
-                                    onClick={handleDelete}
+                                    onClick={() => setConfirmDeleteOpen(true)}
                                     className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-700 shadow-sm transition-colors hover:bg-red-50"
                                 >
                                     <Trash2 className="size-3.5" />
@@ -659,7 +680,7 @@ export default function AdminAdmissionsShow({
                                 </p>
                                 <button
                                     type="button"
-                                    onClick={handleConvert}
+                                    onClick={() => setConfirmConvertOpen(true)}
                                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-upel-green px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-upel-green/90"
                                 >
                                     <GraduationCap

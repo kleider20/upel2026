@@ -1,9 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Building2, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
+import { useState } from 'react';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { create, destroy, edit } from '@/routes/admin/campuses';
 import { create as decanoCreate } from '@/routes/admin/campuses/dean';
@@ -28,17 +30,33 @@ type Props = {
 };
 
 export default function AdminCampusesIndex({ campuses }: Props) {
-    const remove = (campus: CampusRow) => {
-        if (!confirm(`¿Eliminar la sede "${campus.name}"? Esta acción no se puede deshacer.`)) {
-            return;
-        }
+    const [campusToDelete, setCampusToDelete] = useState<CampusRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        router.delete(destroy(campus.id), { preserveScroll: true });
+    const confirmRemove = () => {
+        if (!campusToDelete) return;
+        setDeleting(true);
+        router.delete(destroy(campusToDelete.id), {
+            preserveScroll: true,
+            onSuccess: () => setCampusToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title="Sedes" />
+
+            <ConfirmDialog
+                open={campusToDelete !== null}
+                onOpenChange={(open) => { if (!open) setCampusToDelete(null); }}
+                title={campusToDelete ? `¿Eliminar sede "${campusToDelete.name}"?` : 'Eliminar sede'}
+                description="Esta acción eliminará la sede seleccionada. Revisa que no tenga información asociada antes de continuar."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar sede'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmRemove}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -117,7 +135,7 @@ export default function AdminCampusesIndex({ campuses }: Props) {
                                                         Editar
                                                     </Button>
                                                 </Link>
-                                                <Button variant="outline" size="sm" className="gap-1.5 text-red-600" onClick={() => remove(campus)}>
+                                                <Button variant="outline" size="sm" className="gap-1.5 text-red-600" onClick={() => setCampusToDelete(campus)}>
                                                     <Trash2 className="h-3.5 w-3.5" />
                                                     Eliminar
                                                 </Button>

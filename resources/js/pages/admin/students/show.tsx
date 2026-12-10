@@ -27,6 +27,7 @@ import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import { module as adminModule } from '@/routes/admin';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type StudentPublic = {
     name: string;
@@ -172,6 +173,8 @@ export default function StudentProfilePage({
     reset_password_url,
 }: Props) {
     const [imageFailed, setImageFailed] = useState(false);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deletingStudent, setDeletingStudent] = useState(false);
 
     const statusForm = useForm({
         status: status_update?.transitions[0]?.value ?? '',
@@ -202,25 +205,28 @@ export default function StudentProfilePage({
         .slice(0, 2)
         .toUpperCase();
 
-    const deleteStudent = () => {
-        if (!delete_url) {
-            return;
-        }
-
-        if (
-            !window.confirm(
-                `¿Eliminar permanentemente la cuenta de ${student.name}? También se eliminarán su perfil, inscripciones y pagos. La solicitud de admisión permanecerá como registro histórico.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(delete_url);
+    const confirmDeleteStudent = () => {
+        if (!delete_url) return;
+        setDeletingStudent(true);
+        router.delete(delete_url, {
+            onFinish: () => setDeletingStudent(false),
+        });
     };
 
     return (
         <>
             <Head title={`Perfil de ${student.name}`} />
+
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title={`¿Eliminar cuenta de ${student.name}?`}
+                description="Se eliminará permanentemente la cuenta del estudiante, su perfil, inscripciones y pagos. La solicitud de admisión permanecerá como registro histórico."
+                confirmLabel={deletingStudent ? 'Eliminando...' : 'Sí, eliminar estudiante'}
+                variant="destructive"
+                processing={deletingStudent}
+                onConfirm={confirmDeleteStudent}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -244,7 +250,7 @@ export default function StudentProfilePage({
                             {can_manage && delete_url ? (
                                 <button
                                     type="button"
-                                    onClick={deleteStudent}
+                                    onClick={() => setConfirmDeleteOpen(true)}
                                     className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-700 shadow-sm transition-colors hover:bg-red-50"
                                 >
                                     <Trash2 className="size-3.5" />

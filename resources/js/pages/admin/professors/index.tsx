@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { type Tone, toneClasses } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import {
     create as professorsCreate,
@@ -98,25 +99,33 @@ export default function AdminProfessorsIndex({
         );
     };
 
-    const deleteProfessor = (professor: ProfessorRow) => {
-        if (!professor.delete_url) {
-            return;
-        }
+    const [professorToDelete, setProfessorToDelete] = useState<ProfessorRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (
-            !window.confirm(
-                `¿Eliminar permanentemente la cuenta de ${professor.name}? También se eliminará su perfil docente y sus materias asignadas. Los horarios publicados conservarán el registro sin docente asignado.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(professor.delete_url, { preserveScroll: true });
+    const confirmDeleteProfessor = () => {
+        if (!professorToDelete?.delete_url) return;
+        setDeleting(true);
+        router.delete(professorToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setProfessorToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title="Profesores" />
+
+            <ConfirmDialog
+                open={professorToDelete !== null}
+                onOpenChange={(open) => { if (!open) setProfessorToDelete(null); }}
+                title={professorToDelete ? `¿Eliminar cuenta de ${professorToDelete.name}?` : 'Eliminar profesor'}
+                description="Se eliminará permanentemente la cuenta del profesor, su perfil docente y sus materias asignadas. Los horarios publicados conservarán el registro sin docente asignado."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar profesor'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteProfessor}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -349,11 +358,7 @@ export default function AdminProfessorsIndex({
                                                     professor.delete_url ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteProfessor(
-                                                                    professor,
-                                                                )
-                                                            }
+                                                            onClick={() => setProfessorToDelete(professor)}
                                                             aria-label={`Eliminar profesor ${professor.name}`}
                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-2 text-[0.66rem] font-bold text-red-700 transition-colors hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
                                                         >

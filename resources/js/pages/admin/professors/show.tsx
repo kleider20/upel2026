@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -15,6 +15,7 @@ import { ResetPasswordButton } from '@/components/admin/reset-password-button';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { index as professorsIndex } from '@/routes/admin/professors';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type ProfessorSubject = {
     id: number;
@@ -114,25 +115,31 @@ export default function AdminProfessorShow({ professor, can_reset_password }: Pr
             .sort((a, b) => a.career.localeCompare(b.career));
     }, [professor.subjects]);
 
-    const deleteProfessor = () => {
-        if (!professor.delete_url) {
-            return;
-        }
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
-        if (
-            !window.confirm(
-                `¿Eliminar permanentemente la cuenta de ${professor.name}? También se eliminará su perfil docente y sus materias asignadas. Los horarios publicados conservarán el registro sin docente asignado.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(professor.delete_url);
+    const confirmDeleteProfessor = () => {
+        if (!professor.delete_url) return;
+        setDeleting(true);
+        router.delete(professor.delete_url, {
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title={`Perfil de ${professor.name}`} />
+
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title={`¿Eliminar cuenta de ${professor.name}?`}
+                description="Se eliminará permanentemente la cuenta del profesor, su perfil docente y sus materias asignadas. Los horarios publicados conservarán el registro sin docente asignado."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar profesor'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteProfessor}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -155,7 +162,7 @@ export default function AdminProfessorShow({ professor, can_reset_password }: Pr
                             {professor.delete_url ? (
                                 <button
                                     type="button"
-                                    onClick={deleteProfessor}
+                                    onClick={() => setConfirmDeleteOpen(true)}
                                     className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-700 shadow-sm transition-colors hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
                                 >
                                     <Trash2 className="size-3.5" />

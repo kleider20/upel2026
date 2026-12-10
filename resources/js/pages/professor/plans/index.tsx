@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     CalendarRange,
     ClipboardList,
@@ -13,6 +14,7 @@ import { StatCard } from '@/components/portal/stat-card';
 import { ToneBadge } from '@/components/portal/tone-badge';
 import { type GradingLimits } from '@/lib/evaluation-plan';
 import planRoutes from '@/routes/professor/plans';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type SubjectRow = {
     key: string;
@@ -57,21 +59,16 @@ export default function EvaluationPlansIndex({
     summary,
     limits,
 }: Props) {
-    const remove = (row: SubjectRow) => {
-        if (row.plan_id === null) {
-            return;
-        }
+    const [planToDelete, setPlanToDelete] = useState<SubjectRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (
-            !window.confirm(
-                `¿Eliminar el plan de ${row.course}? Esta acción no se puede deshacer.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(planRoutes.destroy.url({ plan: row.plan_id }), {
+    const confirmRemovePlan = () => {
+        if (!planToDelete?.plan_id) return;
+        setDeleting(true);
+        router.delete(planRoutes.destroy.url({ plan: planToDelete.plan_id }), {
             preserveScroll: true,
+            onSuccess: () => setPlanToDelete(null),
+            onFinish: () => setDeleting(false),
         });
     };
 
@@ -269,7 +266,7 @@ export default function EvaluationPlansIndex({
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                remove(row)
+                                                                setPlanToDelete(row)
                                                             }
                                                             aria-label={`Eliminar plan de ${row.course}`}
                                                             className="inline-flex items-center justify-center rounded-lg border border-red-200 px-2.5 py-2 text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"

@@ -10,6 +10,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
     apply as applyDocument,
     discard as discardDocument,
@@ -54,6 +55,18 @@ export default function AdminDocumentDirectoryOrphans({
     discard_url,
     apply_url,
 }: Props) {
+    const [fileToDiscard, setFileToDiscard] = useState<OrphanFile | null>(null);
+    const [discarding, setDiscarding] = useState(false);
+
+    const confirmDiscard = () => {
+        if (!fileToDiscard) return;
+        setDiscarding(true);
+        router.post(discard_url, { path: fileToDiscard.path }, {
+            preserveScroll: true,
+            onSuccess: () => setFileToDiscard(null),
+            onFinish: () => setDiscarding(false),
+        });
+    };
     const [selected, setSelected] = useState<OrphanFile | null>(null);
     const applyForm = useForm({ path: '', admission_id: 0, type: types[0]?.value ?? '' });
 
@@ -172,13 +185,7 @@ export default function AdminDocumentDirectoryOrphans({
                                                     </Dialog>
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            if (!window.confirm(`Se eliminará permanentemente "${file.name}" del servidor. Esta acción no se puede deshacer. ¿Continuar?`)) {
-                                                                return;
-                                                            }
-
-                                                            router.post(discard_url, { path: file.path }, { preserveScroll: true });
-                                                        }}
+                                                        onClick={() => setFileToDiscard(file)}
                                                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-2 text-[0.66rem] font-bold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
                                                     >
                                                         <Trash2 className="size-3.5" />
@@ -194,6 +201,17 @@ export default function AdminDocumentDirectoryOrphans({
                     )}
                 </section>
             </div>
+
+            <ConfirmDialog
+                open={fileToDiscard !== null}
+                onOpenChange={(open) => { if (!open) setFileToDiscard(null); }}
+                title={fileToDiscard ? `¿Descartar "${fileToDiscard.name}"?` : 'Descartar archivo'}
+                description="Se eliminará permanentemente el archivo huérfano del servidor. Esta acción no se puede deshacer."
+                confirmLabel={discarding ? 'Descartando...' : 'Sí, descartar archivo'}
+                variant="destructive"
+                processing={discarding}
+                onConfirm={confirmDiscard}
+            />
         </>
     );
 }

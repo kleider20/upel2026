@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import { type Tone, toneClasses } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import {
     create as schedulesCreate,
@@ -117,16 +118,17 @@ export default function AdminSchedulesIndex({
         applyFilters('', '');
     };
 
-    const deleteSchedule = (schedule: ScheduleRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar el horario ${schedule.cohort} de ${schedule.career}? Esta acción no se puede deshacer.`,
-        );
+    const [scheduleToDelete, setScheduleToDelete] = useState<ScheduleRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(schedule.delete_url, { preserveScroll: true });
+    const confirmDeleteSchedule = () => {
+        if (!scheduleToDelete) return;
+        setDeleting(true);
+        router.delete(scheduleToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setScheduleToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     const hasFilters = search.trim() !== '' || careerId !== '';
@@ -134,6 +136,17 @@ export default function AdminSchedulesIndex({
     return (
         <>
             <Head title="Horarios" />
+
+            <ConfirmDialog
+                open={scheduleToDelete !== null}
+                onOpenChange={(open) => { if (!open) setScheduleToDelete(null); }}
+                title={scheduleToDelete ? `¿Eliminar horario ${scheduleToDelete.cohort}?` : 'Eliminar horario'}
+                description={scheduleToDelete ? `Se eliminará el horario ${scheduleToDelete.cohort} de ${scheduleToDelete.career}. Esta acción no se puede deshacer.` : 'Esta acción no se puede deshacer.'}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar horario'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteSchedule}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -403,11 +416,7 @@ export default function AdminSchedulesIndex({
                                                     {can_manage ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteSchedule(
-                                                                    row,
-                                                                )
-                                                            }
+                                                            onClick={() => setScheduleToDelete(row)}
                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                         >
                                                             <Trash2

@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, GraduationCap, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import {
@@ -8,6 +9,7 @@ import {
     toneClasses,
 } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { create as coursesCreate } from '@/routes/admin/courses';
 
@@ -52,17 +54,33 @@ export default function AdminCoursesIndex({
     stats,
     can_manage,
 }: Props) {
-    const deleteCourse = (course: CourseRow) => {
-        if (!confirm(`¿Eliminar "${course.name}"? Esta acción no se puede deshacer.`)) {
-            return;
-        }
+    const [courseToDelete, setCourseToDelete] = useState<CourseRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        router.delete(course.delete_url);
+    const confirmDeleteCourse = () => {
+        if (!courseToDelete) return;
+        setDeleting(true);
+        router.delete(courseToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setCourseToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
             <Head title="Cursos y talleres" />
+
+            <ConfirmDialog
+                open={courseToDelete !== null}
+                onOpenChange={(open) => { if (!open) setCourseToDelete(null); }}
+                title={courseToDelete ? `¿Eliminar "${courseToDelete.name}"?` : 'Eliminar curso'}
+                description="Esta acción eliminará el curso o taller seleccionado y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteCourse}
+            />
 
             <Link
                 href={adminDashboard().url}
@@ -195,7 +213,7 @@ export default function AdminCoursesIndex({
                                                     </Link>
                                                     <button
                                                         type="button"
-                                                        onClick={() => deleteCourse(course)}
+                                                        onClick={() => setCourseToDelete(course)}
                                                         className="inline-flex items-center gap-2 rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50"
                                                     >
                                                         <Trash2 className="size-3.5" />

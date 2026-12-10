@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Images, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PageHeader } from '@/components/portal/page-header';
 import {
@@ -8,6 +9,7 @@ import {
     toneClasses,
 } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { create as bannersCreate } from '@/routes/admin/banners';
 
@@ -50,21 +52,33 @@ export default function AdminBannersIndex({
     stats,
     can_manage,
 }: Props) {
-    const deleteBanner = (banner: BannerRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar la publicación "${banner.tag}"? Esta acción no se puede deshacer.`,
-        );
+    const [bannerToDelete, setBannerToDelete] = useState<BannerRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(banner.delete_url, { preserveScroll: true });
+    const confirmDeleteBanner = () => {
+        if (!bannerToDelete) return;
+        setDeleting(true);
+        router.delete(bannerToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setBannerToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title="Publicaciones del baner" />
+
+            <ConfirmDialog
+                open={bannerToDelete !== null}
+                onOpenChange={(open) => { if (!open) setBannerToDelete(null); }}
+                title={bannerToDelete ? `¿Eliminar publicación "${bannerToDelete.tag}"?` : 'Eliminar publicación'}
+                description="Esta acción eliminará la diapositiva del banner y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar publicación'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteBanner}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -228,11 +242,7 @@ export default function AdminBannersIndex({
                                                         </Link>
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteBanner(
-                                                                    banner,
-                                                                )
-                                                            }
+                                                            onClick={() => setBannerToDelete(banner)}
                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                         >
                                                             <Trash2

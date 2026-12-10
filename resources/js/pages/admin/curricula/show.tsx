@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -22,6 +22,7 @@ import {
 } from '@/routes/admin/curricula';
 import { create as subjectsCreate } from '@/routes/admin/subjects';
 import type { CurriculumCareer, CurriculumPeriod, CurriculumSubject } from '@/types/curriculum';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type Props = {
     career: CurriculumCareer;
@@ -45,21 +46,33 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
         { query: { download: 1 } },
     );
 
-    const deleteSubject = (subject: CurriculumSubject) => {
-        if (
-            !window.confirm(
-                `¿Eliminar la materia ${subject.name} del curriculum? Si tiene inscripciones registradas no se podrá borrar.`,
-            )
-        ) {
-            return;
-        }
+    const [subjectToDelete, setSubjectToDelete] = useState<CurriculumSubject | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        router.delete(subject.delete_url, { preserveScroll: true });
+    const confirmDeleteSubject = () => {
+        if (!subjectToDelete) return;
+        setDeleting(true);
+        router.delete(subjectToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setSubjectToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title={`Pensum de ${career.name}`} />
+
+            <ConfirmDialog
+                open={subjectToDelete !== null}
+                onOpenChange={(open) => { if (!open) setSubjectToDelete(null); }}
+                title={subjectToDelete ? `¿Eliminar materia "${subjectToDelete.name}"?` : 'Eliminar materia'}
+                description="Se eliminará la materia del pensum. Si tiene inscripciones registradas no se podrá borrar."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar materia'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteSubject}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -346,11 +359,7 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
                                                     </Link>
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            deleteSubject(
-                                                                subject,
-                                                            )
-                                                        }
+                                                        onClick={() => setSubjectToDelete(subject)}
                                                         aria-label={`Eliminar ${subject.name}`}
                                                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                     >

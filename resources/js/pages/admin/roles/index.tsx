@@ -15,6 +15,7 @@ import {
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
 import { dashboard as adminDashboard } from '@/routes/admin';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type Permission = {
     id: number;
@@ -124,18 +125,30 @@ function RoleCard({
         form.put(role.update_url, { preserveScroll: true });
     };
 
-    const remove = () => {
-        if (
-            window.confirm(
-                `¿Eliminar el rol "${role.label}"? Esta acción no se puede deshacer.`,
-            )
-        ) {
-            router.delete(role.delete_url, { preserveScroll: true });
-        }
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+
+    const confirmDelete = () => {
+        setDeleting(true);
+        router.delete(role.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setConfirmDeleteOpen(false),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title={`¿Eliminar rol "${role.label}"?`}
+                description="Esta acción eliminará el rol seleccionado y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar rol'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDelete}
+            />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
@@ -153,7 +166,7 @@ function RoleCard({
                 {role.can_delete ? (
                     <button
                         type="button"
-                        onClick={remove}
+                        onClick={() => setConfirmDeleteOpen(true)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-700 hover:bg-red-50"
                     >
                         <Trash2 className="size-3.5" />
@@ -695,14 +708,16 @@ function PermissionRow({ permission }: { permission: Permission }) {
         form.put(permission.update_url, { preserveScroll: true });
     };
 
-    const remove = () => {
-        if (
-            window.confirm(
-                `¿Eliminar el permiso "${permission.name}"? Esta acción no se puede deshacer.`,
-            )
-        ) {
-            router.delete(permission.delete_url, { preserveScroll: true });
-        }
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+
+    const confirmDelete = () => {
+        setDeleting(true);
+        router.delete(permission.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setConfirmDeleteOpen(false),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
@@ -710,6 +725,16 @@ function PermissionRow({ permission }: { permission: Permission }) {
             onSubmit={submit}
             className="rounded-xl border border-border/70 bg-white p-4 dark:bg-card"
         >
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title="¿Eliminar permiso?"
+                description={`Se eliminará el permiso "${permission.name}". Esta acción no se puede deshacer.`}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar permiso'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDelete}
+            />
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                     <p className="text-xs font-bold break-all text-foreground">
@@ -724,7 +749,7 @@ function PermissionRow({ permission }: { permission: Permission }) {
                 {permission.can_delete ? (
                     <button
                         type="button"
-                        onClick={remove}
+                        onClick={() => setConfirmDeleteOpen(true)}
                         aria-label={`Eliminar ${permission.name}`}
                         className="rounded-lg p-1.5 text-red-700 hover:bg-red-50"
                     >

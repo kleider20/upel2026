@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     ArrowLeft,
     CalendarDays,
@@ -11,6 +12,7 @@ import {
 import { SchedulePreview } from '@/components/admin/schedule-preview';
 import { PageHeader } from '@/components/portal/page-header';
 import { index as schedulesIndex } from '@/routes/admin/schedules';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { StudentScheduleData } from '@/types/student';
 
 type ScheduleMeta = {
@@ -49,21 +51,30 @@ export default function AdminScheduleShow({
     delete_url,
     can_manage,
 }: Props) {
-    const deleteSchedule = () => {
-        const confirmed = window.confirm(
-            `¿Eliminar el horario ${meta.cohort} de ${meta.career}? Esta acción no se puede deshacer.`,
-        );
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(delete_url);
+    const confirmDeleteSchedule = () => {
+        setDeleting(true);
+        router.delete(delete_url, {
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title={`Horario ${meta.career} ${meta.period_label}`} />
+
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                onOpenChange={setConfirmDeleteOpen}
+                title={`¿Eliminar horario ${meta.cohort}?`}
+                description={`Se eliminará el horario ${meta.cohort} de ${meta.career}. Esta acción no se puede deshacer.`}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar horario'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteSchedule}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -192,7 +203,7 @@ export default function AdminScheduleShow({
                                 </Link>
                                 <button
                                     type="button"
-                                    onClick={deleteSchedule}
+                                    onClick={() => setConfirmDeleteOpen(true)}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                 >
                                     <Trash2

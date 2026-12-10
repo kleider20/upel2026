@@ -19,6 +19,7 @@ import {
     toneClasses,
 } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import {
     create as careersCreate,
@@ -153,16 +154,17 @@ export default function AdminCareersIndex({
         applyFilters('', '', '');
     };
 
-    const deleteCareer = (career: CareerRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar la carrera ${career.name}? Esta acción no se puede deshacer.`,
-        );
+    const [careerToDelete, setCareerToDelete] = useState<CareerRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(career.delete_url, { preserveScroll: true });
+    const confirmDeleteCareer = () => {
+        if (!careerToDelete) return;
+        setDeleting(true);
+        router.delete(careerToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setCareerToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     const hasFilters =
@@ -171,6 +173,17 @@ export default function AdminCareersIndex({
     return (
         <>
             <Head title="Carreras" />
+
+            <ConfirmDialog
+                open={careerToDelete !== null}
+                onOpenChange={(open) => { if (!open) setCareerToDelete(null); }}
+                title={careerToDelete ? `¿Eliminar carrera "${careerToDelete.name}"?` : 'Eliminar carrera'}
+                description="Esta acción eliminará la carrera seleccionada y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar carrera'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteCareer}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -515,11 +528,9 @@ export default function AdminCareersIndex({
                                                         </Link>
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteCareer(
+                                                            onClick={() => setCareerToDelete(
                                                                     row,
-                                                                )
-                                                            }
+                                                                )}
                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                         >
                                                             <Trash2

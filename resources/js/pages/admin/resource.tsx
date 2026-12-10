@@ -15,6 +15,7 @@ import {
 } from '@/components/portal/tone-badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 
 type Column = {
@@ -179,25 +180,32 @@ export default function AdminResource({
         return filteredRows.slice(start, start + PAGE_SIZE);
     }, [filteredRows, currentPage, isStudents]);
 
-    const deleteStudent = (row: Row) => {
-        if (!row.actions?.delete_url) {
-            return;
-        }
+    const [rowToDelete, setRowToDelete] = useState<Row | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (
-            !window.confirm(
-                `¿Eliminar permanentemente la cuenta de ${row.actions.student_name}? También se eliminarán su perfil, inscripciones y pagos. La solicitud de admisión permanecerá como registro histórico.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(row.actions.delete_url);
+    const confirmDeleteStudent = () => {
+        if (!rowToDelete?.actions?.delete_url) return;
+        setDeleting(true);
+        router.delete(rowToDelete.actions.delete_url, {
+            onSuccess: () => setRowToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     return (
         <>
             <Head title={title} />
+
+            <ConfirmDialog
+                open={rowToDelete !== null}
+                onOpenChange={(open) => { if (!open) setRowToDelete(null); }}
+                title={rowToDelete?.actions ? `¿Eliminar cuenta de ${rowToDelete.actions.student_name}?` : 'Eliminar estudiante'}
+                description="Se eliminará permanentemente la cuenta del estudiante, su perfil, inscripciones y pagos. La solicitud de admisión permanecerá como registro histórico."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar estudiante'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteStudent}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -376,7 +384,7 @@ export default function AdminResource({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() =>
-                                                                                    deleteStudent(
+                                                                                    setRowToDelete(
                                                                                         row,
                                                                                     )
                                                                                 }

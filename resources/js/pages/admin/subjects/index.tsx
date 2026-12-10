@@ -19,6 +19,7 @@ import {
     toneClasses,
 } from '@/components/portal/tone-badge';
 import { cn } from '@/lib/utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import {
     create as subjectsCreate,
@@ -155,16 +156,17 @@ export default function AdminSubjectsIndex({
         applyFilters('', '', '', '');
     };
 
-    const deleteSubject = (subject: SubjectRow) => {
-        const confirmed = window.confirm(
-            `¿Eliminar la materia ${subject.name}? Esta acción no se puede deshacer.`,
-        );
+    const [subjectToDelete, setSubjectToDelete] = useState<SubjectRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-        if (!confirmed) {
-            return;
-        }
-
-        router.delete(subject.delete_url, { preserveScroll: true });
+    const confirmDeleteSubject = () => {
+        if (!subjectToDelete) return;
+        setDeleting(true);
+        router.delete(subjectToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setSubjectToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
     };
 
     const hasFilters =
@@ -176,6 +178,17 @@ export default function AdminSubjectsIndex({
     return (
         <>
             <Head title="Materias" />
+
+            <ConfirmDialog
+                open={subjectToDelete !== null}
+                onOpenChange={(open) => { if (!open) setSubjectToDelete(null); }}
+                title={subjectToDelete ? `¿Eliminar materia "${subjectToDelete.name}"?` : 'Eliminar materia'}
+                description="Esta acción eliminará la materia seleccionada y no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar materia'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDeleteSubject}
+            />
 
             <div className="space-y-6">
                 <PageHeader
@@ -509,11 +522,7 @@ export default function AdminSubjectsIndex({
                                                         </Link>
                                                         <button
                                                             type="button"
-                                                            onClick={() =>
-                                                                deleteSubject(
-                                                                    row,
-                                                                )
-                                                            }
+                                                            onClick={() => setSubjectToDelete(row)}
                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.65rem] font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
                                                         >
                                                             <Trash2

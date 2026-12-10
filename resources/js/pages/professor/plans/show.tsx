@@ -24,6 +24,7 @@ import type { GradingLimits } from '@/lib/evaluation-plan';
 import { cn } from '@/lib/utils';
 import professorRoutes from '@/routes/professor';
 import planRoutes from '@/routes/professor/plans';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type PlanItem = {
     id: number;
@@ -213,19 +214,18 @@ export default function EvaluationPlanShow({
         );
     };
 
-    const removeItem = (item: PlanItem) => {
-        if (
-            !window.confirm(
-                `¿Eliminar la evaluación "${item.title}" y sus notasí`,
-            )
-        ) {
-            return;
-        }
+    const [itemToDelete, setItemToDelete] = useState<PlanItem | null>(null);
+    const [deletingItem, setDeletingItem] = useState(false);
 
+    const confirmRemoveItem = () => {
+        if (!itemToDelete) return;
+        setDeletingItem(true);
         router.delete(
-            planRoutes.items.destroy.url({ plan: plan.id, item: item.id }),
+            planRoutes.items.destroy.url({ plan: plan.id, item: itemToDelete.id }),
             {
                 preserveScroll: true,
+                onSuccess: () => setItemToDelete(null),
+                onFinish: () => setDeletingItem(false),
             },
         );
     };
@@ -614,7 +614,7 @@ export default function EvaluationPlanShow({
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            removeItem(item)
+                                                            setItemToDelete(item)
                                                         }
                                                         className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.66rem] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10"
                                                     >
