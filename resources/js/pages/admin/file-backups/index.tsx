@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Archive, Download, FolderArchive, FolderOpen, HardDrive, Trash2 } from 'lucide-react';
-import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -107,54 +106,58 @@ export default function AdminFileBackupsPage({ disk_label, document_disk, backup
             <Head title="Gestión de archivos" />
 
             <div className="space-y-6">
-                <PageHeader
-                    eyebrow="Sistema"
-                    title="Gestión de archivos"
-                    description="Crea y administra respaldos ZIP de archivos private/ y public/. Los archivos se leen desde el disco documental activo y los respaldos se guardan en backup/archivos/."
-                    actions={
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setRunType('files_private')}
-                                className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
-                            >
-                                <FolderArchive className="h-4 w-4" />
-                                Respaldar Private
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRunType('files_public')}
-                                className="inline-flex items-center gap-2 rounded-xl border border-upel-navy/20 bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <FolderOpen className="h-4 w-4" />
-                                Respaldar Public
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRunType('all')}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-upel-cloud dark:bg-card"
-                            >
-                                <Archive className="h-4 w-4" />
-                                Respaldar Todo (Private + Public)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => router.post('/administracion/panel/gestion-archivos/sincronizar', {}, { preserveScroll: true })}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <FolderArchive className="h-4 w-4" />
-                                Sincronizar con almacenamiento
-                            </button>
-                            <Link
-                                href={trash_url}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Papelera ({trashed_count})
-                            </Link>
-                        </div>
-                    }
-                />
+                <div className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
+                    <div className="w-full">
+                        <p className="text-[0.68rem] font-bold tracking-[0.18em] text-upel-blue uppercase">Sistema</p>
+                        <h1 className="mt-2 font-display text-3xl leading-tight font-bold text-upel-navy sm:text-4xl dark:text-foreground">
+                            Gestión de archivos
+                        </h1>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                            Crea y administra respaldos ZIP de archivos private/ y public/. Los archivos se leen desde el disco documental activo y los respaldos se guardan en backup/archivos/.
+                        </p>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setRunType('files_private')}
+                            className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
+                        >
+                            <FolderArchive className="h-4 w-4" />
+                            Respaldar Private
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setRunType('files_public')}
+                            className="inline-flex items-center gap-2 rounded-xl border border-upel-navy/20 bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <FolderOpen className="h-4 w-4" />
+                            Respaldar Public
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setRunType('all')}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-upel-cloud dark:bg-card"
+                        >
+                            <Archive className="h-4 w-4" />
+                            Respaldar Todo (Private + Public)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.post('/administracion/panel/gestion-archivos/sincronizar', {}, { preserveScroll: true })}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <FolderArchive className="h-4 w-4" />
+                            Sincronizar con almacenamiento
+                        </button>
+                        <Link
+                            href={trash_url}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Papelera ({trashed_count})
+                        </Link>
+                    </div>
+                </div>
 
                 <div className="grid gap-4 lg:grid-cols-3">
                     <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card lg:col-span-3">
