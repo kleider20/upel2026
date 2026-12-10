@@ -823,8 +823,16 @@ export default function AdmissionApply({
 
     const goBack = () => setStep((current) => Math.max(1, current - 1));
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        // EN: Prevent premature submit from Enter on intermediate steps; advance instead.
+        // ES: Evita envío prematuro con Enter en pasos intermedios; avanza en su lugar.
+        if (step < steps.length) {
+            await goNext();
+
+            return;
+        }
 
         for (const target of [1, 2, 3, 4]) {
             const result = validateStep(target);
@@ -2049,7 +2057,7 @@ export default function AdmissionApply({
                                 </Link>
                             )}
 
-                            {step < 3 ? (
+                            {step < steps.length ? (
                                 <button
                                     type="button"
                                     onClick={goNext}
