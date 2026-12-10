@@ -117,6 +117,13 @@ export default function AdminDatabaseManagerPage({ connections, backups }: Props
                                 Sincronizar global
                             </button>
                             <Link
+                                href="/administracion/panel/respaldos/papelera"
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                Papelera de respaldos
+                            </Link>
+                            <Link
                                 href={adminDashboard()}
                                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
                             >
@@ -264,9 +271,9 @@ export default function AdminDatabaseManagerPage({ connections, backups }: Props
             <ConfirmDialog
                 open={backupToDelete !== null}
                 onOpenChange={(open) => { if (!open) setBackupToDelete(null); }}
-                title="¿Eliminar respaldo?"
-                description={backupToDelete ? `Se eliminará "${backupToDelete.name}" del almacenamiento y del historial.` : ''}
-                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar respaldo'}
+                title="¿Enviar respaldo a la papelera?"
+                description={backupToDelete ? `Se enviará "${backupToDelete.name}" a la papelera. Podrás restaurarlo durante el período de retención configurado.` : ''}
+                confirmLabel={deleting ? 'Enviando...' : 'Sí, enviar a la papelera'}
                 variant="destructive"
                 processing={deleting}
                 onConfirm={confirmDelete}

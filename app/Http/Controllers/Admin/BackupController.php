@@ -9,6 +9,7 @@ use App\Models\SystemBackup;
 use App\Models\SystemSetting;
 use App\Services\AuditLogger;
 use App\Services\BackupService;
+use App\Services\BackupTrashService;
 use App\Services\DatabaseBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class BackupController extends Controller
     public function __construct(
         private readonly BackupService $backups,
         private readonly DatabaseBackupService $databaseBackups,
+        private readonly BackupTrashService $trash,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -44,6 +46,7 @@ class BackupController extends Controller
                 'retention_count' => (int) SystemSetting::get('backup_retention_count', '15'),
                 'auto_files' => (string) SystemSetting::get('backup_auto_files', 'both'),
                 'disk' => $preference,
+                'trash_retention_days' => $this->trash->retentionDays(),
                 'disk_label' => $disk === 'backup' || $disk === 'local'
                     ? 'Local (storage/app/backup)'
                     : 'Backblaze B2 · '.($b2Bucket !== '' ? $b2Bucket : 'bucket no configurado'),
@@ -70,6 +73,7 @@ class BackupController extends Controller
                 'database' => SystemBackup::query()->where('type', 'database')->where('status', 'completed')->count(),
                 'files_private' => SystemBackup::query()->where('type', 'files_private')->where('status', 'completed')->count(),
                 'files_public' => SystemBackup::query()->where('type', 'files_public')->where('status', 'completed')->count(),
+                'trashed' => SystemBackup::query()->onlyTrashed()->count(),
                 'last_backup_at' => SystemBackup::query()->where('status', 'completed')->latest()->value('created_at')?->format('d/m/Y H:i:s'),
             ],
         ]);
@@ -133,6 +137,7 @@ class BackupController extends Controller
             'retention_count' => ['required', 'integer', 'min:1', 'max:100'],
             'auto_files' => ['required', 'in:none,private,public,both'],
             'disk' => ['required', 'in:local,b2'],
+            'trash_retention_days' => ['required', 'integer', 'in:15,30'],
         ]);
 
         SystemSetting::set('backup_auto_enabled', $validated['enabled'] ? 'true' : 'false', 'backups');
@@ -142,6 +147,7 @@ class BackupController extends Controller
         SystemSetting::set('backup_auto_files', $validated['auto_files'], 'backups');
         SystemSetting::set('backup_disk', (string) $validated['disk'], 'backups');
         SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+        SystemSetting::set('backup_trash_retention_days', (string) $validated['trash_retention_days'], 'backups');
 
         $this->audit->log('Configuración de respaldos actualizada', $validated, 'info');
 
@@ -164,20 +170,69 @@ class BackupController extends Controller
     public function destroy(Request $request, SystemBackup $backup): RedirectResponse
     {
         $this->authorizeBackups($request);
+        $this->trash->trash($backup, $request->user());
 
-        try {
-            if (Storage::disk($backup->disk)->exists($backup->path)) {
-                Storage::disk($backup->disk)->delete($backup->path);
-            }
-        } catch (\Throwable) {
-            // EN: Continue deleting DB record even if remote delete fails.
-            // ES: Continúa eliminando el registro aunque falle el borrado remoto.
-        }
+        return back()->with('success', 'Respaldo enviado a la papelera. Podrás restaurarlo durante el período de retención.');
+    }
 
-        $this->audit->log('Respaldo eliminado', ['backup_id' => $backup->id, 'name' => $backup->name, 'disk' => $backup->disk], 'warning');
-        $backup->delete();
+    public function trash(Request $request): Response
+    {
+        $this->authorizeBackups($request);
 
-        return back()->with('success', 'Respaldo eliminado.');
+        return Inertia::render('admin/backups/trash', [
+            'retention_days' => $this->trash->retentionDays(),
+            'backups' => SystemBackup::query()
+                ->onlyTrashed()
+                ->with(['creator:id,name', 'deleter:id,name'])
+                ->latest('deleted_at')
+                ->get()
+                ->map(function (SystemBackup $backup): array {
+                    // EN: Days left until purge, rounded up and never negative.
+                    // ES: Días restantes hasta la purga, redondeados hacia arriba y nunca negativos.
+                    $daysLeft = $backup->purge_after !== null
+                        ? (int) ceil(max(0, $backup->purge_after->getTimestamp() - now()->getTimestamp()) / 86400)
+                        : 0;
+
+                    return [
+                        'id' => $backup->id,
+                        'name' => $backup->name,
+                        'type' => $backup->type,
+                        'type_label' => $backup->typeLabel(),
+                        'disk' => $backup->disk,
+                        'disk_label' => $backup->disk === 'backup' || $backup->disk === 'local' ? 'Local' : 'Backblaze B2',
+                        'path' => $backup->path,
+                        'size_bytes' => $backup->size_bytes,
+                        'created_by' => $backup->creatorName(),
+                        'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
+                        'deleted_by' => $backup->deleterName(),
+                        'deleted_at' => $backup->deleted_at?->format('d/m/Y H:i:s'),
+                        'purge_after' => $backup->purge_after?->format('d/m/Y H:i'),
+                        'days_left' => $daysLeft,
+                        'restore_url' => route('admin.backups.restore', $backup->id),
+                        'force_delete_url' => route('admin.backups.force-delete', $backup->id),
+                    ];
+                })
+                ->values()
+                ->all(),
+            'index_url' => route('admin.database-manager.index'),
+            'file_backups_url' => route('admin.file-backups.index'),
+        ]);
+    }
+
+    public function restore(Request $request, SystemBackup $backup): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+        $this->trash->restore($backup, $request->user());
+
+        return back()->with('success', 'Respaldo restaurado correctamente.');
+    }
+
+    public function forceDelete(Request $request, SystemBackup $backup): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+        $this->trash->purge($backup, $request->user());
+
+        return back()->with('success', 'Respaldo eliminado permanentemente y registrado en la auditoría.');
     }
 
     public function testConnection(Request $request): RedirectResponse

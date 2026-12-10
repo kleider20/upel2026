@@ -1704,15 +1704,64 @@ class DocumentDirectoryService
         $disk = $this->disk();
         abort_unless($disk->exists($path), 404, 'El archivo ya no existe.');
 
+        $documents = AdmissionDocument::query()->where('path', $path)->with('admission')->get();
+        $revisions = AdmissionDocumentRevision::query()->where('path', $path)->with('admission')->get();
+
         abort_unless($disk->delete($path), 500, 'No se pudo eliminar el archivo del disco.');
 
         AdmissionDocument::query()->where('path', $path)->forceDelete();
         AdmissionDocumentRevision::query()->where('path', $path)->forceDelete();
 
-        $this->audit->log('Documento eliminado permanentemente del directorio', [
-            'actor_id' => $actor?->id,
-            'path' => $path,
-        ]);
+        $diskName = (string) config('admissions.documents.disk');
+        $actorLabel = $actor?->name ?? 'Sistema automático';
+        $occurredAt = now()->toISOString();
+
+        // EN: Audit one immutable entry per removed document/revision with full traceability.
+        // ES: Audita una entrada inmutable por documento/revisión eliminado con trazabilidad completa.
+        foreach ($documents as $document) {
+            $this->audit->log('Documento de admisión/estudiante eliminado de inmediato', [
+                'actor_id' => $actor?->id,
+                'actor' => $actorLabel,
+                'admission_id' => $document->admission_id,
+                'admission_code' => $document->admission?->code,
+                'national_id' => $document->admission?->formattedIdNumber(),
+                'applicant_name' => $document->admission?->fullName(),
+                'document_type' => $document->typeLabel(),
+                'document_type_key' => $document->type,
+                'original_name' => $document->original_name,
+                'path' => $path,
+                'disk' => $diskName,
+                'deleted_at' => $occurredAt,
+            ], 'warning');
+        }
+
+        foreach ($revisions as $revision) {
+            $this->audit->log('Documento de admisión/estudiante eliminado de inmediato', [
+                'actor_id' => $actor?->id,
+                'actor' => $actorLabel,
+                'admission_id' => $revision->admission_id,
+                'admission_code' => $revision->admission?->code,
+                'national_id' => $revision->admission?->formattedIdNumber(),
+                'applicant_name' => $revision->admission?->fullName(),
+                'document_type' => $revision->typeEnum()->label(),
+                'document_type_key' => $revision->type,
+                'original_name' => $revision->original_name,
+                'path' => $path,
+                'disk' => $diskName,
+                'revision' => true,
+                'deleted_at' => $occurredAt,
+            ], 'warning');
+        }
+
+        if ($documents->isEmpty() && $revisions->isEmpty()) {
+            $this->audit->log('Documento eliminado permanentemente del directorio', [
+                'actor_id' => $actor?->id,
+                'actor' => $actorLabel,
+                'path' => $path,
+                'disk' => $diskName,
+                'deleted_at' => $occurredAt,
+            ], 'warning');
+        }
     }
 
     /**

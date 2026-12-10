@@ -19,6 +19,7 @@ use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\AdmissionRecordService;
+use App\Services\AuditLogger;
 use App\Services\InitialPasswordService;
 use App\Support\AcademicOptions;
 use App\Support\AdmissionRecordStorage;
@@ -39,6 +40,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminAdmissionController extends Controller
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /**
      * Bandeja de solicitudes con filtros y resumen.
      */
@@ -283,6 +286,21 @@ class AdminAdmissionController extends Controller
         $disk = Storage::disk((string) config('admissions.documents.disk'));
 
         foreach ($admission->documents as $document) {
+            $this->audit->log('Documento de admisión/estudiante eliminado de inmediato', [
+                'actor_id' => $request->user()?->id,
+                'actor' => $request->user()?->name ?? 'Sistema automático',
+                'admission_id' => $admission->id,
+                'admission_code' => $admission->code,
+                'national_id' => $admission->formattedIdNumber(),
+                'applicant_name' => $admission->fullName(),
+                'document_type' => $document->typeLabel(),
+                'document_type_key' => $document->type,
+                'original_name' => $document->original_name,
+                'path' => $document->path,
+                'disk' => (string) config('admissions.documents.disk'),
+                'deleted_at' => now()->toISOString(),
+            ], 'warning');
+
             if ($disk->exists($document->path) && ! $disk->delete($document->path)) {
                 throw new RuntimeException('No se pudo eliminar el documento privado '.$document->original_name.'.');
             }

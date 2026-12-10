@@ -240,14 +240,18 @@ Route::prefix('administracion')->group(function () {
 
             Route::middleware('permission:backups.manage')->group(function () {
                 Route::get('respaldos', [BackupController::class, 'index'])->name('backups.index');
+                Route::get('respaldos/papelera', [BackupController::class, 'trash'])->name('backups.trash');
                 Route::post('respaldos/ejecutar', [BackupController::class, 'run'])->name('backups.run');
                 Route::post('respaldos/configuracion', [BackupController::class, 'updateSettings'])->name('backups.settings.update');
                 Route::get('respaldos/{backup}/descargar', [BackupController::class, 'download'])->name('backups.download');
+                Route::post('respaldos/{backup}/restaurar', [BackupController::class, 'restore'])->name('backups.restore')->withTrashed();
+                Route::delete('respaldos/{backup}/permanente', [BackupController::class, 'forceDelete'])->name('backups.force-delete')->withTrashed();
                 Route::delete('respaldos/{backup}', [BackupController::class, 'destroy'])->name('backups.destroy');
                 Route::post('respaldos/probar-conexion', [BackupController::class, 'testConnection'])->name('backups.test-connection');
 
                 Route::get('gestion-archivos', [FileBackupController::class, 'index'])->name('file-backups.index');
                 Route::post('gestion-archivos/ejecutar', [FileBackupController::class, 'run'])->name('file-backups.run');
+                Route::delete('gestion-archivos/{backup}', [FileBackupController::class, 'destroy'])->name('file-backups.destroy');
             });
 
             Route::middleware('permission:documents.directory.manage')->controller(AdminDocumentDirectoryController::class)->group(function () {

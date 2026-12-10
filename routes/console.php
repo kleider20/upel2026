@@ -18,6 +18,10 @@ if (config('database.default') === 'sqlite') {
 
 Schedule::command('documents:purge-papelera')->dailyAt('03:00')->withoutOverlapping();
 
+// EN: Permanent purge of expired backup trash entries (15/30-day retention).
+// ES: Purga permanente de respaldos vencidos en papelera (retención de 15/30 días).
+Schedule::command('backups:purge-trash')->dailyAt('04:00')->withoutOverlapping();
+
 // EN: Legacy Spatie backup schedules kept for compatibility.
 // ES: Tareas legadas de Spatie se mantienen por compatibilidad.
 Schedule::command('backup:clean')->dailyAt('01:00')->withoutOverlapping();

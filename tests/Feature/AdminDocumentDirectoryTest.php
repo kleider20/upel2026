@@ -287,3 +287,33 @@ test('la vista previa rechaza rutas que salen del directorio', function () {
         ->get(route('admin.document-directory.preview', ['path' => '../fuera/documento.pdf']))
         ->assertForbidden();
 });
+
+test('discard audita el documento con su expediente y el actor autenticado', function () {
+    $actor = directoryActor(Role::SuperAdmin);
+    $admission = directoryAdmission('12345678');
+    $document = AdmissionDocument::query()->where('admission_id', $admission->id)->firstOrFail();
+
+    $this->actingAs($actor)
+        ->post(route('admin.document-directory.discard'), ['path' => $document->path])
+        ->assertRedirect();
+
+    expect(Storage::disk('local')->exists($document->path))->toBeFalse();
+
+    $log = DB::table('system_logs')
+        ->where('message', 'Documento de admisión/estudiante eliminado de inmediato')
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull();
+
+    $context = json_decode((string) $log->context, true);
+
+    expect($context['actor'])->toBe($actor->name)
+        ->and($context['actor_id'])->toBe($actor->id)
+        ->and($context['admission_id'])->toBe($admission->id)
+        ->and($context['national_id'])->toBe($admission->formattedIdNumber())
+        ->and($context['applicant_name'])->toBe($admission->fullName())
+        ->and($context['document_type'])->toBe('Cédula de identidad')
+        ->and($context['path'])->toBe($document->path)
+        ->and($context['disk'])->toBe('local');
+});

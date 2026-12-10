@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { CalendarClock, Clock3, Database, FolderArchive, HardDrive, Save, ShieldCheck } from 'lucide-react';
+import { CalendarClock, Clock3, Database, FolderArchive, HardDrive, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
 
@@ -11,6 +11,7 @@ type Props = {
         retention_count: number;
         auto_files: 'none' | 'private' | 'public' | 'both';
         disk: string;
+        trash_retention_days: 15 | 30;
         disk_label: string;
     };
     disk_options: Array<{ value: 'local' | 'b2'; label: string; description: string }>;
@@ -24,6 +25,7 @@ type Props = {
         database: number;
         files_private: number;
         files_public: number;
+        trashed: number;
         last_backup_at: string | null;
     };
 };
@@ -49,6 +51,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
         retention_count: settings.retention_count,
         auto_files: settings.auto_files ?? 'both',
         disk: settings.disk === 'backup' ? 'local' : (settings.disk as 'local' | 'b2'),
+        trash_retention_days: settings.trash_retention_days,
     });
 
     const saveSettings = (e: React.FormEvent) => {
@@ -80,6 +83,13 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                             >
                                 <FolderArchive className="h-4 w-4" />
                                 Gestión de archivos
+                            </Link>
+                            <Link
+                                href="/administracion/panel/respaldos/papelera"
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                Papelera ({summary.trashed})
                             </Link>
                         </div>
                     }
@@ -180,6 +190,21 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                                 <p className="mt-1 text-[0.65rem] text-muted-foreground">Últimos N respaldos completados a conservar por tipo.</p>
                             </div>
 
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Retención de papelera</label>
+                                <select
+                                    value={form.data.trash_retention_days}
+                                    onChange={(e) => form.setData('trash_retention_days', Number(e.target.value) as 15 | 30)}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                >
+                                    <option value={15}>15 días</option>
+                                    <option value={30}>30 días</option>
+                                </select>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">
+                                    Tiempo que un respaldo permanece en la papelera antes de eliminarse permanentemente.
+                                </p>
+                            </div>
+
                             <div className="flex items-end sm:col-span-2">
                                 <button
                                     type="submit"
@@ -240,6 +265,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                             <p className="mt-1">BD: {summary.database} completado(s).</p>
                             <p>Private: {summary.files_private} completado(s).</p>
                             <p>Public: {summary.files_public} completado(s).</p>
+                            <p>En papelera: {summary.trashed} respaldo(s).</p>
                         </div>
                     </section>
                 </div>

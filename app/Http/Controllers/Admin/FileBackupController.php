@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\SystemBackup;
 use App\Services\AuditLogger;
+use App\Services\BackupTrashService;
 use App\Services\DatabaseBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class FileBackupController extends Controller
 {
     public function __construct(
         private readonly DatabaseBackupService $backups,
+        private readonly BackupTrashService $trash,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -53,8 +55,10 @@ class FileBackupController extends Controller
                     'user_name' => $backup->user?->name,
                     'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
                     'download_url' => route('admin.backups.download', $backup),
-                    'delete_url' => route('admin.backups.destroy', $backup),
+                    'delete_url' => route('admin.file-backups.destroy', $backup),
                 ])->values()->all(),
+            'trashed_count' => SystemBackup::query()->onlyTrashed()->whereIn('type', ['files_private', 'files_public'])->count(),
+            'trash_url' => route('admin.backups.trash'),
         ]);
     }
 
@@ -103,6 +107,16 @@ class FileBackupController extends Controller
         }
 
         return back()->with('success', 'Respaldo(s) de archivos creado(s) correctamente: '.implode(', ', $created).'.');
+    }
+
+    public function destroy(Request $request, SystemBackup $backup): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+        abort_unless(in_array($backup->type, ['files_private', 'files_public'], true), 404);
+
+        $this->trash->trash($backup, $request->user());
+
+        return back()->with('success', 'Respaldo de archivos enviado a la papelera.');
     }
 
     private function authorizeBackups(Request $request): void

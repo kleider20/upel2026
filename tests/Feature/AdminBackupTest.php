@@ -7,6 +7,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\DatabaseBackupService;
 use Database\Seeders\Core\RolePermissionSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role as SpatieRole;
 
@@ -105,7 +106,7 @@ test('superadmin can download a backup', function () {
         ->assertDownload('test.sql.gz');
 });
 
-test('superadmin can delete a backup file and history record', function () {
+test('superadmin can send a backup to the trash without deleting its file', function () {
     Storage::fake('b2');
     Storage::disk('b2')->put('backups/database/delete-me.sql.gz', 'backup-content');
 
@@ -127,8 +128,14 @@ test('superadmin can delete a backup file and history record', function () {
         ->assertRedirect()
         ->assertSessionHas('success');
 
-    Storage::disk('b2')->assertMissing('backups/database/delete-me.sql.gz');
-    expect(SystemBackup::query()->whereKey($backup->id)->exists())->toBeFalse();
+    Storage::disk('b2')->assertExists('backups/database/delete-me.sql.gz');
+
+    $trashed = SystemBackup::query()->withTrashed()->findOrFail($backup->id);
+
+    expect($trashed->trashed())->toBeTrue()
+        ->and($trashed->deleted_by)->toBe($superAdmin->id)
+        ->and($trashed->purge_after)->not->toBeNull()
+        ->and($trashed->purge_after?->isSameDay(now()->addDays(30)))->toBeTrue();
 });
 
 test('superadmin can save automatic backup settings', function () {
@@ -143,6 +150,7 @@ test('superadmin can save automatic backup settings', function () {
             'retention_count' => 20,
             'auto_files' => 'both',
             'disk' => 'b2',
+            'trash_retention_days' => 15,
         ])
         ->assertRedirect()
         ->assertSessionHas('success');
@@ -153,7 +161,8 @@ test('superadmin can save automatic backup settings', function () {
         ->and(SystemSetting::get('backup_retention_count'))->toBe('20')
         ->and(SystemSetting::get('backup_auto_files'))->toBe('both')
         ->and(SystemSetting::get('backup_disk'))->toBe('b2')
-        ->and(SystemSetting::get('backup_disk_explicit'))->toBe('true');
+        ->and(SystemSetting::get('backup_disk_explicit'))->toBe('true')
+        ->and(SystemSetting::get('backup_trash_retention_days'))->toBe('15');
 });
 
 test('automatic backup run applies retention policy', function () {
@@ -310,4 +319,148 @@ test('explicit backup disk setting overrides env default', function () {
     SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
     expect(app(DatabaseBackupService::class)->diskName())->toBe('backup');
+});
+
+test('superadmin can open the backups trash page', function () {
+    Storage::fake('b2');
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'trash-me.zip',
+        'type' => 'database',
+        'disk' => 'b2',
+        'path' => 'backup/database/trash-me.zip',
+        'size_bytes' => 10,
+        'origin' => 'manual',
+        'status' => 'completed',
+        'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)->delete(route('admin.backups.destroy', $backup));
+    $this->actingAs($superAdmin)->get(route('admin.backups.trash'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/backups/trash')
+            ->has('backups', 1)
+            ->where('retention_days', 30)
+            ->where('backups.0.name', 'trash-me.zip')
+            ->where('backups.0.created_by', $superAdmin->name)
+            ->where('backups.0.deleted_by', $superAdmin->name));
+});
+
+test('superadmin can restore a backup from the trash', function () {
+    Storage::fake('b2');
+    Storage::disk('b2')->put('backup/database/restore-me.zip', 'zip-content');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'restore-me.zip',
+        'type' => 'database',
+        'disk' => 'b2',
+        'path' => 'backup/database/restore-me.zip',
+        'size_bytes' => 11,
+        'origin' => 'manual',
+        'status' => 'completed',
+        'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)->delete(route('admin.backups.destroy', $backup));
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.backups.restore', $backup->id))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $restored = SystemBackup::query()->findOrFail($backup->id);
+
+    expect($restored->trashed())->toBeFalse()
+        ->and($restored->deleted_by)->toBeNull()
+        ->and($restored->purge_after)->toBeNull()
+        ->and(Storage::disk('b2')->exists('backup/database/restore-me.zip'))->toBeTrue();
+});
+
+test('superadmin can permanently delete a trashed backup and audit the actor', function () {
+    Storage::fake('b2');
+    Storage::disk('b2')->put('backup/database/purge-me.zip', 'zip-content');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'purge-me.zip',
+        'type' => 'database',
+        'disk' => 'b2',
+        'path' => 'backup/database/purge-me.zip',
+        'size_bytes' => 11,
+        'origin' => 'manual',
+        'status' => 'completed',
+        'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)->delete(route('admin.backups.destroy', $backup));
+
+    $this->actingAs($superAdmin)
+        ->delete(route('admin.backups.force-delete', $backup->id))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(SystemBackup::query()->withTrashed()->whereKey($backup->id)->exists())->toBeFalse()
+        ->and(Storage::disk('b2')->exists('backup/database/purge-me.zip'))->toBeFalse();
+
+    $log = DB::table('system_logs')
+        ->where('message', 'Respaldo eliminado permanentemente')
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull();
+
+    $context = json_decode((string) $log->context, true);
+
+    expect($context['actor'])->toBe($superAdmin->name)
+        ->and($context['name'])->toBe('purge-me.zip')
+        ->and($context['disk'])->toBe('b2')
+        ->and($context['path'])->toBe('backup/database/purge-me.zip');
+});
+
+test('backups purge command deletes expired trash entries as system actor', function () {
+    Storage::fake('b2');
+    Storage::disk('b2')->put('backup/database/expired.zip', 'zip-content');
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'expired.zip',
+        'type' => 'database',
+        'disk' => 'b2',
+        'path' => 'backup/database/expired.zip',
+        'size_bytes' => 10,
+        'origin' => 'automatic',
+        'status' => 'completed',
+        'user_id' => null,
+    ]);
+
+    $backup->forceFill([
+        'deleted_by' => null,
+        'purge_after' => now()->subDay(),
+    ])->save();
+    $backup->delete();
+
+    $this->artisan('backups:purge-trash')->assertSuccessful();
+
+    expect(SystemBackup::query()->withTrashed()->whereKey($backup->id)->exists())->toBeFalse()
+        ->and(Storage::disk('b2')->exists('backup/database/expired.zip'))->toBeFalse();
+
+    $log = DB::table('system_logs')
+        ->where('message', 'Respaldo eliminado permanentemente')
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull();
+
+    $context = json_decode((string) $log->context, true);
+
+    expect($context['actor'])->toBe('Sistema automático')
+        ->and($context['actor_id'])->toBeNull()
+        ->and($context['name'])->toBe('expired.zip');
 });

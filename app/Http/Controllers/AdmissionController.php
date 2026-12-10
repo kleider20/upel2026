@@ -18,6 +18,7 @@ use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\State;
 use App\Services\AdmissionRecordService;
+use App\Services\AuditLogger;
 use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
@@ -39,6 +40,7 @@ class AdmissionController extends Controller
     public function __construct(
         private AdmissionWindow $window,
         private AdmissionRecordService $records,
+        private AuditLogger $audit,
     ) {}
 
     /**
@@ -357,7 +359,26 @@ class AdmissionController extends Controller
         // EN: Tolerate already-deleted records (stale link / double click).
         // ES: Tolera registros ya eliminados (enlace viejo / doble clic).
         if (! $document->trashed()) {
-            Storage::disk((string) config('admissions.documents.disk'))->delete($document->path);
+            $diskName = (string) config('admissions.documents.disk');
+            Storage::disk($diskName)->delete($document->path);
+
+            // EN: The signed tracking link has no authenticated user; record it explicitly.
+            // ES: El enlace firmado de seguimiento no tiene usuario autenticado; se registra explícitamente.
+            $this->audit->log('Documento de admisión/estudiante eliminado de inmediato', [
+                'actor' => 'Aspirante (enlace de seguimiento)',
+                'actor_id' => null,
+                'admission_id' => $admission->id,
+                'admission_code' => $admission->code,
+                'national_id' => $admission->formattedIdNumber(),
+                'applicant_name' => $admission->fullName(),
+                'document_type' => $document->typeLabel(),
+                'document_type_key' => $document->type,
+                'original_name' => $document->original_name,
+                'path' => $document->path,
+                'disk' => $diskName,
+                'deleted_at' => now()->toISOString(),
+            ], 'warning');
+
             $document->delete();
         }
 

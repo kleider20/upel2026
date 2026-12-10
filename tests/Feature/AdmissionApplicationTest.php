@@ -16,6 +16,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -1013,6 +1014,24 @@ test('el aspirante can delete un documento para reemplazarlo', function () {
 
     expect($admission->documents()->count())->toBe(0);
     Storage::disk('local')->assertMissing($path);
+
+    $log = DB::table('system_logs')
+        ->where('message', 'Documento de admisión/estudiante eliminado de inmediato')
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull();
+
+    $context = json_decode((string) $log->context, true);
+
+    expect($context['actor'])->toBe('Aspirante (enlace de seguimiento)')
+        ->and($context['actor_id'])->toBeNull()
+        ->and($context['admission_id'])->toBe($admission->id)
+        ->and($context['national_id'])->toBe($admission->formattedIdNumber())
+        ->and($context['applicant_name'])->toBe($admission->fullName())
+        ->and($context['document_type'])->toBe('Cédula de identidad')
+        ->and($context['path'])->toBe($path)
+        ->and($context['disk'])->toBe('local');
 });
 
 test('la solicitud convertida muestra el acceso del estudiante en el seguimiento', function () {
