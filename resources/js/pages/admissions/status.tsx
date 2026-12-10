@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -32,7 +32,6 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { ToastBanner, type ToastBannerTone } from '@/components/ui/toast-banner';
 import {
     create as admissionCreate,
     lookup as admissionLookup,
@@ -335,21 +334,8 @@ function AdmissionDetailView({
         document: null,
     });
 
-    const { flash } = usePage<{ flash?: { success?: string; error?: string; status?: string } }>().props;
-    const [toast, setToast] = useState<{ message: string; tone: ToastBannerTone } | null>(null);
     const [documentToDelete, setDocumentToDelete] = useState<AdmissionDocumentRow | null>(null);
     const [deletingDocument, setDeletingDocument] = useState(false);
-
-    useEffect(() => {
-        const success = flash?.success ?? flash?.status;
-        if (success) {
-            setToast({ message: success, tone: 'success' });
-            return;
-        }
-        if (flash?.error) {
-            setToast({ message: flash.error, tone: 'error' });
-        }
-    }, [flash?.success, flash?.status, flash?.error]);
 
     useEffect(() => {
         if (advanceAfterUploadRef.current) {
@@ -438,9 +424,8 @@ function AdmissionDetailView({
                     fileInputRef.current.value = '';
                 }
             },
-            onError: (errors) => {
-                const message = errors.document ?? errors.type ?? 'No se pudo cargar el documento.';
-                setToast({ message, tone: 'error' });
+            onError: () => {
+                // Global flash/toast handles feedback. / El toast global maneja la retroalimentación.
             },
         });
     };
@@ -466,7 +451,6 @@ function AdmissionDetailView({
             },
             onError: () => {
                 setDeletingDocument(false);
-                setToast({ message: 'No se pudo eliminar el documento.', tone: 'error' });
             },
             onFinish: () => setDeletingDocument(false),
         });
@@ -499,12 +483,6 @@ function AdmissionDetailView({
     return (
         <>
             <Head title={`Solicitud ${admission.code}`} />
-
-            <ToastBanner
-                message={toast?.message ?? null}
-                tone={toast?.tone}
-                onClose={() => setToast(null)}
-            />
 
             <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

@@ -1,28 +1,46 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import { toast } from 'sonner';
+import { ToastBanner, type ToastBannerTone } from '@/components/ui/toast-banner';
 import type { Flash } from '@/types';
 
-const PAGES_WITH_OWN_FLASH_UI = new Set(['admissions/status']);
+type FlashWithStatus = Flash & { status?: string | null };
 
-/** Shows backend flash messages with the notification system. | Muestra los mensajes flash del backend con el sistema de notificaciones. */
+/**
+ * Global flash toast renderer using the unified ToastBanner.
+ * Renderizador global de toasts flash usando el ToastBanner unificado.
+ */
 export function FlashMessages() {
-    const page = usePage<{ flash?: Flash }>();
-    const { flash } = page.props;
+    const { flash } = usePage<{ flash?: FlashWithStatus }>().props;
+    const [toast, setToast] = useState<{ message: string; tone: ToastBannerTone } | null>(null);
+    const lastKeyRef = useRef<string>('');
 
     useEffect(() => {
-        if (PAGES_WITH_OWN_FLASH_UI.has(page.component)) {
+        const success = flash?.success ?? flash?.status ?? null;
+        const error = flash?.error ?? null;
+        const message = success ?? error;
+        const tone: ToastBannerTone = success ? 'success' : 'error';
+        const key = message ? `${tone}:${message}` : '';
+
+        if (!message) {
+            lastKeyRef.current = '';
             return;
         }
 
-        if (flash?.success) {
-            toast.success(flash.success);
+        // Avoid repeating the same toast across Inertia navigations/renders.
+        // Evita repetir el mismo toast en navegaciones/renders de Inertia.
+        if (key === lastKeyRef.current) {
+            return;
         }
 
-        if (flash?.error) {
-            toast.error(flash.error);
-        }
-    }, [flash?.error, flash?.success, page.component]);
+        lastKeyRef.current = key;
+        setToast({ message, tone });
+    }, [flash?.error, flash?.status, flash?.success]);
 
-    return null;
+    return (
+        <ToastBanner
+            message={toast?.message ?? null}
+            tone={toast?.tone}
+            onClose={() => setToast(null)}
+        />
+    );
 }
