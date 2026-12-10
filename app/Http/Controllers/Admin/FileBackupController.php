@@ -29,11 +29,21 @@ class FileBackupController extends Controller
         $this->authorizeBackups($request);
 
         $disk = $this->backups->diskName();
+        $documentsMode = StorageModeResolver::documentsMode();
+        $documentsBucket = (string) config('filesystems.disks.b2_documents.bucket', 'upel2026-private');
+
+        // EN: Resolve the human-readable document storage origin from the real storage mode.
+        // ES: Resuelve el origen legible del almacenamiento documental desde el modo real de almacenamiento.
+        $documentDiskLabel = match ($documentsMode) {
+            StorageModeResolver::MODE_B2 => "Backblaze B2 · {$documentsBucket}",
+            StorageModeResolver::MODE_BOTH => 'Ambos (Local + Backblaze B2)',
+            default => 'Local (storage/app/private & public)',
+        };
 
         return Inertia::render('admin/file-backups/index', [
             'disk' => $disk,
             'disk_label' => $disk === 'local' ? 'Local (storage/app/backup)' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
-            'document_disk' => (string) config('filesystems.documents_disk', config('filesystems.default', 'local')),
+            'document_disk_label' => $documentDiskLabel,
             'backups' => SystemBackup::query()
                 ->with('user:id,name')
                 ->whereIn('type', ['files_private', 'files_public'])

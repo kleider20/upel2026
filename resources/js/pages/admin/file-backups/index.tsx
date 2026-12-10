@@ -29,7 +29,7 @@ type StorageMode = 'local' | 'b2' | 'both';
 type Props = {
     disk: string;
     disk_label: string;
-    document_disk: string;
+    document_disk_label: string;
     backups: BackupRow[];
     trashed_count: number;
     trash_url: string;
@@ -66,7 +66,7 @@ const runLabels: Record<RunType, { title: string; description: string; confirm: 
     },
 };
 
-export default function AdminFileBackupsPage({ disk_label, document_disk, backups, trashed_count, trash_url, storage_settings }: Props) {
+export default function AdminFileBackupsPage({ disk_label, document_disk_label, backups, trashed_count, trash_url, storage_settings }: Props) {
     const [runType, setRunType] = useState<RunType | null>(null);
     // EN: Defensive default prevents crashes when the Inertia payload is stale or partial.
     // ES: Valor por defecto defensivo evita fallos cuando el payload de Inertia está desactualizado o parcial.
@@ -203,7 +203,7 @@ export default function AdminFileBackupsPage({ disk_label, document_disk, backup
                                 <FolderArchive className="mt-0.5 h-4 w-4 text-upel-blue" />
                                 <div>
                                     <p className="font-semibold text-foreground">Origen de archivos</p>
-                                    <p className="text-xs text-muted-foreground">DOCUMENTS_DISK: {document_disk}</p>
+                                    <p className="text-xs text-muted-foreground">{document_disk_label}</p>
                                 </div>
                             </div>
                         </div>
