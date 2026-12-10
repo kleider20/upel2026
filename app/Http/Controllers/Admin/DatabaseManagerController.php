@@ -142,7 +142,7 @@ class DatabaseManagerController extends Controller
         try {
             $result = $this->backups->syncWithStorage('database');
 
-            return back()->with('success', "Sincronizaci?n completada. Encontrados: {$result['scanned']}. Importados: {$result['imported']}. Marcados sin archivo: {$result['marked_missing']}.");
+            return back()->with('success', "Sincronización completada. Encontrados: {$result['scanned']}. Importados: {$result['imported']}. Marcados sin archivo: {$result['marked_missing']}.");
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -170,7 +170,7 @@ class DatabaseManagerController extends Controller
             SystemSetting::set('backup_disk_explicit', 'true', 'backups');
         }
 
-        return back()->with('success', 'Configuraci?n de almacenamiento de base de datos guardada.');
+        return back()->with('success', 'Configuración de almacenamiento de base de datos guardada.');
     }
 
     public function updateConnection(UpdateDatabaseConnectionRequest $request, DatabaseConnection $connection): RedirectResponse

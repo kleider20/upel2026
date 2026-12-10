@@ -126,7 +126,7 @@ class FileBackupController extends Controller
             $imported = $private['imported'] + $public['imported'];
             $missing = $private['marked_missing'] + $public['marked_missing'];
 
-            return back()->with('success', "Sincronizaci?n completada. Encontrados: {$scanned}. Importados: {$imported}. Marcados sin archivo: {$missing}.");
+            return back()->with('success', "Sincronización completada. Encontrados: {$scanned}. Importados: {$imported}. Marcados sin archivo: {$missing}.");
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -154,9 +154,9 @@ class FileBackupController extends Controller
             SystemSetting::set('backup_disk_explicit', 'true', 'backups');
         }
 
-        $this->audit->log('Configuraci?n de almacenamiento de archivos actualizada', $validated, 'info');
+        $this->audit->log('Configuración de almacenamiento de archivos actualizada', $validated, 'info');
 
-        return back()->with('success', 'Configuraci?n de almacenamiento de archivos guardada.');
+        return back()->with('success', 'Configuración de almacenamiento de archivos guardada.');
     }
 
     public function destroy(Request $request, SystemBackup $backup): RedirectResponse

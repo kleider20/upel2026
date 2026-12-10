@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Database, Download, HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
@@ -99,68 +98,72 @@ export default function AdminDatabaseManagerPage({ connections, backups, storage
             <Head title="Gestión de base de datos" />
 
             <div className="space-y-6">
-                <PageHeader
-                    eyebrow="Sistema"
-                    title="Gestión de base de datos"
-                    description="Verifica la salud de la base de datos, crea respaldos manuales y administra el historial de respaldos de base de datos."
-                    actions={
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={() => router.post(checkHealthRoute().url, {}, { preserveScroll: true })}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <RefreshCw className="h-4 w-4" />
-                                Verificar salud
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRunOpen(true)}
-                                className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
-                            >
-                                <HardDrive className="h-4 w-4" />
-                                Crear respaldo de Base de Datos
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => router.post(syncGlobalRoute().url, {}, { preserveScroll: true })}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <Database className="h-4 w-4" />
-                                Sincronizar global
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => router.post('/administracion/panel/gestor-base-datos/sincronizar-almacenamiento', {}, { preserveScroll: true })}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <RefreshCw className="h-4 w-4" />
-                                Sincronizar con almacenamiento
-                            </button>
-                            <Link
-                                href="/administracion/panel/respaldos/papelera"
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Papelera de respaldos
-                            </Link>
-                            <Link
-                                href={adminDashboard()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <ArrowLeft className="h-4 w-4" />
-                                Volver al panel
-                            </Link>
-                        </div>
-                    }
-                />
+                <div className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
+                    <div className="w-full">
+                        <p className="text-[0.68rem] font-bold tracking-[0.18em] text-upel-blue uppercase">Sistema</p>
+                        <h1 className="mt-2 font-display text-3xl leading-tight font-bold text-upel-navy sm:text-4xl dark:text-foreground">
+                            Gestión de base de datos
+                        </h1>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                            Verifica la salud de la base de datos, crea respaldos manuales y administra el historial de respaldos de base de datos.
+                        </p>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => router.post(checkHealthRoute().url, {}, { preserveScroll: true })}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <RefreshCw className="h-4 w-4" />
+                            Verificar salud
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setRunOpen(true)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
+                        >
+                            <HardDrive className="h-4 w-4" />
+                            Crear respaldo de Base de Datos
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.post(syncGlobalRoute().url, {}, { preserveScroll: true })}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <Database className="h-4 w-4" />
+                            Sincronizar global
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.post('/administracion/panel/gestor-base-datos/sincronizar-almacenamiento', {}, { preserveScroll: true })}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <RefreshCw className="h-4 w-4" />
+                            Sincronizar con almacenamiento
+                        </button>
+                        <Link
+                            href="/administracion/panel/respaldos/papelera"
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Papelera de respaldos
+                        </Link>
+                        <Link
+                            href={adminDashboard()}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            Volver al panel
+                        </Link>
+                    </div>
+                </div>
 
                 <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
                     <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Destino de Almacenamiento de Base de Datos</h2>
-                    <p className="mt-1 text-[0.7rem] text-muted-foreground">Configura de forma independiente d?nde se guardan los snapshots/sincronizaciones y los respaldos ZIP de base de datos.</p>
+                    <p className="mt-1 text-[0.7rem] text-muted-foreground">Configura de forma independiente dónde se guardan los snapshots/sincronizaciones y los respaldos ZIP de base de datos.</p>
                     <form onSubmit={(e) => { e.preventDefault(); storageForm.post('/administracion/panel/gestor-base-datos/almacenamiento', { preserveScroll: true }); }} className="mt-4 grid gap-4 md:grid-cols-2">
                         <div>
-                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Snapshots / Sincronizaci?n de Base de Datos (database_storage_mode)</label>
+                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Snapshots / Sincronización de Base de Datos</label>
                             <select value={storageForm.data.database_storage_mode} onChange={(e) => storageForm.setData('database_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
                                 <option value="local">Local</option>
                                 <option value="b2">Backblaze B2 (respaldos-upel2026)</option>
@@ -169,7 +172,7 @@ export default function AdminDatabaseManagerPage({ connections, backups, storage
                             <p className="mt-1 text-[0.65rem] text-muted-foreground">Aplica a sincronizaciones/snapshots de base de datos.</p>
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Respaldos de Base de Datos (db_backups_storage_mode)</label>
+                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Respaldos de Base de Datos</label>
                             <select value={storageForm.data.db_backups_storage_mode} onChange={(e) => storageForm.setData('db_backups_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
                                 <option value="local">Local (storage/app/backup/database/)</option>
                                 <option value="b2">Backblaze B2 (respaldos-upel2026)</option>
@@ -179,7 +182,7 @@ export default function AdminDatabaseManagerPage({ connections, backups, storage
                         </div>
                         <div className="md:col-span-2">
                             <button type="submit" disabled={storageForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-upel-navy px-4 text-xs font-bold text-white hover:bg-upel-navy/90 disabled:opacity-60">
-                                {storageForm.processing ? 'Guardando...' : 'Guardar configuraci?n de almacenamiento'}
+                                {storageForm.processing ? 'Guardando...' : 'Guardar configuración de almacenamiento'}
                             </button>
                         </div>
                     </form>
