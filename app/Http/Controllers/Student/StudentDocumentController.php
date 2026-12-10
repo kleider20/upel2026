@@ -11,12 +11,13 @@ use App\Models\AdmissionDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use RuntimeException;
+use App\Services\OperationalDocumentStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentDocumentController extends Controller
 {
+    public function __construct(private readonly OperationalDocumentStorage $documents) {}
+
     /**
      * Carga o reemplaza un documento del expediente del estudiante autenticado.
      *
@@ -28,18 +29,11 @@ class StudentDocumentController extends Controller
 
         $type = AdmissionDocumentType::from($request->string('type')->toString());
         $file = $request->file('document');
-        $disk = (string) config('admissions.documents.disk');
 
         abort_if($file === null, 422, 'No se recibió ningún archivo.');
 
-        $path = $file->store(
-            $admission->documentsDirectoryPath().'/'.$type->value,
-            $disk,
-        );
-
-        if (! is_string($path)) {
-            throw new RuntimeException('No se pudo guardar el documento en el almacenamiento privado.');
-        }
+        $fileName = $file->getClientOriginalName() ?: ($type->value.'.bin');
+        $path = $this->documents->putFile($admission->documentsDirectoryPath().'/'.$type->value, $file, $fileName);
 
         $existing = $admission->documents()->where('type', $type->value)->first();
 
@@ -70,7 +64,7 @@ class StudentDocumentController extends Controller
         });
 
         if ($existing !== null && $existing->path !== $path) {
-            Storage::disk($disk)->delete($existing->path);
+            $this->documents->delete($existing->path);
         }
 
         return back()->with('success', 'Documento cargado correctamente. Queda pendiente de revisión.');
@@ -85,11 +79,9 @@ class StudentDocumentController extends Controller
 
         abort_unless($document->isPreviewable(), 404);
 
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
+        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no est? disponible.');
 
-        abort_unless($disk->exists($document->path), 404, 'El archivo ya no está disponible.');
-
-        return $disk->response($document->path, $document->original_name, [
+        return $this->documents->response($document->path, $document->original_name, [
             'Cache-Control' => 'private, max-age=600',
         ]);
     }
@@ -101,11 +93,9 @@ class StudentDocumentController extends Controller
     {
         $this->authorizeOwnership($request, $document);
 
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
+        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no est? disponible.');
 
-        abort_unless($disk->exists($document->path), 404, 'El archivo ya no está disponible.');
-
-        return $disk->download($document->path, $document->original_name);
+        return $this->documents->download($document->path, $document->original_name);
     }
 
     /**

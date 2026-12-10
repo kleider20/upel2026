@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SystemBackup;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\StorageModeResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -19,7 +20,34 @@ class DatabaseBackupService
      */
     public function run(string $origin = 'manual', ?User $user = null, string $type = 'database'): SystemBackup
     {
-        $diskName = $this->diskName();
+        $disks = $this->targetDisksForType($type);
+        $primary = null;
+
+        foreach ($disks as $diskName) {
+            $primary = $this->runOnDisk($diskName, $origin, $user, $type);
+        }
+
+        return $primary ?? throw new RuntimeException('No backup disk configured. | No hay disco de respaldo configurado.');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function targetDisksForType(string $type): array
+    {
+        $mode = $type === 'database'
+            ? StorageModeResolver::dbBackupsMode()
+            : StorageModeResolver::fileBackupsMode();
+
+        return match ($mode) {
+            StorageModeResolver::MODE_B2 => ['b2_backups'],
+            StorageModeResolver::MODE_BOTH => ['backup', 'b2_backups'],
+            default => [$this->diskName()],
+        };
+    }
+
+    private function runOnDisk(string $diskName, string $origin, ?User $user, string $type): SystemBackup
+    {
         $fileName = $this->fileName($type);
         $path = $this->storagePath($type, $fileName);
         $tempPath = $this->tempPath($fileName);
@@ -41,51 +69,35 @@ class DatabaseBackupService
                 'database' => $this->dumpDatabaseToZip($tempPath),
                 'files_private' => $this->dumpFilesToZip($tempPath, 'private'),
                 'files_public' => $this->dumpFilesToZip($tempPath, 'public'),
-                default => throw new RuntimeException('Unsupported backup type. | Tipo de respaldo no soportado.'),
+                default => throw new RuntimeException('Invalid backup type. | Tipo de respaldo no v?lido.'),
             };
 
             $size = is_file($tempPath) ? (int) filesize($tempPath) : 0;
             if ($size <= 0) {
-                throw new RuntimeException('Backup file is empty. | El archivo de respaldo está vacío.');
+                throw new RuntimeException('Backup file is empty. | El archivo de respaldo est? vac?o.');
             }
 
-            $stream = fopen($tempPath, 'rb');
-            if ($stream === false) {
-                throw new RuntimeException('Unable to read backup file. | No se pudo leer el archivo de respaldo.');
-            }
-
-            try {
-                Storage::disk($diskName)->put($path, $stream);
-            } finally {
-                fclose($stream);
-            }
-
-            if (! Storage::disk($diskName)->exists($path)) {
-                throw new RuntimeException('Backup upload could not be verified. | No se pudo verificar la subida del respaldo.');
-            }
-
-            $remoteSize = (int) Storage::disk($diskName)->size($path);
-            if ($remoteSize <= 0) {
-                throw new RuntimeException('Uploaded backup size is invalid. | El tamaño del respaldo subido no es válido.');
+            $stored = Storage::disk($diskName)->put($path, fopen($tempPath, 'rb'));
+            if (! $stored) {
+                throw new RuntimeException('Could not store backup on disk. | No se pudo guardar el respaldo en el disco.');
             }
 
             $record->forceFill([
+                'size_bytes' => $size,
                 'status' => 'completed',
-                'size_bytes' => $remoteSize,
                 'error_message' => null,
             ])->save();
 
             $this->applyRetention($diskName, $type);
 
-            return $record->fresh();
+            return $record;
         } catch (\Throwable $e) {
-            $message = $this->humanizeError($e);
             $record->forceFill([
                 'status' => 'failed',
-                'error_message' => mb_substr($message, 0, 1500),
+                'error_message' => $e->getMessage(),
             ])->save();
 
-            throw new RuntimeException($message, previous: $e);
+            throw $e;
         } finally {
             if (is_file($tempPath)) {
                 @unlink($tempPath);
@@ -318,7 +330,34 @@ class DatabaseBackupService
      */
     public function syncWithStorage(?string $type = null): array
     {
-        $diskName = $this->diskName();
+        $disks = $type === 'database'
+            ? StorageModeResolver::backupWriteDisks('database')
+            : ($type === null ? array_values(array_unique(array_merge(
+                StorageModeResolver::backupWriteDisks('database'),
+                StorageModeResolver::backupWriteDisks('files_private'),
+            ))) : StorageModeResolver::backupWriteDisks($type));
+
+        // EN: Ensure we also scan legacy configured disk.
+        // ES: Asegura escanear tambi?n el disco legado configurado.
+        $disks[] = $this->diskName();
+        $disks = array_values(array_unique($disks));
+
+        $totals = ['scanned' => 0, 'imported' => 0, 'marked_missing' => 0];
+        foreach ($disks as $diskName) {
+            $result = $this->syncWithStorageOnDisk($diskName, $type);
+            $totals['scanned'] += $result['scanned'];
+            $totals['imported'] += $result['imported'];
+            $totals['marked_missing'] += $result['marked_missing'];
+        }
+
+        return $totals;
+    }
+
+    /**
+     * @return array{scanned:int, imported:int, marked_missing:int}
+     */
+    private function syncWithStorageOnDisk(string $diskName, ?string $type = null): array
+    {
         $disk = Storage::disk($diskName);
         $prefixes = $this->syncPrefixes($type);
 

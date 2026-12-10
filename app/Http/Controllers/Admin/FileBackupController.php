@@ -6,9 +6,11 @@ use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\SystemBackup;
+use App\Models\SystemSetting;
 use App\Services\AuditLogger;
 use App\Services\BackupTrashService;
 use App\Services\DatabaseBackupService;
+use App\Support\StorageModeResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -59,6 +61,10 @@ class FileBackupController extends Controller
                 ])->values()->all(),
             'trashed_count' => SystemBackup::query()->onlyTrashed()->whereIn('type', ['files_private', 'files_public'])->count(),
             'trash_url' => route('admin.backups.trash'),
+            'storage_settings' => [
+                'documents_storage_mode' => StorageModeResolver::documentsMode(),
+                'file_backups_storage_mode' => StorageModeResolver::fileBackupsMode(),
+            ],
         ]);
     }
 
@@ -124,6 +130,33 @@ class FileBackupController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function updateStorageSettings(Request $request): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+
+        $validated = $request->validate([
+            'documents_storage_mode' => ['required', 'in:local,b2,both'],
+            'file_backups_storage_mode' => ['required', 'in:local,b2,both'],
+        ]);
+
+        SystemSetting::set('documents_storage_mode', $validated['documents_storage_mode'], 'storage');
+        SystemSetting::set('documents_storage_mode_explicit', 'true', 'storage');
+        SystemSetting::set('file_backups_storage_mode', $validated['file_backups_storage_mode'], 'storage');
+        SystemSetting::set('file_backups_storage_mode_explicit', 'true', 'storage');
+
+        // EN: Keep legacy backup_disk in sync when a single-disk mode is selected.
+        // ES: Mantiene backup_disk legado sincronizado cuando se selecciona un modo de un solo disco.
+        if ($validated['file_backups_storage_mode'] !== 'both') {
+            $disk = $validated['file_backups_storage_mode'] === 'b2' ? 'b2_backups' : 'local';
+            SystemSetting::set('backup_disk', $disk, 'backups');
+            SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+        }
+
+        $this->audit->log('Configuraci?n de almacenamiento de archivos actualizada', $validated, 'info');
+
+        return back()->with('success', 'Configuraci?n de almacenamiento de archivos guardada.');
     }
 
     public function destroy(Request $request, SystemBackup $backup): RedirectResponse

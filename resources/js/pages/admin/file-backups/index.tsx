@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Archive, Download, FolderArchive, FolderOpen, HardDrive, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
@@ -25,6 +25,8 @@ type BackupRow = {
     delete_url: string;
 };
 
+type StorageMode = 'local' | 'b2' | 'both';
+
 type Props = {
     disk: string;
     disk_label: string;
@@ -32,6 +34,10 @@ type Props = {
     backups: BackupRow[];
     trashed_count: number;
     trash_url: string;
+    storage_settings: {
+        documents_storage_mode: StorageMode;
+        file_backups_storage_mode: StorageMode;
+    };
 };
 
 type RunType = 'files_private' | 'files_public' | 'all';
@@ -61,8 +67,12 @@ const runLabels: Record<RunType, { title: string; description: string; confirm: 
     },
 };
 
-export default function AdminFileBackupsPage({ disk_label, document_disk, backups, trashed_count, trash_url }: Props) {
+export default function AdminFileBackupsPage({ disk_label, document_disk, backups, trashed_count, trash_url, storage_settings }: Props) {
     const [runType, setRunType] = useState<RunType | null>(null);
+    const storageForm = useForm({
+        documents_storage_mode: storage_settings.documents_storage_mode,
+        file_backups_storage_mode: storage_settings.file_backups_storage_mode,
+    });
     const [running, setRunning] = useState(false);
     const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -144,6 +154,35 @@ export default function AdminFileBackupsPage({ disk_label, document_disk, backup
                 />
 
                 <div className="grid gap-4 lg:grid-cols-3">
+                    <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card lg:col-span-3">
+                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Destino de Almacenamiento de Archivos</h2>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground">Configura de forma independiente d?nde se guardan los archivos operativos y d?nde se guardan los respaldos ZIP de archivos.</p>
+                        <form onSubmit={(e) => { e.preventDefault(); storageForm.post('/administracion/panel/gestion-archivos/almacenamiento', { preserveScroll: true }); }} className="mt-4 grid gap-4 md:grid-cols-2">
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Guardar archivos operativos (documents_storage_mode)</label>
+                                <select value={storageForm.data.documents_storage_mode} onChange={(e) => storageForm.setData('documents_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
+                                    <option value="local">Local (storage/app/private & public)</option>
+                                    <option value="b2">Backblaze B2 (upel2026-private)</option>
+                                    <option value="both">Ambos (Local + B2)</option>
+                                </select>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">Aplica a expedientes de admisi?n y estudiantes.</p>
+                            </div>
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Respaldos de archivos (file_backups_storage_mode)</label>
+                                <select value={storageForm.data.file_backups_storage_mode} onChange={(e) => storageForm.setData('file_backups_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
+                                    <option value="local">Local (storage/app/backup/archivos/)</option>
+                                    <option value="b2">Backblaze B2 (respaldos-upel2026)</option>
+                                    <option value="both">Ambos (Local + B2)</option>
+                                </select>
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">Aplica a los ZIP de private/ y public/.</p>
+                            </div>
+                            <div className="md:col-span-2">
+                                <button type="submit" disabled={storageForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-upel-navy px-4 text-xs font-bold text-white hover:bg-upel-navy/90 disabled:opacity-60">
+                                    {storageForm.processing ? 'Guardando...' : 'Guardar configuraci?n de almacenamiento'}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
                     <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card lg:col-span-2">
                         <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Accesos rápidos</h2>
                         <p className="mt-1 text-[0.7rem] text-muted-foreground">

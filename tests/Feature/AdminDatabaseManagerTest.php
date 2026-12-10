@@ -71,12 +71,13 @@ test('database manager create backup returns real error when backup fails', func
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
 
     // Force missing B2 credentials to surface a real error message.
-    config()->set('filesystems.disks.b2.key', null);
-    config()->set('filesystems.disks.b2.secret', null);
-    config()->set('filesystems.disks.b2.bucket', null);
-    config()->set('filesystems.disks.b2.region', null);
-    config()->set('filesystems.disks.b2.endpoint', null);
-    SystemSetting::set('backup_disk', 'b2', 'backups');
+    config()->set('filesystems.disks.b2_backups.key', null);
+    config()->set('filesystems.disks.b2_backups.secret', null);
+    config()->set('filesystems.disks.b2_backups.bucket', null);
+    config()->set('filesystems.disks.b2_backups.region', null);
+    config()->set('filesystems.disks.b2_backups.endpoint', null);
+    SystemSetting::set('backup_disk', 'b2_backups', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
     $response = $this->actingAs($superAdmin)
         ->from(route('admin.database-manager.index'))

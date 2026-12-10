@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Services\AdmissionRecordService;
 use App\Services\AuditLogger;
 use App\Services\InitialPasswordService;
+use App\Services\OperationalDocumentStorage;
 use App\Support\AcademicOptions;
 use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
@@ -40,7 +41,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminAdmissionController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly OperationalDocumentStorage $documents) {}
 
     /**
      * Bandeja de solicitudes con filtros y resumen.
@@ -400,13 +401,9 @@ class AdminAdmissionController extends Controller
         $cohort = AcademicPeriod::query()->where('is_active', true)->value('name');
 
         $user = DB::transaction(function () use ($admission, $codes, $cohort): User {
-            $disk = Storage::disk((string) config('admissions.documents.disk'));
-
             $studentDirectory = AdmissionRecordStorage::studentExpedienteDirectory($admission);
-            if (! $disk->exists($studentDirectory) && ! $disk->makeDirectory($studentDirectory)) {
-                throw new RuntimeException('No se pudo crear la carpeta privada del expediente estudiantil.');
-            }
-            $disk->makeDirectory(AdmissionRecordStorage::studentConstanciasDirectory($admission));
+            $this->documents->makeDirectory($studentDirectory);
+            $this->documents->makeDirectory(AdmissionRecordStorage::studentConstanciasDirectory($admission));
 
             $user = User::query()->create([
                 'name' => $admission->fullName(),

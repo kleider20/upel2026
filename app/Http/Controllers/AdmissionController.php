@@ -19,6 +19,7 @@ use App\Models\Parish;
 use App\Models\State;
 use App\Services\AdmissionRecordService;
 use App\Services\AuditLogger;
+use App\Services\OperationalDocumentStorage;
 use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
@@ -41,6 +42,7 @@ class AdmissionController extends Controller
         private AdmissionWindow $window,
         private AdmissionRecordService $records,
         private AuditLogger $audit,
+        private OperationalDocumentStorage $documents,
     ) {}
 
     /**
@@ -337,7 +339,7 @@ class AdmissionController extends Controller
         }
 
         if ($existing !== null && $existing->path !== $path) {
-            Storage::disk($disk)->delete($existing->path);
+            $this->documents->delete($existing->path);
         }
 
         return back()->with('success', 'Documento cargado correctamente. Queda pendiente de revisión.');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Database, Download, HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
@@ -43,9 +43,15 @@ type BackupRow = {
     delete_url: string;
 };
 
+type StorageMode = 'local' | 'b2' | 'both';
+
 type Props = {
     connections: Connection[];
     backups: BackupRow[];
+    storage_settings: {
+        database_storage_mode: StorageMode;
+        db_backups_storage_mode: StorageMode;
+    };
 };
 
 function humanSize(bytes: number): string {
@@ -56,8 +62,12 @@ function humanSize(bytes: number): string {
 }
 
 /** Database management panel. | Panel de gestión de base de datos. */
-export default function AdminDatabaseManagerPage({ connections, backups }: Props) {
+export default function AdminDatabaseManagerPage({ connections, backups, storage_settings }: Props) {
     const [runOpen, setRunOpen] = useState(false);
+    const storageForm = useForm({
+        database_storage_mode: storage_settings.database_storage_mode,
+        db_backups_storage_mode: storage_settings.db_backups_storage_mode,
+    });
     const [running, setRunning] = useState(false);
     const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -141,6 +151,36 @@ export default function AdminDatabaseManagerPage({ connections, backups }: Props
                         </div>
                     }
                 />
+
+                <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
+                    <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Destino de Almacenamiento de Base de Datos</h2>
+                    <p className="mt-1 text-[0.7rem] text-muted-foreground">Configura de forma independiente d?nde se guardan los snapshots/sincronizaciones y los respaldos ZIP de base de datos.</p>
+                    <form onSubmit={(e) => { e.preventDefault(); storageForm.post('/administracion/panel/gestor-base-datos/almacenamiento', { preserveScroll: true }); }} className="mt-4 grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Snapshots / Sincronizaci?n de Base de Datos (database_storage_mode)</label>
+                            <select value={storageForm.data.database_storage_mode} onChange={(e) => storageForm.setData('database_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
+                                <option value="local">Local</option>
+                                <option value="b2">Backblaze B2 (respaldos-upel2026)</option>
+                                <option value="both">Ambos (Local + B2)</option>
+                            </select>
+                            <p className="mt-1 text-[0.65rem] text-muted-foreground">Aplica a sincronizaciones/snapshots de base de datos.</p>
+                        </div>
+                        <div>
+                            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Respaldos de Base de Datos (db_backups_storage_mode)</label>
+                            <select value={storageForm.data.db_backups_storage_mode} onChange={(e) => storageForm.setData('db_backups_storage_mode', e.target.value as StorageMode)} className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted">
+                                <option value="local">Local (storage/app/backup/database/)</option>
+                                <option value="b2">Backblaze B2 (respaldos-upel2026)</option>
+                                <option value="both">Ambos (Local + B2)</option>
+                            </select>
+                            <p className="mt-1 text-[0.65rem] text-muted-foreground">Aplica a los ZIP de respaldo de base de datos.</p>
+                        </div>
+                        <div className="md:col-span-2">
+                            <button type="submit" disabled={storageForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-upel-navy px-4 text-xs font-bold text-white hover:bg-upel-navy/90 disabled:opacity-60">
+                                {storageForm.processing ? 'Guardando...' : 'Guardar configuraci?n de almacenamiento'}
+                            </button>
+                        </div>
+                    </form>
+                </section>
 
                 <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     La base principal es la única fuente de verdad. Los respaldos manuales se guardan como ZIP en <code>backup/database/</code> (local o Backblaze B2 según configuración). La sincronización global aplica al snapshot SQLite legado.

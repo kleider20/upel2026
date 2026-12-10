@@ -143,6 +143,31 @@ class DatabaseManagerController extends Controller
         }
     }
 
+    public function updateStorageSettings(Request $request): RedirectResponse
+    {
+        $this->authorize($request);
+
+        $validated = $request->validate([
+            'database_storage_mode' => ['required', 'in:local,b2,both'],
+            'db_backups_storage_mode' => ['required', 'in:local,b2,both'],
+        ]);
+
+        SystemSetting::set('database_storage_mode', $validated['database_storage_mode'], 'storage');
+        SystemSetting::set('database_storage_mode_explicit', 'true', 'storage');
+        SystemSetting::set('db_backups_storage_mode', $validated['db_backups_storage_mode'], 'storage');
+        SystemSetting::set('db_backups_storage_mode_explicit', 'true', 'storage');
+
+        // EN: Keep legacy backup_disk in sync when a single-disk mode is selected.
+        // ES: Mantiene backup_disk legado sincronizado cuando se selecciona un modo de un solo disco.
+        if ($validated['db_backups_storage_mode'] !== 'both') {
+            $disk = $validated['db_backups_storage_mode'] === 'b2' ? 'b2_backups' : 'local';
+            SystemSetting::set('backup_disk', $disk, 'backups');
+            SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+        }
+
+        return back()->with('success', 'Configuraci?n de almacenamiento de base de datos guardada.');
+    }
+
     public function updateConnection(UpdateDatabaseConnectionRequest $request, DatabaseConnection $connection): RedirectResponse
     {
         $connection->update($request->validated());

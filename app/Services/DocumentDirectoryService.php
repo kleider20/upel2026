@@ -28,14 +28,21 @@ use Throwable;
  */
 class DocumentDirectoryService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly OperationalDocumentStorage $storage) {}
 
     /**
      * Disco configurado para los documentos de admisión.
      */
     public function disk(): Filesystem
     {
-        return Storage::disk((string) config('admissions.documents.disk'));
+        $disk = $this->storage->readDisks()[0] ?? (string) config('admissions.documents.disk');
+
+        return Storage::disk($disk);
+    }
+
+    private function deleteDirectoryOnAllDisks(string $path): void
+    {
+        $this->storage->deleteDirectory($path);
     }
 
     /**
@@ -1701,18 +1708,17 @@ class DocumentDirectoryService
     public function discard(string $path, ?User $actor): void
     {
         $this->assertSafePath($path);
-        $disk = $this->disk();
-        abort_unless($disk->exists($path), 404, 'El archivo ya no existe.');
+        abort_unless($this->storage->exists($path), 404, 'El archivo ya no existe.');
 
         $documents = AdmissionDocument::query()->where('path', $path)->with('admission')->get();
         $revisions = AdmissionDocumentRevision::query()->where('path', $path)->with('admission')->get();
 
-        abort_unless($disk->delete($path), 500, 'No se pudo eliminar el archivo del disco.');
+        $this->storage->delete($path);
 
         AdmissionDocument::query()->where('path', $path)->forceDelete();
         AdmissionDocumentRevision::query()->where('path', $path)->forceDelete();
 
-        $diskName = (string) config('admissions.documents.disk');
+        $diskName = implode(',', $this->storage->writeDisks());
         $actorLabel = $actor?->name ?? 'Sistema automático';
         $occurredAt = now()->toISOString();
 
