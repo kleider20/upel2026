@@ -5,6 +5,7 @@ use Database\Seeders\Campuses\CampusSeeder;
 use Database\Seeders\StatesSeeder;
 use Database\Seeders\System\SystemSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /*
@@ -31,6 +32,10 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 pest()->beforeEach(function () {
+    // EN: Prevent tests from writing physical files to real storage.
+    // ES: Evita que las pruebas escriban archivos físicos en el almacenamiento real.
+    Storage::fake(config('admissions.documents.disk', 'local'));
+
     $this->seed(StatesSeeder::class);
     $this->seed(CampusSeeder::class);
     $this->seed(SystemSettingSeeder::class);

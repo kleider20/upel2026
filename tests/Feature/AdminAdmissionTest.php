@@ -752,6 +752,7 @@ test('an application cannot be approved with pending documents', function () {
 
 test('an application can be approved with a complete record', function () {
     Mail::fake();
+    Storage::fake('local');
 
     $admin = adminUserWithRole(Role::Admin->value);
     $admission = Admission::factory()->create();

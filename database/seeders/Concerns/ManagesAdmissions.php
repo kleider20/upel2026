@@ -32,7 +32,11 @@ trait ManagesAdmissions
         array $documents = [],
         array $documentNotes = [],
         ?int $reviewerId = null,
+        bool $persistFiles = false,
     ): Admission {
+        // EN: Seeders must never create physical files in storage.
+        // ES: Los seeders nunca deben crear archivos físicos en storage.
+        $persistFiles = false;
         $admission = Admission::query()->updateOrCreate(
             ['code' => $code],
             [
