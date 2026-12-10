@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -25,6 +25,14 @@ import {
 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { ToastBanner, type ToastBannerTone } from '@/components/ui/toast-banner';
 import {
     create as admissionCreate,
     lookup as admissionLookup,
@@ -327,6 +335,22 @@ function AdmissionDetailView({
         document: null,
     });
 
+    const { flash } = usePage<{ flash?: { success?: string; error?: string; status?: string } }>().props;
+    const [toast, setToast] = useState<{ message: string; tone: ToastBannerTone } | null>(null);
+    const [documentToDelete, setDocumentToDelete] = useState<AdmissionDocumentRow | null>(null);
+    const [deletingDocument, setDeletingDocument] = useState(false);
+
+    useEffect(() => {
+        const success = flash?.success ?? flash?.status;
+        if (success) {
+            setToast({ message: success, tone: 'success' });
+            return;
+        }
+        if (flash?.error) {
+            setToast({ message: flash.error, tone: 'error' });
+        }
+    }, [flash?.success, flash?.status, flash?.error]);
+
     useEffect(() => {
         if (advanceAfterUploadRef.current) {
             advanceAfterUploadRef.current = false;
@@ -414,21 +438,24 @@ function AdmissionDetailView({
                     fileInputRef.current.value = '';
                 }
             },
+            onError: (errors) => {
+                const message = errors.document ?? errors.type ?? 'No se pudo cargar el documento.';
+                setToast({ message, tone: 'error' });
+            },
         });
     };
 
-    const removeDocument = (document: AdmissionDocumentRow) => {
-        if (
-            !window.confirm(
-                `¿Eliminar "${document.type_label}"? Podrás subirlo de nuevo mientras la solicitud esté abierta.`,
-            )
-        ) {
+    const confirmRemoveDocument = () => {
+        if (!documentToDelete) {
             return;
         }
 
-        router.delete(document.delete_url, {
+        setDeletingDocument(true);
+        router.delete(documentToDelete.delete_url, {
             preserveScroll: true,
             onSuccess: () => {
+                setDocumentToDelete(null);
+                setDeletingDocument(false);
                 setReplacingType(null);
                 uploadForm.setData('document', null);
                 uploadForm.clearErrors();
@@ -437,6 +464,11 @@ function AdmissionDetailView({
                     fileInputRef.current.value = '';
                 }
             },
+            onError: () => {
+                setDeletingDocument(false);
+                setToast({ message: 'No se pudo eliminar el documento.', tone: 'error' });
+            },
+            onFinish: () => setDeletingDocument(false),
         });
     };
 
@@ -467,6 +499,12 @@ function AdmissionDetailView({
     return (
         <>
             <Head title={`Solicitud ${admission.code}`} />
+
+            <ToastBanner
+                message={toast?.message ?? null}
+                tone={toast?.tone}
+                onClose={() => setToast(null)}
+            />
 
             <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -969,11 +1007,7 @@ function AdmissionDetailView({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        removeDocument(
-                                                            selectedDocument,
-                                                        )
-                                                    }
+                                                    onClick={() => setDocumentToDelete(selectedDocument)}
                                                     className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-[0.68rem] font-bold text-red-600 transition-colors hover:bg-red-50"
                                                 >
                                                     <Trash2
@@ -1218,6 +1252,43 @@ function AdmissionDetailView({
                     </aside>
                 </div>
             </div>
+
+            <Dialog open={documentToDelete !== null} onOpenChange={(open) => { if (!open && !deletingDocument) setDocumentToDelete(null); }}>
+                <DialogContent className="sm:max-w-md">
+                    <div className="flex items-start gap-4">
+                        <span className="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600 ring-1 ring-red-200">
+                            <AlertTriangle className="size-5" aria-hidden="true" />
+                        </span>
+                        <div className="space-y-2">
+                            <DialogTitle className="text-base font-extrabold text-upel-navy">
+                                ¿Eliminar "{documentToDelete?.type_label}"?
+                            </DialogTitle>
+                            <DialogDescription className="text-sm leading-relaxed text-slate-600">
+                                El archivo actual será eliminado de la solicitud, pero podrás volver a subirlo mientras tu expediente siga en revisión.
+                            </DialogDescription>
+                        </div>
+                    </div>
+                    <DialogFooter className="mt-2 gap-2 sm:gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setDocumentToDelete(null)}
+                            disabled={deletingDocument}
+                            className="inline-flex items-center justify-center rounded-xl border border-upel-navy/15 px-4 py-2.5 text-sm font-bold text-upel-navy transition-colors hover:bg-slate-50 disabled:opacity-60"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={confirmRemoveDocument}
+                            disabled={deletingDocument}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-70"
+                        >
+                            {deletingDocument ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+                            {deletingDocument ? 'Eliminando...' : 'Sí, eliminar documento'}
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
