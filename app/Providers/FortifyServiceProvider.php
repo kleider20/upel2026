@@ -60,6 +60,15 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             $portal = $request->string('portal')->toString();
+
+            // EN: Super admin can only sign in from the administrative portal.
+            // ES: El superadministrador solo puede iniciar sesión desde el portal administrativo.
+            if ($portal !== Role::Admin->value && $user->hasRole(Role::SuperAdmin->value)) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => 'El superadministrador debe iniciar sesión exclusivamente desde el portal administrativo.',
+                ]);
+            }
+
             $requiredPermission = match ($portal) {
                 Role::Estudiante->value => Permission::StudentPortal->value,
                 Role::Profesor->value => Permission::ProfessorPortal->value,

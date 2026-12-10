@@ -88,6 +88,31 @@ test('students cannot authenticate through the admin portal', function () {
     $response->assertSessionHasErrors('email');
 });
 
+test('superadmin can only authenticate through the administrative portal', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(Role::SuperAdmin->value);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $superAdmin->email,
+        'password' => 'password',
+        'portal' => Role::Estudiante->value,
+    ]);
+
+    $this->assertGuest();
+    $response->assertSessionHasErrors([
+        'email' => 'El superadministrador debe iniciar sesión exclusivamente desde el portal administrativo.',
+    ]);
+
+    $adminPortalResponse = $this->post(route('login.store'), [
+        'email' => $superAdmin->email,
+        'password' => 'password',
+        'portal' => Role::Admin->value,
+    ]);
+
+    $this->assertAuthenticatedAs($superAdmin);
+    $adminPortalResponse->assertRedirect(route('admin.dashboard', absolute: false));
+});
+
 test('users with two factor enabled are redirected to two factor challenge', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 
