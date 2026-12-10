@@ -127,7 +127,9 @@ class DatabaseBackupService
                 // ES: Ignora fallos de borrado remoto; el registro se elimina igual.
             }
 
-            $backup->delete();
+            // EN: Retention is a permanent cleanup of old completed backups (not the user trash flow).
+            // ES: La retenci?n es limpieza permanente de respaldos viejos (no el flujo de papelera).
+            $backup->forceDelete();
         }
     }
 
@@ -142,13 +144,23 @@ class DatabaseBackupService
         $disk = $disk !== '' ? $disk : 'local';
 
         // EN: Map logical "local" to the Laravel disk name used for backups.
-        // ES: Mapea "local" lógico al nombre de disco Laravel usado para respaldos.
-        return $disk === 'local' ? 'backup' : $disk;
+        // ES: Mapea "local" l?gico al nombre de disco Laravel usado para respaldos.
+        if ($disk === 'local') {
+            return 'backup';
+        }
+
+        // EN: Backward compat for legacy "b2" backup disk name.
+        // ES: Compatibilidad hacia atr?s para nombre legado "b2" de respaldos.
+        if ($disk === 'b2') {
+            return 'b2_backups';
+        }
+
+        return $disk;
     }
 
     /**
-     * EN: Logical disk preference for UI/env (local|b2).
-     * ES: Preferencia lógica de disco para UI/env (local|b2).
+     * EN: Logical disk preference for UI/env (local|b2_backups).
+     * ES: Preferencia l?gica de disco para UI/env (local|b2_backups).
      */
     public function diskPreference(): string
     {
@@ -158,7 +170,21 @@ class DatabaseBackupService
             ? (string) (SystemSetting::get('backup_disk', $configuredDefault) ?: $configuredDefault)
             : $configuredDefault;
 
-        return in_array($disk, ['local', 'b2', 'backup'], true) ? ($disk === 'backup' ? 'local' : $disk) : $disk;
+        return match ($disk) {
+            'backup', 'local' => 'local',
+            'b2', 'b2_backups' => 'b2_backups',
+            default => $disk,
+        };
+    }
+
+    public static function isLocalDisk(string $disk): bool
+    {
+        return in_array($disk, ['local', 'backup'], true);
+    }
+
+    public static function isBackupsCloudDisk(string $disk): bool
+    {
+        return in_array($disk, ['b2', 'b2_backups'], true);
     }
 
     public function fileName(string $type = 'database'): string
@@ -285,30 +311,159 @@ class DatabaseBackupService
     }
 
     /**
+     * EN: Sync DB backup records with the real storage contents (bidirectional).
+     * ES: Sincroniza registros de respaldos con el contenido real del almacenamiento (bidireccional).
+     *
+     * @return array{scanned:int, imported:int, marked_missing:int}
+     */
+    public function syncWithStorage(?string $type = null): array
+    {
+        $diskName = $this->diskName();
+        $disk = Storage::disk($diskName);
+        $prefixes = $this->syncPrefixes($type);
+
+        $files = [];
+        foreach ($prefixes as $prefix) {
+            foreach ($disk->allFiles($prefix) as $file) {
+                $normalized = ltrim(str_replace('\\', '/', $file), '/');
+                if (str_ends_with(strtolower($normalized), '.zip')) {
+                    $files[$normalized] = true;
+                }
+            }
+        }
+
+        $scanned = count($files);
+        $imported = 0;
+        $markedMissing = 0;
+
+        $knownPaths = SystemBackup::query()
+            ->withTrashed()
+            ->where('disk', $diskName)
+            ->pluck('path')
+            ->all();
+        $known = array_fill_keys(array_map(static fn ($p) => ltrim(str_replace('\\', '/', (string) $p), '/'), $knownPaths), true);
+
+        foreach (array_keys($files) as $path) {
+            if (isset($known[$path])) {
+                continue;
+            }
+
+            $detectedType = $this->detectTypeFromPath($path);
+            if ($detectedType === null) {
+                continue;
+            }
+            if ($type !== null && $type !== $detectedType) {
+                continue;
+            }
+
+            $size = 0;
+            try {
+                $size = (int) $disk->size($path);
+            } catch (\Throwable) {
+                $size = 0;
+            }
+
+            SystemBackup::query()->create([
+                'name' => basename($path),
+                'type' => $detectedType,
+                'disk' => $diskName,
+                'path' => $path,
+                'size_bytes' => $size,
+                'origin' => 'automatic',
+                'status' => 'completed',
+                'error_message' => null,
+                'user_id' => null,
+            ]);
+            $imported++;
+        }
+
+        $active = SystemBackup::query()
+            ->where('disk', $diskName)
+            ->where('status', 'completed')
+            ->when($type !== null, static fn ($q) => $q->where('type', $type))
+            ->get();
+
+        foreach ($active as $backup) {
+            $path = ltrim(str_replace('\\', '/', (string) $backup->path), '/');
+            $exists = isset($files[$path]);
+
+            if (! $exists) {
+                try {
+                    $exists = $disk->exists($backup->path);
+                } catch (\Throwable) {
+                    $exists = false;
+                }
+            }
+
+            if (! $exists) {
+                $backup->forceFill([
+                    'status' => 'failed',
+                    'error_message' => 'Archivo no encontrado en almacenamiento durante la sincronizaci?n.',
+                ])->save();
+                $markedMissing++;
+            }
+        }
+
+        return [
+            'scanned' => $scanned,
+            'imported' => $imported,
+            'marked_missing' => $markedMissing,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function syncPrefixes(?string $type): array
+    {
+        return match ($type) {
+            'database' => ['backup/database'],
+            'files_private' => ['backup/archivos/private'],
+            'files_public' => ['backup/archivos/public'],
+            default => ['backup/database', 'backup/archivos/private', 'backup/archivos/public'],
+        };
+    }
+
+    private function detectTypeFromPath(string $path): ?string
+    {
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+
+        return match (true) {
+            str_starts_with($normalized, 'backup/database/') => 'database',
+            str_starts_with($normalized, 'backup/archivos/private/') => 'files_private',
+            str_starts_with($normalized, 'backup/archivos/public/') => 'files_public',
+            default => null,
+        };
+    }
+
+    /**
      * @return array{0:string,1:string}
      */
     private function sourceForFiles(string $scope): array
     {
-        $docsDisk = (string) config('admissions.documents.disk', 'local');
+        $documentsDisk = (string) config('admissions.documents.disk', config('filesystems.documents_disk', 'local'));
+        $cloudDocumentDisks = ['b2', 'b2_documents'];
 
         if ($scope === 'public') {
-            if ($docsDisk === 'b2') {
-                return ['b2', 'public'];
+            // EN: Single-bucket cloud layout stores public files under the "public/" prefix.
+            // ES: El bucket cloud ?nico guarda archivos p?blicos bajo el prefijo "public/".
+            if (in_array($documentsDisk, $cloudDocumentDisks, true)) {
+                return [$documentsDisk, 'public'];
             }
 
-            return ['public', ''];
+            return [(string) config('filesystems.documents_public_disk', 'public'), ''];
         }
 
         // private
-        if ($docsDisk === 'b2') {
-            return ['b2', 'private'];
+        if (in_array($documentsDisk, $cloudDocumentDisks, true)) {
+            return [$documentsDisk, 'private'];
         }
 
         return ['local', ''];
     }
 
     /**
-     * @param  array<string,string>  $files
+     * @param  array<string, string>  $files
      */
     private function zipFiles(string $zipPath, array $files): void
     {

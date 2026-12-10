@@ -33,9 +33,9 @@ class BackupController extends Controller
 
         $disk = $this->databaseBackups->diskName();
         $preference = $this->databaseBackups->diskPreference();
-        $b2Bucket = (string) config('filesystems.disks.b2.bucket', env('B2_BUCKET', ''));
-        $b2Region = (string) config('filesystems.disks.b2.region', env('B2_REGION', ''));
-        $b2Endpoint = (string) config('filesystems.disks.b2.endpoint', '');
+        $b2Bucket = (string) config('filesystems.disks.b2_backups.bucket', config('filesystems.disks.b2.bucket', env('B2_BACKUPS_BUCKET', env('B2_BUCKET', ''))));
+        $b2Region = (string) config('filesystems.disks.b2_backups.region', config('filesystems.disks.b2.region', env('B2_BACKUPS_REGION', env('B2_REGION', ''))));
+        $b2Endpoint = (string) config('filesystems.disks.b2_backups.endpoint', config('filesystems.disks.b2.endpoint', ''));
 
         return Inertia::render('admin/backups/index', [
             'status' => $this->backups->status(),
@@ -58,7 +58,7 @@ class BackupController extends Controller
                     'description' => 'storage/app/backup',
                 ],
                 [
-                    'value' => 'b2',
+                    'value' => 'b2_backups',
                     'label' => 'Backblaze B2 (S3)',
                     'description' => $b2Bucket !== '' ? "Bucket: {$b2Bucket}" : 'Bucket no configurado',
                 ],
@@ -136,7 +136,7 @@ class BackupController extends Controller
             'time' => ['required', 'date_format:H:i'],
             'retention_count' => ['required', 'integer', 'min:1', 'max:100'],
             'auto_files' => ['required', 'in:none,private,public,both'],
-            'disk' => ['required', 'in:local,b2'],
+            'disk' => ['required', 'in:local,b2,b2_backups'],
             'trash_retention_days' => ['required', 'integer', 'in:15,30'],
         ]);
 
@@ -145,7 +145,8 @@ class BackupController extends Controller
         SystemSetting::set('backup_time', $validated['time'], 'backups');
         SystemSetting::set('backup_retention_count', (string) $validated['retention_count'], 'backups');
         SystemSetting::set('backup_auto_files', $validated['auto_files'], 'backups');
-        SystemSetting::set('backup_disk', (string) $validated['disk'], 'backups');
+        $disk = $validated['disk'] === 'b2' ? 'b2_backups' : (string) $validated['disk'];
+        SystemSetting::set('backup_disk', $disk, 'backups');
         SystemSetting::set('backup_disk_explicit', 'true', 'backups');
         SystemSetting::set('backup_trash_retention_days', (string) $validated['trash_retention_days'], 'backups');
 
@@ -199,7 +200,7 @@ class BackupController extends Controller
                         'type' => $backup->type,
                         'type_label' => $backup->typeLabel(),
                         'disk' => $backup->disk,
-                        'disk_label' => $backup->disk === 'backup' || $backup->disk === 'local' ? 'Local' : 'Backblaze B2',
+                        'disk_label' => in_array($backup->disk, ['local', 'backup'], true) ? 'Local' : 'Backblaze B2',
                         'path' => $backup->path,
                         'size_bytes' => $backup->size_bytes,
                         'created_by' => $backup->creatorName(),

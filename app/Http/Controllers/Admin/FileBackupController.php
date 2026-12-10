@@ -44,7 +44,7 @@ class FileBackupController extends Controller
                     'type' => $backup->type,
                     'type_label' => $backup->type === 'files_public' ? 'Archivos Public' : 'Archivos Private',
                     'disk' => $backup->disk,
-                    'disk_label' => str_contains((string) $backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
+                    'disk_label' => in_array((string) $backup->disk, ['local', 'backup'], true) ? 'Local' : 'Backblaze B2',
                     'path' => $backup->path,
                     'size_bytes' => $backup->size_bytes,
                     'origin' => $backup->origin,
@@ -107,6 +107,23 @@ class FileBackupController extends Controller
         }
 
         return back()->with('success', 'Respaldo(s) de archivos creado(s) correctamente: '.implode(', ', $created).'.');
+    }
+
+    public function syncStorage(Request $request): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+
+        try {
+            $private = $this->backups->syncWithStorage('files_private');
+            $public = $this->backups->syncWithStorage('files_public');
+            $scanned = $private['scanned'] + $public['scanned'];
+            $imported = $private['imported'] + $public['imported'];
+            $missing = $private['marked_missing'] + $public['marked_missing'];
+
+            return back()->with('success', "Sincronizaci?n completada. Encontrados: {$scanned}. Importados: {$imported}. Marcados sin archivo: {$missing}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function destroy(Request $request, SystemBackup $backup): RedirectResponse

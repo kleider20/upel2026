@@ -58,9 +58,9 @@ test('non superadmins cannot access backups routes', function (RoleEnum $role) {
 ]);
 
 test('superadmin can create a manual backup on b2 disk', function () {
-    Storage::fake('b2');
-    config()->set('filesystems.disks.b2.bucket', 'respaldos-upel2026');
-    SystemSetting::set('backup_disk', 'b2', 'backups');
+    Storage::fake('b2_backups');
+    config()->set('filesystems.disks.b2_backups.bucket', 'respaldos-upel2026');
+    SystemSetting::set('backup_disk', 'b2_backups', 'backups');
     SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
     $superAdmin = User::factory()->create();
@@ -74,13 +74,13 @@ test('superadmin can create a manual backup on b2 disk', function () {
     $backup = SystemBackup::query()->first();
 
     expect($backup)->not->toBeNull()
-        ->and($backup->disk)->toBe('b2')
+        ->and($backup->disk)->toBe('b2_backups')
         ->and($backup->origin)->toBe('manual')
         ->and($backup->status)->toBe('completed')
         ->and($backup->size_bytes)->toBeGreaterThan(0)
         ->and($backup->user_id)->toBe($superAdmin->id);
 
-    Storage::disk('b2')->assertExists($backup->path);
+    Storage::disk('b2_backups')->assertExists($backup->path);
 });
 
 test('superadmin can download a backup', function () {
@@ -149,7 +149,7 @@ test('superadmin can save automatic backup settings', function () {
             'time' => '03:30',
             'retention_count' => 20,
             'auto_files' => 'both',
-            'disk' => 'b2',
+            'disk' => 'b2_backups',
             'trash_retention_days' => 15,
         ])
         ->assertRedirect()
@@ -160,7 +160,7 @@ test('superadmin can save automatic backup settings', function () {
         ->and(SystemSetting::get('backup_time'))->toBe('03:30')
         ->and(SystemSetting::get('backup_retention_count'))->toBe('20')
         ->and(SystemSetting::get('backup_auto_files'))->toBe('both')
-        ->and(SystemSetting::get('backup_disk'))->toBe('b2')
+        ->and(SystemSetting::get('backup_disk'))->toBe('b2_backups')
         ->and(SystemSetting::get('backup_disk_explicit'))->toBe('true')
         ->and(SystemSetting::get('backup_trash_retention_days'))->toBe('15');
 });
@@ -305,16 +305,16 @@ test('file backup zip excludes gitignore and backup folders', function () {
 });
 
 test('backup disk falls back to env when not explicitly configured', function () {
-    config()->set('backup.disk', 'b2');
+    config()->set('backup.disk', 'b2_backups');
     SystemSetting::query()->where('key', 'backup_disk')->delete();
     SystemSetting::query()->where('key', 'backup_disk_explicit')->delete();
 
-    expect(app(DatabaseBackupService::class)->diskName())->toBe('b2')
-        ->and(app(DatabaseBackupService::class)->diskPreference())->toBe('b2');
+    expect(app(DatabaseBackupService::class)->diskName())->toBe('b2_backups')
+        ->and(app(DatabaseBackupService::class)->diskPreference())->toBe('b2_backups');
 });
 
 test('explicit backup disk setting overrides env default', function () {
-    config()->set('backup.disk', 'b2');
+    config()->set('backup.disk', 'b2_backups');
     SystemSetting::set('backup_disk', 'local', 'backups');
     SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
@@ -463,4 +463,32 @@ test('backups purge command deletes expired trash entries as system actor', func
     expect($context['actor'])->toBe('Sistema automático')
         ->and($context['actor_id'])->toBeNull()
         ->and($context['name'])->toBe('expired.zip');
+});
+
+test('superadmin can sync backup storage and import missing db records', function () {
+    Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+    Storage::disk('backup')->put('backup/database/upel-db-2026-01-01-000000.zip', 'zip');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.database-manager.sync-storage'))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(SystemBackup::query()->where('path', 'backup/database/upel-db-2026-01-01-000000.zip')->count())->toBe(1);
+
+    Storage::disk('backup')->delete('backup/database/upel-db-2026-01-01-000000.zip');
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.database-manager.sync-storage'))
+        ->assertRedirect();
+
+    $backup = SystemBackup::query()->where('path', 'backup/database/upel-db-2026-01-01-000000.zip')->first();
+
+    expect($backup)->not->toBeNull()
+        ->and($backup->status)->toBe('failed');
 });

@@ -116,6 +116,14 @@ export default function AdminDatabaseManagerPage({ connections, backups }: Props
                                 <Database className="h-4 w-4" />
                                 Sincronizar global
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/administracion/panel/gestor-base-datos/sincronizar-almacenamiento', {}, { preserveScroll: true })}
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                            >
+                                <RefreshCw className="h-4 w-4" />
+                                Sincronizar con almacenamiento
+                            </button>
                             <Link
                                 href="/administracion/panel/respaldos/papelera"
                                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"

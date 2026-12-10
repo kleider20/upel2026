@@ -235,6 +235,7 @@ Route::prefix('administracion')->group(function () {
                 Route::post('gestor-base-datos/verificar-salud', [DatabaseManagerController::class, 'checkHealth'])->name('database-manager.check-health');
                 Route::post('gestor-base-datos/respaldo', [DatabaseManagerController::class, 'createBackup'])->name('database-manager.backup');
                 Route::post('gestor-base-datos/sincronizar-global', [DatabaseManagerController::class, 'syncGlobalBackup'])->name('database-manager.sync-global');
+                Route::post('gestor-base-datos/sincronizar-almacenamiento', [DatabaseManagerController::class, 'syncStorage'])->name('database-manager.sync-storage');
                 Route::put('gestor-base-datos/{connection}', [DatabaseManagerController::class, 'updateConnection'])->name('database-manager.update');
             });
 
@@ -251,6 +252,7 @@ Route::prefix('administracion')->group(function () {
 
                 Route::get('gestion-archivos', [FileBackupController::class, 'index'])->name('file-backups.index');
                 Route::post('gestion-archivos/ejecutar', [FileBackupController::class, 'run'])->name('file-backups.run');
+                Route::post('gestion-archivos/sincronizar', [FileBackupController::class, 'syncStorage'])->name('file-backups.sync-storage');
                 Route::delete('gestion-archivos/{backup}', [FileBackupController::class, 'destroy'])->name('file-backups.destroy');
             });
 

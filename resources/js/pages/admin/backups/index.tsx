@@ -14,7 +14,7 @@ type Props = {
         trash_retention_days: 15 | 30;
         disk_label: string;
     };
-    disk_options: Array<{ value: 'local' | 'b2'; label: string; description: string }>;
+    disk_options: Array<{ value: 'local' | 'b2_backups'; label: string; description: string }>;
     b2: {
         bucket: string;
         region: string;
@@ -50,7 +50,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
         time: settings.time,
         retention_count: settings.retention_count,
         auto_files: settings.auto_files ?? 'both',
-        disk: settings.disk === 'backup' ? 'local' : (settings.disk as 'local' | 'b2'),
+        disk: (settings.disk === 'backup' ? 'local' : (settings.disk === 'b2' ? 'b2_backups' : settings.disk)) as 'local' | 'b2_backups',
         trash_retention_days: settings.trash_retention_days,
     });
 
@@ -161,7 +161,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                                 <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Almacenamiento de respaldos</label>
                                 <select
                                     value={form.data.disk}
-                                    onChange={(e) => form.setData('disk', e.target.value as 'local' | 'b2')}
+                                    onChange={(e) => form.setData('disk', e.target.value as 'local' | 'b2_backups')}
                                     className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
                                 >
                                     {disk_options.map((option) => (
@@ -171,7 +171,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                                     ))}
                                 </select>
                                 <p className="mt-1 text-[0.65rem] text-muted-foreground">
-                                    {form.data.disk === 'b2'
+                                    {form.data.disk === 'b2_backups'
                                         ? `Backblaze B2 · Bucket: ${b2.bucket || 'no configurado'} · Endpoint: ${b2.endpoint || 'no configurado'}`
                                         : 'Local (servidor) · storage/app/backup'}
                                 </p>
@@ -233,7 +233,7 @@ export default function AdminBackupsSchedulePage({ settings, disk_options, b2, s
                                 <div>
                                     <p className="font-semibold text-foreground">Disco activo</p>
                                     <p className="text-xs text-muted-foreground">{settings.disk_label}</p>
-                                    {form.data.disk === 'b2' ? (
+                                    {form.data.disk === 'b2_backups' ? (
                                         <p className="mt-1 text-[0.65rem] text-muted-foreground">
                                             B2_BUCKET: {b2.bucket || '—'} · B2_ENDPOINT: {b2.endpoint || '—'}
                                         </p>

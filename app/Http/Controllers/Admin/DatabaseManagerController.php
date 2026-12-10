@@ -62,7 +62,7 @@ class DatabaseManagerController extends Controller
                     'id' => $backup->id,
                     'name' => $backup->name,
                     'disk' => $backup->disk,
-                    'disk_label' => str_contains((string) $backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
+                    'disk_label' => in_array((string) $backup->disk, ['local', 'backup'], true) ? 'Local' : 'Backblaze B2',
                     'path' => $backup->path,
                     'size_bytes' => $backup->size_bytes,
                     'origin' => $backup->origin,
@@ -126,6 +126,19 @@ class DatabaseManagerController extends Controller
         } catch (\Throwable $e) {
             // EN: Surface the real technical reason in the toast.
             // ES: Mostrar el motivo técnico real en el toast.
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function syncStorage(Request $request): RedirectResponse
+    {
+        $this->authorize($request);
+
+        try {
+            $result = $this->backups->syncWithStorage('database');
+
+            return back()->with('success', "Sincronizaci?n completada. Encontrados: {$result['scanned']}. Importados: {$result['imported']}. Marcados sin archivo: {$result['marked_missing']}.");
+        } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
     }

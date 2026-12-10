@@ -124,6 +124,14 @@ export default function AdminFileBackupsPage({ disk_label, document_disk, backup
                                 <Archive className="h-4 w-4" />
                                 Respaldar Todo (Private + Public)
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/administracion/panel/gestion-archivos/sincronizar', {}, { preserveScroll: true })}
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                            >
+                                <FolderArchive className="h-4 w-4" />
+                                Sincronizar con almacenamiento
+                            </button>
                             <Link
                                 href={trash_url}
                                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
