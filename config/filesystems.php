@@ -47,10 +47,11 @@ return [
             'report' => false,
         ],
 
-        // EN: Local backup root (storage/app/backup). | ES: Raíz local de respaldos (storage/app/backup).
+        // EN: Local backup root uses storage/app so keys like backup/database/* map to storage/app/backup/database/*.
+        // ES: La raíz local de respaldos usa storage/app para que claves backup/database/* queden en storage/app/backup/database/*.
         'backup' => [
             'driver' => 'local',
-            'root' => storage_path('app/backup'),
+            'root' => storage_path('app'),
             'serve' => false,
             'throw' => false,
             'report' => false,

@@ -209,12 +209,22 @@ class DatabaseBackupService
         $added = 0;
         try {
             foreach ($files as $file) {
-                if (str_starts_with($file, 'backup/')) {
+                // EN: Skip backup folders and junk files from file archives.
+                // ES: Omitir carpetas de respaldos y archivos residuales en los ZIP.
+                $normalized = ltrim(str_replace('\\', '/', $file), '/');
+                $baseName = basename($normalized);
+                if (
+                    str_starts_with($normalized, 'backup/')
+                    || str_starts_with($normalized, 'backups/')
+                    || $baseName === '.gitignore'
+                    || $baseName === '.DS_Store'
+                ) {
                     continue;
                 }
+
                 $content = $source->get($file);
-                $relative = $sourcePrefix !== '' ? ltrim(substr($file, strlen($sourcePrefix)), '/') : $file;
-                $zip->addFromString($relative !== '' ? $relative : basename($file), $content);
+                $relative = $sourcePrefix !== '' ? ltrim(substr($normalized, strlen($sourcePrefix)), '/') : $normalized;
+                $zip->addFromString($relative !== '' ? $relative : basename($normalized), $content);
                 $added++;
             }
 

@@ -248,3 +248,40 @@ test('file backups page only lists file backup types', function () {
     $items = $response->original->getData()['page']['props']['backups'];
     expect(collect($items)->pluck('type')->sort()->values()->all())->toBe(['files_private', 'files_public']);
 });
+
+test('file backup zip excludes gitignore and backup folders', function () {
+    Storage::fake('backup');
+    Storage::fake('local');
+    config()->set('filesystems.documents_disk', 'local');
+    SystemSetting::set('backup_disk', 'backup', 'backups');
+    Storage::disk('local')->put('admisiones/doc.txt', 'demo');
+    Storage::disk('local')->put('.gitignore', '*');
+    Storage::disk('local')->put('backups/old.zip', 'old');
+    Storage::disk('local')->put('backup/nested.zip', 'old2');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.file-backups.run'), ['type' => 'files_private'])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $backup = SystemBackup::query()->where('type', 'files_private')->firstOrFail();
+    expect($backup->path)->toStartWith('backup/archivos/private/')
+        ->and($backup->path)->not->toContain('backup/backup/');
+
+    $zipPath = Storage::disk('backup')->path($backup->path);
+    $zip = new ZipArchive;
+    $zip->open($zipPath);
+    $names = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $names[] = $zip->getNameIndex($i);
+    }
+    $zip->close();
+
+    expect($names)->toContain('admisiones/doc.txt')
+        ->and($names)->not->toContain('.gitignore')
+        ->and($names)->not->toContain('backups/old.zip')
+        ->and($names)->not->toContain('backup/nested.zip');
+});
