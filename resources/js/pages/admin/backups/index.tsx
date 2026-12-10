@@ -1,85 +1,83 @@
 import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    CheckCircle2,
-    CloudUpload,
-    Database,
-    HardDrive,
-    Lock,
-    RefreshCw,
-    ShieldCheck,
-} from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Clock3, Database, Download, HardDrive, Loader2, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
-import { run as runBackup, testConnection } from '@/routes/admin/backups';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
-type BackupStatus = {
-    configured: boolean;
+type BackupRow = {
+    id: number;
+    name: string;
     disk: string;
-    bucket: string;
-    endpoint: string;
-    backup_name: string;
-    encrypted: boolean;
-    connected: boolean;
-    connection_error: string | null;
-    total_backups: number;
-    total_size: number;
-    last_backup_at: string | null;
-    last_backup_human: string | null;
-    last_backup_size: number | null;
-    max_age_days: number;
-    healthy: boolean;
-    recent_backups: {
-        path: string;
-        date: string;
-        date_human: string;
-        size: number;
-    }[];
-    dumper: {
-        driver: string;
-        binary: string | null;
-        available: boolean;
-    };
-    schedule: {
-        run: string;
-        clean: string;
-        monitor: string;
-    };
+    disk_label: string;
+    path: string;
+    size_bytes: number;
+    origin: string;
+    origin_label: string;
+    status: string;
+    status_label: string;
+    error_message: string | null;
+    user_name: string | null;
+    created_at: string | null;
+    download_url: string;
+    delete_url: string;
 };
 
-function humanSize(bytes: number | null): string {
-    if (bytes === null) {
-        return '—';
-    }
+type Props = {
+    settings: {
+        enabled: boolean;
+        frequency: 'daily' | 'weekly' | 'monthly';
+        time: string;
+        retention_count: number;
+        disk: string;
+        disk_label: string;
+    };
+    backups: BackupRow[];
+};
 
-    if (bytes < 1024) {
-        return `${bytes} B`;
-    }
-
-    if (bytes < 1024 * 1024) {
-        return `${Math.round(bytes / 1024)} KB`;
-    }
-
+function humanSize(bytes: number | null | undefined): string {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Estado de los respaldos cifrados de la base de datos en Backblaze B2. */
-export default function AdminBackupsPage({ status }: { status: BackupStatus }) {
-    const [busy, setBusy] = useState<'run' | 'test' | null>(null);
+export default function AdminBackupsPage({ settings, backups }: Props) {
+    const [runOpen, setRunOpen] = useState(false);
+    const [running, setRunning] = useState(false);
+    const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-    const run = () => {
-        setBusy('run');
-        router.post(runBackup().url, {}, { preserveScroll: true, onFinish: () => setBusy(null) });
+    const form = useForm({
+        enabled: settings.enabled,
+        frequency: settings.frequency,
+        time: settings.time,
+        retention_count: settings.retention_count,
+    });
+
+    const saveSettings = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.post('/administracion/panel/respaldos/configuracion', { preserveScroll: true });
     };
 
-    const test = () => {
-        setBusy('test');
-        router.post(testConnection().url, {}, { preserveScroll: true, onFinish: () => setBusy(null) });
+    const runNow = () => {
+        setRunning(true);
+        router.post('/administracion/panel/respaldos/ejecutar', {}, {
+            preserveScroll: true,
+            onSuccess: () => setRunOpen(false),
+            onFinish: () => setRunning(false),
+        });
     };
 
-    const problem =
-        !status.configured || !status.connected || !status.encrypted || !status.dumper.available;
+    const confirmDelete = () => {
+        if (!backupToDelete) return;
+        setDeleting(true);
+        router.delete(backupToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setBackupToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
+    };
 
     return (
         <>
@@ -88,224 +86,199 @@ export default function AdminBackupsPage({ status }: { status: BackupStatus }) {
             <div className="space-y-6">
                 <PageHeader
                     eyebrow="Sistema"
-                    title="Respaldos cifrados"
-                    description="Copia diaria de la base de datos en Backblaze B2. Los expedientes se protegen aparte con versionado y Object Lock."
+                    title="Respaldos de base de datos"
+                    description="Gestiona respaldos manuales y automáticos de la base de datos. En producción se almacenan en Backblaze B2; en desarrollo en disco local."
                     actions={
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                onClick={test}
-                                disabled={busy !== null}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud disabled:cursor-not-allowed disabled:opacity-60 dark:bg-card dark:text-foreground"
-                            >
-                                <RefreshCw className={`h-4 w-4 ${busy === 'test' ? 'animate-spin' : ''}`} />
-                                Probar conexión
-                            </button>
-                            <button
-                                type="button"
-                                onClick={run}
-                                disabled={busy !== null || problem}
-                                className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <CloudUpload className={`h-4 w-4 ${busy === 'run' ? 'animate-bounce' : ''}`} />
-                                Respaldar ahora
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setRunOpen(true)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90 disabled:opacity-60"
+                        >
+                            <Database className="h-4 w-4" />
+                            Crear respaldo ahora
+                        </button>
                     }
                 />
 
-                {problem ? (
-                    <div className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        <div>
-                            <p className="font-bold">El respaldo no está operativo.</p>
-                            <p className="mt-1">
-                                {!status.configured
-                                    ? 'Faltan B2_ACCESS_KEY_ID, B2_SECRET_ACCESS_KEY, B2_BUCKET o B2_ENDPOINT en el entorno.'
-                                    : !status.encrypted
-                                      ? 'Define BACKUP_PASSWORD: el respaldo debe ir cifrado.'
-                                      : !status.dumper.available
-                                        ? `El servidor no tiene el binario ${status.dumper.binary} para volcar ${status.dumper.driver}.`
-                                        : `No se pudo leer el destino: ${status.connection_error ?? 'error desconocido'}`}
-                            </p>
-                        </div>
-                    </div>
-                ) : null}
-
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <article className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <div className="flex items-center justify-between">
-                            <p className="text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                                Último respaldo
-                            </p>
-                            <ToneBadge tone={status.healthy ? 'green' : 'red'}>
-                                {status.healthy ? 'Al día' : 'Pendiente'}
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card lg:col-span-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Configuración automática</h2>
+                                <p className="mt-1 text-[0.7rem] text-muted-foreground">Programa respaldos automáticos y define la retención.</p>
+                            </div>
+                            <ToneBadge tone={form.data.enabled ? 'green' : 'amber'}>
+                                {form.data.enabled ? 'Automático activo' : 'Automático desactivado'}
                             </ToneBadge>
                         </div>
-                        <p className="mt-3 text-lg font-extrabold text-upel-navy dark:text-foreground">
-                            {status.last_backup_human ?? 'Sin respaldos'}
-                        </p>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground">
-                            {status.last_backup_at
-                                ? new Date(status.last_backup_at).toLocaleString('es-VE')
-                                : `Se espera uno cada día; alerta tras ${status.max_age_days} día(s).`}
-                        </p>
-                    </article>
 
-                    <article className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <p className="text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                            Copias conservadas
-                        </p>
-                        <p className="mt-3 text-3xl font-extrabold text-upel-navy dark:text-foreground">
-                            {status.total_backups}
-                        </p>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground">
-                            {humanSize(status.total_size)} en total
-                        </p>
-                    </article>
+                        <form onSubmit={saveSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
+                            <label className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground sm:col-span-2">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.enabled}
+                                    onChange={(e) => form.setData('enabled', e.target.checked)}
+                                    className="size-4 rounded border-border"
+                                />
+                                Activar respaldos automáticos
+                            </label>
 
-                    <article className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <p className="text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                            Cifrado
-                        </p>
-                        <div className="mt-3 flex items-center gap-2">
-                            <Lock className="h-5 w-5 text-upel-blue" />
-                            <p className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                {status.encrypted ? 'AES activo' : 'Sin contraseña'}
-                            </p>
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Frecuencia</label>
+                                <select
+                                    value={form.data.frequency}
+                                    onChange={(e) => form.setData('frequency', e.target.value as Props['settings']['frequency'])}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                >
+                                    <option value="daily">Diario</option>
+                                    <option value="weekly">Semanal</option>
+                                    <option value="monthly">Mensual</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Hora de ejecución</label>
+                                <input
+                                    type="time"
+                                    value={form.data.time}
+                                    onChange={(e) => form.setData('time', e.target.value)}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Retención máxima</label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={100}
+                                    value={form.data.retention_count}
+                                    onChange={(e) => form.setData('retention_count', Number(e.target.value))}
+                                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm dark:bg-muted"
+                                />
+                                <p className="mt-1 text-[0.65rem] text-muted-foreground">Cantidad de respaldos completados a conservar.</p>
+                            </div>
+
+                            <div className="flex items-end">
+                                <button
+                                    type="submit"
+                                    disabled={form.processing}
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-upel-navy px-4 text-xs font-bold text-white hover:bg-upel-navy/90 disabled:opacity-60"
+                                >
+                                    {form.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                                    {form.processing ? 'Guardando...' : 'Guardar configuración'}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
+                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Estado</h2>
+                        <div className="mt-4 space-y-4 text-sm">
+                            <div className="flex items-start gap-3">
+                                <HardDrive className="mt-0.5 h-4 w-4 text-upel-blue" />
+                                <div>
+                                    <p className="font-semibold text-foreground">Disco activo</p>
+                                    <p className="text-xs text-muted-foreground">{settings.disk_label}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <Clock3 className="mt-0.5 h-4 w-4 text-upel-blue" />
+                                <div>
+                                    <p className="font-semibold text-foreground">Programación</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {form.data.enabled ? `${form.data.frequency === 'daily' ? 'Diario' : form.data.frequency === 'weekly' ? 'Semanal' : 'Mensual'} a las ${form.data.time}` : 'Desactivada'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                                <ShieldCheck className="mt-0.5 h-4 w-4 text-upel-blue" />
+                                <div>
+                                    <p className="font-semibold text-foreground">Retención</p>
+                                    <p className="text-xs text-muted-foreground">Últimos {form.data.retention_count} respaldos completados.</p>
+                                </div>
+                            </div>
                         </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground">
-                            {status.encrypted
-                                ? 'BACKUP_PASSWORD configurada.'
-                                : 'Define BACKUP_PASSWORD antes de respaldar.'}
-                        </p>
-                    </article>
-
-                    <article className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <p className="text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                            Destino
-                        </p>
-                        <div className="mt-3 flex items-center gap-2">
-                            <ShieldCheck
-                                className={`h-5 w-5 ${status.connected ? 'text-upel-green' : 'text-red-500'}`}
-                            />
-                            <p className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                {status.connected ? 'Conectado' : 'Sin conexión'}
-                            </p>
-                        </div>
-                        <p className="mt-1 truncate text-[0.7rem] text-muted-foreground" title={status.bucket}>
-                            {status.disk} · {status.bucket || 'sin bucket'}
-                        </p>
-                    </article>
+                    </section>
                 </div>
 
                 <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                        <div>
-                            <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                Últimas copias
-                            </h2>
-                            <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
-                                Prefijo {status.backup_name}/ en {status.endpoint || 'endpoint sin configurar'}
-                            </p>
-                        </div>
-                        <ToneBadge tone="navy">
-                            <Database className="mr-1 h-3.5 w-3.5" />
-                            Solo base de datos
-                        </ToneBadge>
+                    <div className="border-b border-border px-5 py-4">
+                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Historial de respaldos</h2>
+                        <p className="mt-0.5 text-[0.7rem] text-muted-foreground">Últimos respaldos registrados. Los manuales se ejecutan inmediatamente.</p>
                     </div>
-
-                    {status.recent_backups.length === 0 ? (
-                        <div className="px-5 py-10 text-center text-xs text-muted-foreground">
-                            Todavía no hay respaldos en el bucket.
-                        </div>
+                    {backups.length === 0 ? (
+                        <div className="px-5 py-10 text-center text-xs text-muted-foreground">Aún no hay respaldos registrados.</div>
                     ) : (
-                        <div className="divide-y divide-border">
-                            {status.recent_backups.map((backup) => (
-                                <div
-                                    key={backup.path}
-                                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-                                >
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <HardDrive className="h-4 w-4 shrink-0 text-upel-blue" />
-                                        <div className="min-w-0">
-                                            <p className="truncate text-xs font-bold text-upel-navy dark:text-foreground">
-                                                {backup.path.split('/').pop()}
-                                            </p>
-                                            <p className="text-[0.68rem] text-muted-foreground">
-                                                {backup.date_human}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <span className="text-[0.7rem] font-bold text-muted-foreground">
-                                        {humanSize(backup.size)}
-                                    </span>
-                                </div>
-                            ))}
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[900px] border-collapse text-left">
+                                <thead>
+                                    <tr className="bg-upel-cloud/70 dark:bg-muted/50">
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Fecha</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Archivo</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Origen</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Almacenamiento</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tamaño</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Estado</th>
+                                        <th className="px-4 py-3 text-right text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {backups.map((backup) => (
+                                        <tr key={backup.id} className="border-t border-border/70 align-middle">
+                                            <td className="px-4 py-3 text-xs text-foreground">{backup.created_at ?? '—'}</td>
+                                            <td className="px-4 py-3">
+                                                <p className="text-xs font-semibold text-foreground">{backup.name}</p>
+                                                {backup.error_message ? <p className="mt-1 max-w-md text-[0.65rem] text-red-600">{backup.error_message}</p> : null}
+                                            </td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{backup.origin_label}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{backup.disk_label}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{humanSize(backup.size_bytes)}</td>
+                                            <td className="px-4 py-3">
+                                                <ToneBadge tone={backup.status === 'completed' ? 'green' : 'red'}>{backup.status_label}</ToneBadge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div className="flex justify-end gap-2">
+                                                    {backup.status === 'completed' ? (
+                                                        <a href={backup.download_url} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted">
+                                                            <Download className="h-3.5 w-3.5" /> Descargar
+                                                        </a>
+                                                    ) : null}
+                                                    <button type="button" onClick={() => setBackupToDelete(backup)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-2 text-[0.66rem] font-bold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30">
+                                                        <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     )}
                 </section>
-
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                            Programación
-                        </h2>
-                        <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
-                            <li className="flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-upel-green" />
-                                Respaldo diario a las {status.schedule.run}.
-                            </li>
-                            <li className="flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-upel-green" />
-                                Limpieza de copias antiguas a las {status.schedule.clean}.
-                            </li>
-                            <li className="flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-upel-green" />
-                                Monitoreo de salud a las {status.schedule.monitor}.
-                            </li>
-                            <li className="flex items-center gap-2">
-                                {status.dumper.available ? (
-                                    <CheckCircle2 className="h-4 w-4 text-upel-green" />
-                                ) : (
-                                    <AlertTriangle className="h-4 w-4 text-red-500" />
-                                )}
-                                Volcado {status.dumper.driver}
-                                {status.dumper.binary ? ` con ${status.dumper.binary}` : ' nativo'}.
-                            </li>
-                        </ul>
-                    </section>
-
-                    <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
-                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                            Restauración
-                        </h2>
-                        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                            Descarga la copia desde el panel de Backblaze, descomprímela con la contraseña de
-                            <code className="mx-1 rounded bg-upel-cloud px-1 py-0.5 text-[0.68rem] dark:bg-muted">
-                                BACKUP_PASSWORD
-                            </code>
-                            y restaura el volcado en una base vacía. Hazlo con la aplicación en mantenimiento y
-                            verifica el acceso antes de reabrir el portal.
-                        </p>
-                        <p className="mt-3 text-[0.68rem] text-muted-foreground">
-                            Los expedientes y sus imágenes no viajan en este respaldo: su bucket conserva
-                            versiones anteriores y objetos bloqueados.
-                        </p>
-                    </section>
-                </div>
-
-                <p className="text-[0.68rem] text-muted-foreground">
-                    Pantalla de solo superadministración ·{' '}
-                    <button
-                        type="button"
-                        onClick={() => router.reload({ only: ['status'] })}
-                        className="font-bold text-upel-blue hover:underline"
-                    >
-                        actualizar estado
-                    </button>
-                </p>
             </div>
+
+            <ConfirmDialog
+                open={runOpen}
+                onOpenChange={setRunOpen}
+                title="¿Crear respaldo ahora?"
+                description="Se generará un respaldo de la base de datos y se guardará en el disco configurado. Esto puede tardar unos segundos."
+                confirmLabel={running ? 'Creando respaldo...' : 'Sí, crear respaldo'}
+                variant="primary"
+                processing={running}
+                onConfirm={runNow}
+            />
+
+            <ConfirmDialog
+                open={backupToDelete !== null}
+                onOpenChange={(open) => { if (!open) setBackupToDelete(null); }}
+                title={backupToDelete ? `¿Eliminar respaldo "${backupToDelete.name}"?` : 'Eliminar respaldo'}
+                description="Se eliminará el archivo del respaldo del almacenamiento y su registro en el historial. Esta acción no se puede deshacer."
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar respaldo'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }

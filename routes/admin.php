@@ -240,6 +240,9 @@ Route::prefix('administracion')->group(function () {
             Route::middleware('permission:backups.manage')->group(function () {
                 Route::get('respaldos', [BackupController::class, 'index'])->name('backups.index');
                 Route::post('respaldos/ejecutar', [BackupController::class, 'run'])->name('backups.run');
+                Route::post('respaldos/configuracion', [BackupController::class, 'updateSettings'])->name('backups.settings.update');
+                Route::get('respaldos/{backup}/descargar', [BackupController::class, 'download'])->name('backups.download');
+                Route::delete('respaldos/{backup}', [BackupController::class, 'destroy'])->name('backups.destroy');
                 Route::post('respaldos/probar-conexion', [BackupController::class, 'testConnection'])->name('backups.test-connection');
             });
 
