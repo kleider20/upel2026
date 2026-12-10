@@ -377,7 +377,7 @@ export default function AdminDashboard({
                                             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-[0.68rem] font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
                                         >
                                             <BookOpen className="size-3.5" />
-                                            Ver p?nsum
+                                            Ver pénsum
                                         </Link>
                                         {can_manage_curricula ? (
                                             <Link

@@ -354,8 +354,8 @@ bajo `prefix('admin')` → `prefix('dashboard')` y las landings por núcleo en
 - No crear carpetas base nuevas sin aprobación.
 
 
-## Estandarizaci?n interna (dic 2026)
+## Estandarización interna (dic 2026)
 
-- Identificadores internos (clases, m?todos, rutas internas, columnas/tablas de sede/geograf?a, seeders) en **ingl?s**; textos visibles al usuario (UI, validaciones, correos, PDFs, rutas visibles) en **espa?ol**.
-- Tablas de sede/geograf?a normalizadas: `states`, `municipalities`, `parishes`, `campuses`, `campus_transfers`, `campus_move_operations` (con FKs `state_id/municipality_id/parish_id/campus_id` y columnas `trash_*` en documentos/admisiones).
-- Seeders organizados en ingl?s (`Database\Seeders\States/Campuses/Curricula/...`), con `CoreSeeder` para producci?n y `DatabaseSeeder` para demo.
+- Identificadores internos (clases, métodos, rutas internas, columnas/tablas de sede/geografía, seeders) en **inglés**; textos visibles al usuario (UI, validaciones, correos, PDFs, rutas visibles) en **español**.
+- Tablas de sede/geografía normalizadas: `states`, `municipalities`, `parishes`, `campuses`, `campus_transfers`, `campus_move_operations` (con FKs `state_id/municipality_id/parish_id/campus_id` y columnas `trash_*` en documentos/admisiones).
+- Seeders organizados en inglés (`Database\Seeders\States/Campuses/Curricula/...`), con `CoreSeeder` para producción y `DatabaseSeeder` para demo.

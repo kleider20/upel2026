@@ -17,6 +17,7 @@ use App\Models\HighSchool;
 use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\State;
+use App\Services\AdmissionRecordService;
 use App\Support\AdmissionRecordStorage;
 use App\Support\AdmissionTimeline;
 use App\Support\AdmissionWindow;
@@ -31,10 +32,14 @@ use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdmissionController extends Controller
 {
-    public function __construct(private AdmissionWindow $window) {}
+    public function __construct(
+        private AdmissionWindow $window,
+        private AdmissionRecordService $records,
+    ) {}
 
     /**
      * Shows the public pre-enrollment form.
@@ -225,6 +230,7 @@ class AdmissionController extends Controller
     {
         $admission->load([
             'career',
+            'campus',
             'documents' => static fn ($query) => $query->orderBy('type'),
             'documents.reviewer',
             'statusHistories.changedBy',
@@ -235,6 +241,49 @@ class AdmissionController extends Controller
             'admission' => $this->present($admission),
             'documentTypes' => AdmissionDocumentType::options(),
         ]);
+    }
+
+    /**
+     * Show the admission certificate inline.
+     * Muestra la constancia de admisión en el navegador.
+     */
+    public function certificatePreview(Admission $admission): StreamedResponse
+    {
+        return $this->certificateResponse($admission, false);
+    }
+
+    /**
+     * Download the admission certificate.
+     * Descarga la constancia de admisión.
+     */
+    public function certificateDownload(Admission $admission): StreamedResponse
+    {
+        return $this->certificateResponse($admission, true);
+    }
+
+    /**
+     * Stream the current certificate, regenerating it with the latest layout.
+     * Transmite la constancia actual, regenerándola con el diseño más reciente.
+     */
+    private function certificateResponse(Admission $admission, bool $download): StreamedResponse
+    {
+        abort_unless(
+            in_array($admission->statusEnum(), [AdmissionStatus::Aprobada, AdmissionStatus::Convertida], true),
+            404,
+            'La constancia de admisión aún no está disponible.',
+        );
+
+        $document = $this->records->storeAdmissionCertificate($admission);
+        $disk = Storage::disk((string) config('admissions.documents.disk'));
+
+        abort_unless($disk->exists($document->path), 404, 'La constancia de admisión no está disponible.');
+
+        return $download
+            ? $disk->download($document->path, $document->original_name)
+            : $disk->response($document->path, $document->original_name, [
+                'Content-Disposition' => 'inline; filename="'.$document->original_name.'"',
+                'Cache-Control' => 'private, max-age=60',
+            ]);
     }
 
     /**
@@ -288,7 +337,7 @@ class AdmissionController extends Controller
     }
 
     /**
-     * Elimina un documento mientras la solicitud est? abierta.
+     * Elimina un documento mientras la solicitud esté abierta.
      */
     public function destroyDocument(Admission $admission, AdmissionDocument $document): RedirectResponse
     {
@@ -328,6 +377,12 @@ class AdmissionController extends Controller
             'birth_date' => $admission->birth_date->format('d/m/Y'),
             'career' => $admission->career?->name,
             'career_code' => $admission->career?->code,
+            'campus' => [
+                'name' => $admission->campus?->name,
+                'contact_email' => $admission->campus?->contact_email,
+                'phone' => $admission->campus?->phone,
+                'address' => $admission->campus?->address,
+            ],
             'modality' => $admission->modalityLabel(),
             'schedule' => $admission->scheduleLabel(),
             'shift' => $admission->shiftLabel(),
@@ -338,6 +393,7 @@ class AdmissionController extends Controller
             'submitted_at' => $admission->submitted_at?->format('d/m/Y h:i A'),
             'review_notes' => $admission->review_notes,
             'can_upload' => $admission->statusEnum()->allowsDocumentUpload(),
+            'certificate' => $this->certificateAccess($admission),
             'missing_documents' => array_map(
                 static fn (AdmissionDocumentType $type): string => $type->label(),
                 $admission->missingRequiredDocuments(),
@@ -368,6 +424,36 @@ class AdmissionController extends Controller
                 ['admission' => $admission->code],
             ),
             'student' => $this->studentAccess($admission),
+        ];
+    }
+
+    /**
+     * Certificate links available for approved or converted admissions.
+     * Enlaces de la constancia disponibles para solicitudes aprobadas o convertidas.
+     *
+     * @return array{preview_url: string, download_url: string, file_name: string|null}|null
+     */
+    private function certificateAccess(Admission $admission): ?array
+    {
+        if (! in_array($admission->statusEnum(), [AdmissionStatus::Aprobada, AdmissionStatus::Convertida], true)) {
+            return null;
+        }
+
+        $days = (int) config('admissions.tracking_days');
+        $document = $admission->documents->firstWhere('type', AdmissionDocumentType::ConstanciaAdmision->value);
+
+        return [
+            'preview_url' => URL::temporarySignedRoute(
+                'admissions.certificate.preview',
+                now()->addDays($days),
+                ['admission' => $admission->code],
+            ),
+            'download_url' => URL::temporarySignedRoute(
+                'admissions.certificate.download',
+                now()->addDays($days),
+                ['admission' => $admission->code],
+            ),
+            'file_name' => $document?->original_name,
         ];
     }
 

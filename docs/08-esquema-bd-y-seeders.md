@@ -1,8 +1,8 @@
 # 08 - Esquema de BD, modelos, seeders y factories
 
-> Generado por auditor?a de c?digo real el 2026-12-06. Fuente: `php artisan db:table --json` (54 tablas), `app/Models`, `database/seeders`, `database/factories`.
+> Generado por auditoría de código real el 2026-12-06. Fuente: `php artisan db:table --json` (54 tablas), `app/Models`, `database/seeders`, `database/factories`.
 
-## 1. Tablas (columnas, ?ndices, FKs)
+## 1. Tablas (columnas, Índices, FKs)
 
 ### `academic_periods`
 
@@ -16,7 +16,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -43,7 +43,7 @@
 | `deleted_at` | `datetime` | `NULL` |  |
 | `trash_original_path` | `varchar` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -51,7 +51,7 @@
 | `admission_document_revisions_status_index` | `status` |  |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@
 | `deleted_at` | `datetime` | `NULL` |  |
 | `trash_original_path` | `varchar` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -88,7 +88,7 @@
 | `admission_documents_status_index` | `status` |  |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -108,14 +108,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `admission_status_histories_admission_id_created_at_index` | `admission_id`, `created_at` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -133,7 +133,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -177,7 +177,7 @@
 | `trash_original_folder` | `varchar` | `NULL` |  |
 | `trash_folder` | `varchar` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -188,7 +188,7 @@
 | `admissions_status_index` | `status` |  |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -220,7 +220,7 @@
 | `countdown_at` | `varchar` | `NULL` |  |
 | `countdown_label` | `varchar` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -262,7 +262,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -290,14 +290,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `campus_transfers_user_id_created_at_index` | `user_id`, `created_at` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -326,7 +326,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -335,7 +335,7 @@
 | `campuses_state_id_is_active_index` | `state_id`, `is_active` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -357,14 +357,14 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `career_offerings_career_id_modality_schedule_shift_unique` | `career_id`, `modality`, `schedule`, `shift` | compound, unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -390,14 +390,14 @@
 | `program_type` | `varchar` | `'pregrado'` | varchar |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `careers_code_unique` | `code` | unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -416,14 +416,14 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `classrooms_code_unique` | `code` | unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -449,13 +449,13 @@
 | `image_path` | `varchar` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -479,7 +479,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -497,7 +497,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -519,14 +519,14 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `enrollments_student_id_subject_id_academic_period_id_unique` | `student_id`, `subject_id`, `academic_period_id` | compound, unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -550,14 +550,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `evaluation_plan_items_evaluation_plan_id_position_unique` | `evaluation_plan_id`, `position` | compound, unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -574,14 +574,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `evaluation_plan_scores_unique` | `evaluation_plan_item_id`, `enrollment_id` | compound, unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -604,14 +604,14 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `evaluation_plans_unique` | `professor_id`, `schedule_id`, `subject_id`, `academic_period_id` | compound, unique |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -633,7 +633,7 @@
 | `exception` | `text` | `NULL` | text |
 | `failed_at` | `datetime` | `CURRENT_TIMESTAMP` | datetime |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -650,7 +650,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -684,7 +684,7 @@
 | `available_at` | `integer` | `NULL` | integer |
 | `created_at` | `integer` | `NULL` | integer |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -699,7 +699,7 @@
 | `migration` | `varchar` | `NULL` | varchar |
 | `batch` | `integer` | `NULL` | integer |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -713,7 +713,7 @@
 | `model_type` | `varchar` | `NULL` | varchar |
 | `model_id` | `integer` | `NULL` | integer |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -727,7 +727,7 @@
 | `model_type` | `varchar` | `NULL` | varchar |
 | `model_id` | `integer` | `NULL` | integer |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -744,7 +744,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -752,7 +752,7 @@
 | `municipalities_state_id_name_index` | `state_id`, `name` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -772,14 +772,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `news_post_images_news_post_id_sort_order_index` | `news_post_id`, `sort_order` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -805,14 +805,14 @@
 | `visibility` | `varchar` | `'public'` | varchar |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `news_posts_date_index` | `date` |  |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -827,7 +827,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -858,7 +858,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -866,7 +866,7 @@
 | `parishes_municipality_id_name_index` | `municipality_id`, `name` | compound |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -885,7 +885,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -893,7 +893,7 @@
 | `passkeys_user_id_index` | `user_id` |  |
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -922,13 +922,13 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -945,7 +945,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -969,7 +969,7 @@
 | `photo_path` | `varchar` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -977,7 +977,7 @@
 | `professor_profiles_employee_code_unique` | `employee_code` | unique |
 | `professor_profiles_user_id_unique` | `user_id` | unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -994,14 +994,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 | `professor_subjects_professor_id_subject_id_unique` | `professor_id`, `subject_id` | compound, unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1023,13 +1023,13 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1042,7 +1042,7 @@
 | `permission_id` | `integer` | `NULL` | integer |
 | `role_id` | `integer` | `NULL` | integer |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1059,7 +1059,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1084,7 +1084,7 @@
 | `date_times` | `text` | `NULL` |  |
 | `classroom_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1092,7 +1092,7 @@
 | `schedule_subjects_schedule_id_position_unique` | `schedule_id`, `position` | compound, unique |
 | `schedule_subjects_schedule_id_subject_id_unique` | `schedule_id`, `subject_id` | compound, unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1117,7 +1117,7 @@
 | `modality` | `varchar` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1125,7 +1125,7 @@
 | `schedules_career_id_period_cohort_study_schedule_modality_unique` | `career_id`, `period`, `cohort`, `study_schedule`, `modality` | compound, unique |
 | `schedules_career_id_period_index` | `career_id`, `period` | compound |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1154,7 +1154,7 @@
 | `updated_at` | `datetime` | `NULL` |  |
 | `principal_campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1162,7 +1162,7 @@
 | `states_code_unique` | `code` | unique |
 | `states_name_unique` | `name` | unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1195,7 +1195,7 @@
 | `avatar_path` | `varchar` | `NULL` |  |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1204,7 +1204,7 @@
 | `student_profiles_student_code_unique` | `student_code` | unique |
 | `student_profiles_user_id_unique` | `user_id` | unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1229,14 +1229,14 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 | `student_suspensions_resolution_index` | `resolution` |  |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1268,14 +1268,14 @@
 | `is_elective_slot` | `tinyint(1)` | `'0'` | tinyint |
 | `campus_id` | `integer` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 | `subjects_career_id_code_unique` | `career_id`, `code` | compound, unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1294,7 +1294,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1313,7 +1313,7 @@
 | `created_at` | `datetime` | `NULL` |  |
 | `updated_at` | `datetime` | `NULL` |  |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
@@ -1340,14 +1340,14 @@
 | `campus_id` | `integer` | `NULL` |  |
 | `sees_all_campuses` | `tinyint(1)` | `'0'` | tinyint |
 
-**?ndices**
+**Índices**
 
 | Nombre | Columnas | Atributos |
 |---|---|---|
 | `primary` | `id` | primary |
 | `users_email_unique` | `email` | unique |
 
-**Llaves for?neas**
+**Llaves foráneas**
 
 | Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
 |---|---|---|---|---|---|
@@ -1478,41 +1478,41 @@
 
 | Modelo | Tabla | Relaciones |
 |---|---|---|
-| `AcademicPeriod` | (convenci?n) | `enrollments()` (HasMany) |
-| `Admission` | (convenci?n) | `career()` (BelongsTo), `documents()` (HasMany), `revisions()` (HasMany), `statusHistories()` (HasMany), `reviewer()` (BelongsTo), `convertedUser()` (BelongsTo) |
-| `AdmissionDocument` | (convenci?n) | `admission()` (BelongsTo), `reviewer()` (BelongsTo) |
-| `AdmissionDocumentRevision` | (convenci?n) | `admission()` (BelongsTo), `reviewer()` (BelongsTo) |
-| `AdmissionStatusHistory` | (convenci?n) | `admission()` (BelongsTo), `changedBy()` (BelongsTo) |
-| `AdmissionWindowSetting` | (convenci?n) | - |
-| `BannerSlide` | (convenci?n) | - |
+| `AcademicPeriod` | (convención) | `enrollments()` (HasMany) |
+| `Admission` | (convención) | `career()` (BelongsTo), `documents()` (HasMany), `revisions()` (HasMany), `statusHistories()` (HasMany), `reviewer()` (BelongsTo), `convertedUser()` (BelongsTo) |
+| `AdmissionDocument` | (convención) | `admission()` (BelongsTo), `reviewer()` (BelongsTo) |
+| `AdmissionDocumentRevision` | (convención) | `admission()` (BelongsTo), `reviewer()` (BelongsTo) |
+| `AdmissionStatusHistory` | (convención) | `admission()` (BelongsTo), `changedBy()` (BelongsTo) |
+| `AdmissionWindowSetting` | (convención) | - |
+| `BannerSlide` | (convención) | - |
 | `Campus` | `campuses` | `state()` (BelongsTo), `municipality()` (BelongsTo), `parish()` (BelongsTo), `users()` (HasMany) |
 | `CampusMoveOperation` | `campus_move_operations` | `admission()` (BelongsTo), `user()` (BelongsTo), `actor()` (BelongsTo), `rolledBackBy()` (BelongsTo) |
-| `Career` | (convenci?n) | `subjects()` (HasMany), `offerings()` (HasMany), `studentProfiles()` (HasMany) |
-| `CareerOffering` | (convenci?n) | `career()` (BelongsTo) |
-| `Classroom` | (convenci?n) | `schedules()` (BelongsToMany) |
-| `Course` | (convenci?n) | - |
-| `DatabaseConnection` | (convenci?n) | - |
-| `Enrollment` | (convenci?n) | `student()` (BelongsTo), `subject()` (BelongsTo), `academicPeriod()` (BelongsTo), `professor()` (BelongsTo) |
-| `EnrollmentWindowSetting` | (convenci?n) | - |
-| `EvaluationPlan` | (convenci?n) | `professor()` (BelongsTo), `schedule()` (BelongsTo), `subject()` (BelongsTo), `academicPeriod()` (BelongsTo), `items()` (HasMany) |
-| `EvaluationPlanItem` | (convenci?n) | `plan()` (BelongsTo), `scores()` (HasMany) |
-| `EvaluationPlanScore` | (convenci?n) | `item()` (BelongsTo), `enrollment()` (BelongsTo) |
-| `HighSchool` | (convenci?n) | - |
+| `Career` | (convención) | `subjects()` (HasMany), `offerings()` (HasMany), `studentProfiles()` (HasMany) |
+| `CareerOffering` | (convención) | `career()` (BelongsTo) |
+| `Classroom` | (convención) | `schedules()` (BelongsToMany) |
+| `Course` | (convención) | - |
+| `DatabaseConnection` | (convención) | - |
+| `Enrollment` | (convención) | `student()` (BelongsTo), `subject()` (BelongsTo), `academicPeriod()` (BelongsTo), `professor()` (BelongsTo) |
+| `EnrollmentWindowSetting` | (convención) | - |
+| `EvaluationPlan` | (convención) | `professor()` (BelongsTo), `schedule()` (BelongsTo), `subject()` (BelongsTo), `academicPeriod()` (BelongsTo), `items()` (HasMany) |
+| `EvaluationPlanItem` | (convención) | `plan()` (BelongsTo), `scores()` (HasMany) |
+| `EvaluationPlanScore` | (convención) | `item()` (BelongsTo), `enrollment()` (BelongsTo) |
+| `HighSchool` | (convención) | - |
 | `Municipality` | `municipalities` | `state()` (BelongsTo), `parishes()` (HasMany), `campuses()` (HasMany) |
-| `NewsPost` | (convenci?n) | - |
-| `NewsPostImage` | (convenci?n) | `post()` (BelongsTo) |
-| `NewsletterSubscriber` | (convenci?n) | - |
+| `NewsPost` | (convención) | - |
+| `NewsPostImage` | (convención) | `post()` (BelongsTo) |
+| `NewsletterSubscriber` | (convención) | - |
 | `Parish` | `parishes` | `municipality()` (BelongsTo), `campuses()` (HasMany) |
-| `Payment` | (convenci?n) | `student()` (BelongsTo) |
-| `ProfessorProfile` | (convenci?n) | `user()` (BelongsTo), `subjects()` (BelongsToMany) |
-| `Program` | (convenci?n) | - |
-| `Schedule` | (convenci?n) | `career()` (BelongsTo), `subjects()` (BelongsToMany) |
+| `Payment` | (convención) | `student()` (BelongsTo) |
+| `ProfessorProfile` | (convención) | `user()` (BelongsTo), `subjects()` (BelongsToMany) |
+| `Program` | (convención) | - |
+| `Schedule` | (convención) | `career()` (BelongsTo), `subjects()` (BelongsToMany) |
 | `State` | `states` | `campuses()` (HasMany), `principalCampus()` (BelongsTo), `municipalities()` (HasMany) |
-| `StudentProfile` | (convenci?n) | `user()` (BelongsTo), `career()` (BelongsTo), `enrollments()` (HasMany), `admission()` (HasOne) |
-| `StudentSuspension` | (convenci?n) | `student()` (BelongsTo), `resolvedBy()` (BelongsTo) |
-| `Subject` | (convenci?n) | `career()` (BelongsTo), `professors()` (BelongsToMany), `enrollments()` (HasMany) |
-| `SystemSetting` | (convenci?n) | - |
-| `User` | (convenci?n) | `studentProfile()` (HasOne), `professorProfile()` (HasOne), `admission()` (HasOne), `taughtSubjects()` (BelongsToMany), `evaluationPlans()` (HasMany), `enrollments()` (HasMany), `payments()` (HasMany) |
+| `StudentProfile` | (convención) | `user()` (BelongsTo), `career()` (BelongsTo), `enrollments()` (HasMany), `admission()` (HasOne) |
+| `StudentSuspension` | (convención) | `student()` (BelongsTo), `resolvedBy()` (BelongsTo) |
+| `Subject` | (convención) | `career()` (BelongsTo), `professors()` (BelongsToMany), `enrollments()` (HasMany) |
+| `SystemSetting` | (convención) | - |
+| `User` | (convención) | `studentProfile()` (HasOne), `professorProfile()` (HasOne), `admission()` (HasOne), `taughtSubjects()` (BelongsToMany), `evaluationPlans()` (HasMany), `enrollments()` (HasMany), `payments()` (HasMany) |
 
 ## 2c. Concerns de modelos (`app/Models/Concerns`)
 
@@ -1546,9 +1546,9 @@
 - `SubjectFactory.php`
 - `UserFactory.php`
 
-## 5. Seeders: jerarqu?a y prop?sito
+## 5. Seeders: jerarquía y propósito
 
-### Orquestadores (ra?z `database/seeders`)
+### Orquestadores (raíz `database/seeders`)
 
 - `CampusesSeeder.php`
 - `CoreSeeder.php`
@@ -1560,7 +1560,7 @@
 - `StatesSeeder.php`
 - `StudentsSeeder.php`
 
-### Subcarpetas tem?ticas
+### Subcarpetas temáticas
 
 #### `Administration/`
 
@@ -1706,9 +1706,9 @@
 - `ResolvesAcademicEntities.php`
 - `SyncsRolePermissions.php`
 
-### Producci?n vs Demo
+### Producción vs Demo
 
-- **Producci?n (m?nimo):** `CoreSeeder` llama a `Core/RolePermissionSeeder`, `StatesSeeder` y `SuperAdmin/SuperAdminSeeder`. No crea sedes demo ni usuarios demo.
+- **Producción (mínimo):** `CoreSeeder` llama a `Core/RolePermissionSeeder`, `StatesSeeder` y `SuperAdmin/SuperAdminSeeder`. No crea sedes demo ni usuarios demo.
 - **Demo/desarrollo (por defecto):** `DatabaseSeeder` llama a `CoreSeeder` + seeders demo (campuses, settings, DB connections, academic/careers, banners, news, courses, classrooms, admin, students, curricula, professors, high schools, admissions).
-- **Seeders de datos de referencia geogr?fica:** `StatesSeeder` (orquestador) + `States/*` (25 entidades federales) con `Concerns/ManagesVenezuelaGeography`.
+- **Seeders de datos de referencia geográfica:** `StatesSeeder` (orquestador) + `States/*` (25 entidades federales) con `Concerns/ManagesVenezuelaGeography`.
 - **Seeders de sedes demo:** `CampusesSeeder` (orquestador) + `Campuses/CampusSeeder` (hoja). `CampusSeeder` es idempotente y no llama a `StatesSeeder`.

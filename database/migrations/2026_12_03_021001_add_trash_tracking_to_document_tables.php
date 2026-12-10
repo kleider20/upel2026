@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Add trash tracking columns to admission/document tables.
-     * ES: Agrega columnas de seguimiento de papelera a tablas de admisi?n/documentos.
+     * ES: Agrega columnas de seguimiento de papelera a tablas de admisión/documentos.
      */
     public function up(): void
     {

@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Resolves the active campus context for the current request.
- * Resuelve el contexto de sede activa para la petici?n actual.
+ * Resuelve el contexto de sede activa para la petición actual.
  */
 class ResolveCampusContext
 {

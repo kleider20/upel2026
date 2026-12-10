@@ -1572,19 +1572,6 @@ export default function AdmissionApply({
                                             message={fieldError('career_id')}
                                             className="mt-1 text-xs"
                                         />
-                                        {selectedCareer ? (
-                                            <p className="mt-2 rounded-xl bg-upel-blue/5 px-3 py-2 text-[0.7rem] font-semibold text-upel-blue">
-                                                {selectedCareer.code} ·{' '}
-                                                {
-                                                    selectedCareer.duration_periods
-                                                }{' '}
-                                                períodos ·{' '}
-                                                {selectedOfferings.length}{' '}
-                                                {selectedOfferings.length === 1
-                                                    ? 'oferta disponible'
-                                                    : 'ofertas disponibles'}
-                                            </p>
-                                        ) : null}
                                     </div>
 
                                     <div>

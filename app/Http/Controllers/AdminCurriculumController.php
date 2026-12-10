@@ -86,7 +86,7 @@ class AdminCurriculumController extends Controller
                     'tone' => 'blue',
                 ],
                 [
-                    'label' => 'Con p?nsum',
+                    'label' => 'Con pénsum',
                     'value' => (string) Subject::query()->distinct()->count('career_id'),
                     'tone' => 'green',
                 ],
@@ -191,7 +191,7 @@ class AdminCurriculumController extends Controller
         abort_unless(
             $request->user()?->can(Permission::SubjectsView->value),
             403,
-            'No tienes permiso para acceder a los p?nsums.',
+            'No tienes permiso para acceder a los pénsums.',
         );
     }
 }

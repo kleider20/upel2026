@@ -129,7 +129,16 @@ class AdmissionRecordService
 
         $fileName = AdmissionRecordStorage::studentFileName($admission, AdmissionDocumentType::ConstanciaAdmision->value, 'pdf');
         $path = $constanciasDir.'/'.$fileName;
-        $pdf = AdmissionCertificatePdf::make($admission->loadMissing('career', 'campus.state', 'campus.municipality'));
+
+        $existing = AdmissionDocument::query()
+            ->where('admission_id', $admission->id)
+            ->where('type', AdmissionDocumentType::ConstanciaAdmision->value)
+            ->first();
+
+        $pdf = AdmissionCertificatePdf::make(
+            $admission->loadMissing('career', 'campus.state', 'campus.municipality', 'reviewer'),
+            $existing?->created_at ?? now(),
+        );
 
         $disk->put($path, $pdf);
 

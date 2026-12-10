@@ -21,7 +21,7 @@ use Tests\TestCase;
 |
 | El cierre (closure) que pasas a tus funciones de prueba siempre queda vinculado a una
 | clase de caso de prueba de PHPUnit concreta. Por defecto, esa clase es
-| "PHPUnit\Framework\TestCase". Puedes cambiarla con la funci?n "pest()" para enlazar
+| "PHPUnit\Framework\TestCase". Puedes cambiarla con la función "pest()" para enlazar
 | otras clases o traits.
 |
 */
@@ -50,7 +50,7 @@ pest()->beforeEach(function () {
 |--------------------------------------------------------------------------
 |
 | Al escribir pruebas, a menudo necesitas comprobar que los valores cumplen ciertas
-| condiciones. La funci?n "expect()" te da acceso a un conjunto de m?todos de "expectativas"
+| condiciones. La función "expect()" te da acceso a un conjunto de métodos de "expectativas"
 | que puedes usar para afirmar distintas cosas. Por supuesto, puedes ampliar la API de
 | expectativas en cualquier momento.
 |
@@ -72,9 +72,9 @@ expect()->extend('toBeOne', function () {
 | Funciones
 |--------------------------------------------------------------------------
 |
-| Aunque Pest es muy potente desde el primer momento, puede que tengas c?digo de pruebas
-| espec?fico de tu proyecto que no quieras repetir en cada archivo. Aqu? tambi?n puedes
-| exponer ayudantes como funciones globales para reducir el n?mero de l?neas de c?digo en
+| Aunque Pest es muy potente desde el primer momento, puede que tengas código de pruebas
+| específico de tu proyecto que no quieras repetir en cada archivo. Aquí también puedes
+| exponer ayudantes como funciones globales para reducir el número de líneas de código en
 | tus archivos de prueba.
 |
 */

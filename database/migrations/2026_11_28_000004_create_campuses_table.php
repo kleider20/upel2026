@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Create the campuses table (UPEL academic sites).
-     * ES: Crea la tabla de sedes (n?cleos acad?micos UPEL).
+     * ES: Crea la tabla de sedes (núcleos académicos UPEL).
      */
     public function up(): void
     {

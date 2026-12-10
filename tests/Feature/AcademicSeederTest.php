@@ -4,7 +4,7 @@ use App\Models\Career;
 use Database\Seeders\Careers\AcademicSeeder;
 
 test('the four official careers are present after seeding', function () {
-    Career::factory()->create(['code' => 'ADMEDU', 'name' => 'Administraci?n Educacional']);
+    Career::factory()->create(['code' => 'ADMEDU', 'name' => 'Administración Educacional']);
 
     $this->seed(AcademicSeeder::class);
 
@@ -15,7 +15,7 @@ test('the four official careers are present after seeding', function () {
 test('historical career codes are renamed instead of duplicated', function () {
     $career = Career::factory()->create([
         'code' => 'GEOHIS',
-        'name' => 'Geograf?a e Historia',
+        'name' => 'Geografía e Historia',
     ]);
 
     $this->seed(AcademicSeeder::class);

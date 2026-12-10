@@ -125,7 +125,7 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
                 />
 
                 <section
-                    aria-label="Resumen del p?nsum"
+                    aria-label="Resumen del pénsum"
                     className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <div className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card">
@@ -186,7 +186,7 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
                             </p>
                             <p className="text-[0.68rem] text-muted-foreground">
                                 Se actualiza con las materias registradas y
-                                conserva el formato oficial del p?nsum.
+                                conserva el formato oficial del pénsum.
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">

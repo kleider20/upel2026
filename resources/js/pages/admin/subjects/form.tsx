@@ -273,7 +273,7 @@ export default function AdminSubjectForm({
                         </h2>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Carrera, código, nombre, periodo y modalidad de la
-                            materia dentro del p?nsum.
+                            materia dentro del pénsum.
                         </p>
 
                         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -488,7 +488,7 @@ export default function AdminSubjectForm({
                                         }
                                         className="size-4 rounded border-border text-upel-navy focus:ring-upel-blue"
                                     />
-                                    Materia activa en el p?nsum
+                                    Materia activa en el pénsum
                                 </label>
                                 <InputError
                                     message={form.errors.is_active}

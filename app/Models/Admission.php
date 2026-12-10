@@ -134,6 +134,17 @@ class Admission extends Model
     }
 
     /**
+     * EN: Study campus (sede) chosen in the application.
+     * ES: Sede de estudio elegida en la solicitud.
+     *
+     * @return BelongsTo<Campus, $this>
+     */
+    public function campus(): BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
+
+    /**
      * @return HasMany<AdmissionDocument, $this>
      */
     public function documents(): HasMany

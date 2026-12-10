@@ -216,7 +216,7 @@ export default function EvaluationPlanShow({
     const removeItem = (item: PlanItem) => {
         if (
             !window.confirm(
-                `¿Eliminar la evaluación "${item.title}" y sus notas?`,
+                `¿Eliminar la evaluación "${item.title}" y sus notasí`,
             )
         ) {
             return;

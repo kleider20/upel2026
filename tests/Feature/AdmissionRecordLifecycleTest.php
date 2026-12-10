@@ -26,6 +26,19 @@ function admissionActor(): User
     return $actor;
 }
 
+/**
+ * Decompress the first content stream of a generated PDF.
+ * Descomprime el primer flujo de contenido de un PDF generado.
+ */
+function certificateContent(string $pdf): string
+{
+    if (! preg_match('/stream\r?\n(.*?)endstream/s', $pdf, $matches)) {
+        return '';
+    }
+
+    return (string) @gzuncompress($matches[1]);
+}
+
 test('approving an admission moves the individual record to student folders and generates the admission certificate', function () {
     $admission = Admission::factory()->create([
         'campus_id' => 1,
@@ -55,7 +68,13 @@ test('approving an admission moves the individual record to student folders and 
         ]);
     }
 
-    $this->actingAs(admissionActor())
+    $actor = User::factory()->create([
+        'campus_id' => 1,
+        'name' => 'Ana Perez',
+    ]);
+    $actor->assignRole(Role::Admin->value);
+
+    $this->actingAs($actor)
         ->patch(route('admin.admissions.status', ['admission' => $admission->code]), [
             'status' => AdmissionStatus::Aprobada->value,
             'note' => 'Aprobado para prueba.',
@@ -80,6 +99,11 @@ test('approving an admission moves the individual record to student folders and 
     $certDoc = $admission->documents()->where('type', AdmissionDocumentType::ConstanciaAdmision->value)->firstOrFail();
     expect($certDoc->path)->toBe($certificate)
         ->and($certDoc->status)->toBe('validado');
+
+    $content = certificateContent(Storage::disk('local')->get($certificate));
+    expect($content)
+        ->toContain('Ana Perez')
+        ->not->toContain('Nilva Liuval');
 });
 
 test('rejecting an admission deletes only the individual admission folder and preserves the campus folder', function () {

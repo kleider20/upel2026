@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Orchestrates official undergraduate curriculum seeders.
- * Orquesta la carga de los p?nsums oficiales de pregrado.
+ * Orquesta la carga de los pénsums oficiales de pregrado.
  */
 class CurriculaSeeder extends Seeder
 {

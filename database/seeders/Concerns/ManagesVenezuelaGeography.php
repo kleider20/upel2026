@@ -8,7 +8,7 @@ use App\Models\State;
 
 /**
  * Seeds Venezuelan geography (INE) idempotently.
- * Siembra de forma idempotente la geograf?a venezolana (INE).
+ * Siembra de forma idempotente la geografía venezolana (INE).
  *
  * Reused by individual seeders for each federal entity in Database\Seeders\States.
  * Reutilizado por los seeders individuales de cada entidad federal en Database\Seeders\States.

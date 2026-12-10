@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * EN: Core tables that belong to a campus.
-     * ES: Tablas n?cleo que pertenecen a una sede.
+     * ES: Tablas núcleo que pertenecen a una sede.
      *
      * @var array<int, string>
      */
@@ -33,7 +33,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Add campus_id to core tables and sees_all_campuses to users.
-     * ES: Agrega campus_id a tablas n?cleo y sees_all_campuses a users.
+     * ES: Agrega campus_id a tablas núcleo y sees_all_campuses a users.
      */
     public function up(): void
     {
@@ -57,7 +57,7 @@ return new class extends Migration
     /**
      * Reverse the migrations.
      * EN: Remove campus_id from core tables and sees_all_campuses from users.
-     * ES: Elimina campus_id de tablas n?cleo y sees_all_campuses de users.
+     * ES: Elimina campus_id de tablas núcleo y sees_all_campuses de users.
      */
     public function down(): void
     {

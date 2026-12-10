@@ -1,9 +1,6 @@
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
-    RefreshCw, Fragment, useEffect, useState, type FormEvent } from 'react';
-import {
-    RefreshCw, Head, Link, router, useForm } from '@inertiajs/react';
-import {
-    RefreshCw,
     ArrowLeftRight,
     Check,
     ChevronDown,
@@ -17,20 +14,17 @@ import {
     ListTree,
     Loader2,
     MoveRight,
+    RefreshCw,
     RotateCcw,
     Search,
     ShieldAlert,
     Trash2,
     X,
 } from 'lucide-react';
+import { PageHeader } from '@/components/portal/page-header';
+import { Pagination, type PaginationLink } from '@/components/pagination';
+import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
 import {
-    RefreshCw, PageHeader } from '@/components/portal/page-header';
-import {
-    RefreshCw, Pagination, type PaginationLink } from '@/components/pagination';
-import {
-    RefreshCw, ToneBadge, type Tone } from '@/components/portal/tone-badge';
-import {
-    RefreshCw,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -38,10 +32,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    RefreshCw, cn } from '@/lib/utils';
-import {
-    RefreshCw, orphans as orphansIndex } from '@/routes/admin/document-directory';
+import { cn } from '@/lib/utils';
+import { orphans as orphansIndex } from '@/routes/admin/document-directory';
 
 type SortKey = 'code' | 'applicant' | 'id_number' | 'campus' | 'documents' | 'created_at';
 
@@ -75,6 +67,12 @@ type FolderFileRow = {
     preview_url: string;
     download_url: string;
     can_move: boolean;
+    revision_id?: number | null;
+    notes?: string | null;
+    reviewed_at?: string | null;
+    approve_url?: string | null;
+    reject_url?: string | null;
+    retry_url?: string | null;
 };
 
 type FolderRow = {

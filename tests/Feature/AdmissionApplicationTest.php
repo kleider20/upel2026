@@ -570,6 +570,107 @@ test('el expediente solo se muestra con un enlace firmado', function () {
         ->assertForbidden();
 });
 
+test('el seguimiento expone la constancia cuando la solicitud fue aprobada', function () {
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::Aprobada->value,
+    ]);
+
+    $this->get($admission->trackingUrl(60))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/status')
+            ->where('admission.certificate.preview_url', fn ($url) => is_string($url) && str_contains($url, '/constancia?'))
+            ->where('admission.certificate.download_url', fn ($url) => is_string($url) && str_contains($url, '/constancia/descargar?'))
+        );
+});
+
+test('la constancia no se expone mientras la solicitud no esté aprobada', function () {
+    $admission = Admission::factory()->create();
+
+    $this->get($admission->trackingUrl(60))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/status')
+            ->where('admission.certificate', null)
+        );
+});
+
+test('la constancia de admisión se sirve en línea con enlace firmado', function () {
+    Storage::fake('local');
+
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::Aprobada->value,
+    ]);
+
+    $url = URL::temporarySignedRoute(
+        'admissions.certificate.preview',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $response = $this->get($url);
+
+    $response->assertOk();
+    expect($response->streamedContent())->toStartWith('%PDF-');
+});
+
+test('la constancia de admisión se descarga con enlace firmado', function () {
+    Storage::fake('local');
+
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::Aprobada->value,
+    ]);
+
+    $url = URL::temporarySignedRoute(
+        'admissions.certificate.download',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $response = $this->get($url);
+
+    $response->assertOk();
+    expect($response->headers->get('content-disposition'))
+        ->toStartWith('attachment;')
+        ->toContain('constancia_admision.pdf');
+});
+
+test('la constancia no está disponible para solicitudes sin aprobar', function () {
+    $admission = Admission::factory()->create();
+
+    $url = URL::temporarySignedRoute(
+        'admissions.certificate.preview',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $this->get($url)->assertNotFound();
+});
+
+test('la constancia exige un enlace firmado', function () {
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::Aprobada->value,
+    ]);
+
+    $this->get(route('admissions.certificate.preview', ['admission' => $admission->code]))
+        ->assertForbidden();
+});
+
+test('el seguimiento muestra el contacto de la sede elegida en la solicitud', function () {
+    $admission = Admission::factory()->create();
+    $campus = Campus::query()->findOrFail($admission->campus_id);
+
+    $this->get($admission->trackingUrl(60))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admissions/status')
+            ->where('admission.campus.name', $campus->name)
+            ->where('admission.campus.contact_email', $campus->contact_email)
+            ->where('admission.campus.phone', $campus->phone)
+            ->where('admission.campus.address', $campus->address)
+        );
+});
+
 test('el seguimiento muestra el estado del documento y su revisión en el historial', function () {
     $admission = Admission::factory()->create();
     $admission->documents()->create([
@@ -629,6 +730,44 @@ test('el aspirante puede cargar un documento desde el seguimiento', function () 
         ->assertInertia(fn (Assert $page) => $page
             ->where('admission.documents.0.uploaded_at', now()->format('d/m/Y'))
         );
+});
+
+test('el expediente acepta documentos de hasta 50 MB', function () {
+    Storage::fake('local');
+
+    $admission = Admission::factory()->create();
+    $url = URL::temporarySignedRoute(
+        'admissions.documents.store',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $this->post($url, [
+        'type' => 'titulo_bachiller',
+        'document' => UploadedFile::fake()->create('titulo.pdf', 10240, 'application/pdf'),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($admission->documents()->count())->toBe(1);
+});
+
+test('el expediente rechaza documentos de más de 50 MB', function () {
+    Storage::fake('local');
+
+    $admission = Admission::factory()->create();
+    $url = URL::temporarySignedRoute(
+        'admissions.documents.store',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $this->post($url, [
+        'type' => 'titulo_bachiller',
+        'document' => UploadedFile::fake()->create('titulo.pdf', 51201, 'application/pdf'),
+    ])->assertSessionHasErrors([
+        'document' => 'El archivo supera el tamaño máximo permitido (50 MB).',
+    ]);
+
+    expect($admission->documents()->count())->toBe(0);
 });
 
 test('los documentos distintos de la foto solo aceptan archivos PDF', function () {

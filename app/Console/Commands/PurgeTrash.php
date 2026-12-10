@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 #[Description('Purga permanentemente los expedientes en papelera con más de N días.')]
 /**
  * Purges trashed document-directory records past retention.
- * Purga expedientes de la papelera que superan la retenci?n.
+ * Purga expedientes de la papelera que superan la retención.
  */
 class PurgeTrash extends Command
 {

@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Create campus move operations audit table.
-     * ES: Crea la tabla de auditor?a de movimientos entre sedes.
+     * ES: Crea la tabla de auditoría de movimientos entre sedes.
      */
     public function up(): void
     {
@@ -37,7 +37,7 @@ return new class extends Migration
     /**
      * Reverse the migrations.
      * EN: Drop campus move operations audit table.
-     * ES: Elimina la tabla de auditor?a de movimientos entre sedes.
+     * ES: Elimina la tabla de auditoría de movimientos entre sedes.
      */
     public function down(): void
     {

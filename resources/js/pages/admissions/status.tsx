@@ -4,8 +4,10 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
+    Award,
     CheckCircle2,
     Clock3,
+    Download,
     FileSearch,
     FileText,
     GraduationCap,
@@ -16,6 +18,7 @@ import {
     Mail,
     MapPin,
     Phone,
+    Printer,
     Trash2,
     UploadCloud,
     UserRound,
@@ -71,6 +74,19 @@ type StudentAccess = {
     login_url: string;
 };
 
+type AdmissionCampus = {
+    name: string | null;
+    contact_email: string | null;
+    phone: string | null;
+    address: string | null;
+};
+
+type AdmissionCertificate = {
+    preview_url: string;
+    download_url: string;
+    file_name: string | null;
+};
+
 type AdmissionDetail = {
     code: string;
     status: string;
@@ -84,6 +100,7 @@ type AdmissionDetail = {
     birth_date: string;
     career: string | null;
     career_code: string | null;
+    campus: AdmissionCampus;
     modality: string;
     schedule: string;
     shift: string;
@@ -94,6 +111,7 @@ type AdmissionDetail = {
     submitted_at: string | null;
     review_notes: string | null;
     can_upload: boolean;
+    certificate: AdmissionCertificate | null;
     missing_documents: string[];
     documents: AdmissionDocumentRow[];
     history: HistoryRow[];
@@ -426,6 +444,26 @@ function AdmissionDetailView({
         (document) => document.type === activeType,
     );
 
+    const printCertificate = () => {
+        if (!admission.certificate) {
+            return;
+        }
+
+        const frame = document.createElement('iframe');
+        frame.style.position = 'fixed';
+        frame.style.right = '0';
+        frame.style.bottom = '0';
+        frame.style.width = '0';
+        frame.style.height = '0';
+        frame.style.border = '0';
+        frame.src = admission.certificate.preview_url;
+        frame.onload = () => {
+            frame.contentWindow?.focus();
+            frame.contentWindow?.print();
+        };
+        document.body.appendChild(frame);
+    };
+
     return (
         <>
             <Head title={`Solicitud ${admission.code}`} />
@@ -451,33 +489,99 @@ function AdmissionDetailView({
                     </ToneBadge>
                 </div>
 
-                <div className="mt-6 rounded-2xl border border-upel-navy/10 bg-white p-5 shadow-sm">
-                    <p className="text-sm leading-relaxed font-semibold text-upel-navy">
-                        {admission.status_description}
-                    </p>
-                    {admission.review_notes ? (
-                        <div className="mt-3 rounded-xl border border-upel-gold/30 bg-upel-gold/8 px-4 py-3 text-xs leading-relaxed text-upel-navy">
-                            <strong className="font-extrabold">
-                                Observación del equipo de admisión:
-                            </strong>{' '}
-                            {admission.review_notes}
-                        </div>
-                    ) : null}
-                    {admission.missing_documents.length > 0 ? (
-                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-                            <AlertTriangle
-                                className="mt-0.5 size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span>
+                {!admission.certificate ||
+                admission.review_notes ||
+                admission.missing_documents.length > 0 ? (
+                    <div className="mt-6 rounded-2xl border border-upel-navy/10 bg-white p-5 shadow-sm">
+                        {!admission.certificate ? (
+                            <p className="text-sm leading-relaxed font-semibold text-upel-navy">
+                                {admission.status_description}
+                            </p>
+                        ) : null}
+                        {admission.review_notes ? (
+                            <div className="mt-3 rounded-xl border border-upel-gold/30 bg-upel-gold/8 px-4 py-3 text-xs leading-relaxed text-upel-navy">
                                 <strong className="font-extrabold">
-                                    Documentos pendientes:
+                                    Observación del equipo de admisión:
                                 </strong>{' '}
-                                {admission.missing_documents.join(', ')}.
-                            </span>
+                                {admission.review_notes}
+                            </div>
+                        ) : null}
+                        {admission.missing_documents.length > 0 ? (
+                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                                <AlertTriangle
+                                    className="mt-0.5 size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span>
+                                    <strong className="font-extrabold">
+                                        Documentos pendientes:
+                                    </strong>{' '}
+                                    {admission.missing_documents.join(', ')}.
+                                </span>
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
+
+                {admission.certificate ? (
+                    <section className="mt-6 overflow-hidden rounded-2xl border border-emerald-200 bg-[linear-gradient(135deg,#ecfdf5_0%,#ffffff_55%,#fdf6e3_100%)] shadow-sm">
+                        <div className="flex flex-col gap-5 px-6 py-6 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="flex items-start gap-4">
+                                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                                    <Award
+                                        className="size-6"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <div>
+                                    <h2 className="font-display text-xl leading-tight font-bold text-emerald-950">
+                                        ¡Felicidades Has Sido Admitido!
+                                    </h2>
+                                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-emerald-900/80">
+                                        Tu solicitud fue aprobada. Pronto se
+                                        creará tu cuenta de estudiante.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2 sm:justify-end">
+                                <a
+                                    href={admission.certificate.preview_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center justify-center gap-2 rounded-[13px] bg-upel-navy px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-upel-blue"
+                                >
+                                    <FileText
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Ver constancia
+                                </a>
+                                <a
+                                    href={admission.certificate.download_url}
+                                    className="inline-flex items-center justify-center gap-2 rounded-[13px] border border-upel-navy/15 bg-white px-4 py-2.5 text-xs font-extrabold text-upel-navy transition-colors hover:border-upel-blue/40 hover:text-upel-blue"
+                                >
+                                    <Download
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Descargar
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={printCertificate}
+                                    className="inline-flex items-center justify-center gap-2 rounded-[13px] border border-upel-navy/15 bg-white px-4 py-2.5 text-xs font-extrabold text-upel-navy transition-colors hover:border-upel-blue/40 hover:text-upel-blue"
+                                >
+                                    <Printer
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Imprimir
+                                </button>
+                            </div>
                         </div>
-                    ) : null}
-                </div>
+                    </section>
+                ) : null}
 
                 {admission.student ? (
                     <section className="mt-6 overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
@@ -892,7 +996,7 @@ function AdmissionDetailView({
                                                     {selectedType.accept
                                                         .replaceAll('.', '')
                                                         .toUpperCase()}
-                                                    . Tamaño máximo 5 MB.
+                                                    . Tamaño máximo 50 MB.
                                                 </p>
                                                 <div>
                                                     <label
@@ -1032,7 +1136,9 @@ function AdmissionDetailView({
                                 <p className="mt-1 text-[0.7rem] leading-relaxed text-upel-slate">
                                     Esta solicitud ya no admite cambios en los
                                     documentos. Si necesitas corregir algo,
-                                    escribe a admision@upel.edu.ve.
+                                    escribe a{' '}
+                                    {admission.campus.contact_email ??
+                                        'admision@upel.edu.ve'}.
                                 </p>
                             </section>
                         ) : null}
@@ -1041,28 +1147,48 @@ function AdmissionDetailView({
                             <h2 className="text-xs font-extrabold text-upel-navy">
                                 ¿Necesitas ayuda?
                             </h2>
+                            {admission.campus.name ? (
+                                <p className="mt-1 text-[0.7rem] font-semibold text-upel-slate">
+                                    {admission.campus.name}
+                                </p>
+                            ) : null}
                             <ul className="mt-3 space-y-2.5 text-[0.7rem] text-upel-slate">
                                 <li className="flex items-center gap-2">
                                     <Mail
                                         className="size-3.5 shrink-0 text-upel-blue"
                                         aria-hidden="true"
                                     />
-                                    admision@upel.edu.ve
+                                    <a
+                                        href={`mailto:${admission.campus.contact_email ?? 'admision@upel.edu.ve'}`}
+                                        className="font-semibold text-upel-blue hover:text-upel-navy"
+                                    >
+                                        {admission.campus.contact_email ??
+                                            'admision@upel.edu.ve'}
+                                    </a>
                                 </li>
-                                <li className="flex items-center gap-2">
-                                    <Phone
-                                        className="size-3.5 shrink-0 text-upel-blue"
-                                        aria-hidden="true"
-                                    />
-                                    +58 212 000 0000
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <MapPin
-                                        className="mt-0.5 size-3.5 shrink-0 text-upel-blue"
-                                        aria-hidden="true"
-                                    />
-                                    Caracas, Venezuela
-                                </li>
+                                {admission.campus.phone ? (
+                                    <li className="flex items-center gap-2">
+                                        <Phone
+                                            className="size-3.5 shrink-0 text-upel-blue"
+                                            aria-hidden="true"
+                                        />
+                                        <a
+                                            href={`tel:${admission.campus.phone.replace(/[^\d+]/g, '')}`}
+                                            className="font-semibold text-upel-blue hover:text-upel-navy"
+                                        >
+                                            {admission.campus.phone}
+                                        </a>
+                                    </li>
+                                ) : null}
+                                {admission.campus.address ? (
+                                    <li className="flex items-start gap-2">
+                                        <MapPin
+                                            className="mt-0.5 size-3.5 shrink-0 text-upel-blue"
+                                            aria-hidden="true"
+                                        />
+                                        {admission.campus.address}
+                                    </li>
+                                ) : null}
                             </ul>
                         </section>
 

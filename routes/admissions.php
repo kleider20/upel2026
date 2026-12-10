@@ -25,6 +25,10 @@ Route::prefix('preinscripcion')
         Route::middleware('signed')->group(function () {
             Route::get('solicitud/{admission:code}', [AdmissionController::class, 'show'])
                 ->name('show');
+            Route::get('solicitud/{admission:code}/constancia', [AdmissionController::class, 'certificatePreview'])
+                ->name('certificate.preview');
+            Route::get('solicitud/{admission:code}/constancia/descargar', [AdmissionController::class, 'certificateDownload'])
+                ->name('certificate.download');
             Route::post('solicitud/{admission:code}/documentos', [AdmissionController::class, 'storeDocument'])
                 ->middleware('throttle:12,1')
                 ->name('documents.store');

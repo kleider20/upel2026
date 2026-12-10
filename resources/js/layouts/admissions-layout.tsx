@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, FileSearch, GraduationCap } from 'lucide-react';
 import { FlashMessages } from '@/components/flash-messages';
 import { UpelLogo } from '@/components/landing/brand';
@@ -36,6 +36,15 @@ export default function AdmissionsLayout({
     children: React.ReactNode;
 }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const page = usePage();
+    const admissionCampus = (
+        page.props as {
+            admission?: {
+                campus?: { contact_email?: string | null } | null;
+            } | null;
+        }
+    ).admission?.campus;
+    const helpEmail = admissionCampus?.contact_email ?? 'admision@upel.edu.ve';
 
     return (
         <div className="flex min-h-screen flex-col bg-upel-cloud text-foreground">
@@ -134,10 +143,10 @@ export default function AdmissionsLayout({
                     <p className="text-[0.68rem] text-upel-slate/70">
                         ¿Necesitas ayuda? Escribe a{' '}
                         <a
-                            href="mailto:admision@upel.edu.ve"
+                            href={`mailto:${helpEmail}`}
                             className="font-bold text-upel-blue hover:text-upel-navy"
                         >
-                            admision@upel.edu.ve
+                            {helpEmail}
                         </a>
                     </p>
                 </div>

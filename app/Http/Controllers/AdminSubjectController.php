@@ -85,7 +85,7 @@ class AdminSubjectController extends Controller
             'stats' => [
                 ['label' => 'Materias', 'value' => (string) Subject::query()->count(), 'tone' => 'blue'],
                 ['label' => 'Activas', 'value' => (string) Subject::query()->where('is_active', true)->count(), 'tone' => 'green'],
-                ['label' => 'Carreras con p?nsum', 'value' => (string) Subject::query()->distinct()->count('career_id'), 'tone' => 'navy'],
+                ['label' => 'Carreras con pénsum', 'value' => (string) Subject::query()->distinct()->count('career_id'), 'tone' => 'navy'],
                 ['label' => 'Inscripciones', 'value' => (string) Enrollment::query()->count(), 'tone' => 'gold'],
             ],
             'can_manage' => $request->user()?->can(Permission::SubjectsManage->value) ?? false,

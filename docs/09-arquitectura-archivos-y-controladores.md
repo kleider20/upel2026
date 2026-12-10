@@ -1,8 +1,8 @@
 # 09 - Arquitectura, archivos, controladores y rutas
 
-> Generado por auditor?a de c?digo real el 2026-12-06. Fuente: ?rbol real del repositorio, `app/`, `routes/`, `php artisan route:list --json`.
+> Generado por auditoría de código real el 2026-12-06. Fuente: Árbol real del repositorio, `app/`, `routes/`, `php artisan route:list --json`.
 
-## 1. ?rbol completo de carpetas y archivos
+## 1. Árbol completo de carpetas y archivos
 
 ```text
 app/Actions/
@@ -836,7 +836,7 @@ docs/09-arquitectura-archivos-y-controladores.md
 docs/README.md
 ```
 
-## 2. Controladores (todos los m?todos p?blicos)
+## 2. Controladores (todos los métodos públicos)
 
 ### `Admin/AdminCampusController.php`
 
@@ -1082,7 +1082,7 @@ docs/README.md
 
 ### `Controller.php`
 
-- (sin m?todos p?blicos detectados)
+- (sin métodos públicos detectados)
 
 ### `DashboardController.php`
 
@@ -1358,11 +1358,11 @@ docs/README.md
 ### Traits
 
 
-## 13. Rutas (m?todo, URI, nombre, acci?n, middleware)
+## 13. Rutas (método, URI, nombre, acción, middleware)
 
 > Total: 256 rutas.
 
-| M?todo | URI | Nombre | Acci?n | Middleware |
+| Método | URI | Nombre | Acción | Middleware |
 |---|---|---|---|---|
 | `GET` | `.well-known/passkey-endpoints` | `well-known.passkeys` | `Closure` | web |
 | `GET` | `/` | `landing` | `App\Http\Controllers\LandingController@index` | web |

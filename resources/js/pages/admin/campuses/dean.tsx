@@ -1,4 +1,4 @@
-﻿import { type FormEvent } from 'react';
+import { type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import InputError from '@/components/input-error';

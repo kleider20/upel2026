@@ -8,16 +8,16 @@ use App\Models\State;
 use Illuminate\Support\Str;
 
 /**
- * Genera c��digos y slugs de sede ǧnicos para evitar choques entre sedes.
+ * Genera códigos y slugs de sede únicos para evitar choques entre sedes.
  */
 /**
  * Generates unique campus codes.
- * Genera c?digos ?nicos de sede.
+ * Genera códigos únicos de sede.
  */
 class CampusCodeGenerator
 {
     /**
-     * C��digo base + sufijo secuencial. Ej: LG-MACUTO, LG-MACUTO-02, LG-02.
+     * Código base + sufijo secuencial. Ej: LG-MACUTO, LG-MACUTO-02, LG-02.
      */
     public function generateCode(?State $state, ?Parish $parish, ?int $ignoreId = null): string
     {
@@ -48,7 +48,7 @@ class CampusCodeGenerator
             }
         }
 
-        throw new \RuntimeException('No se pudo generar un c��digo de sede ǧnico.');
+        throw new \RuntimeException('No se pudo generar un código de sede único.');
     }
 
     public function generateSlug(string $name, ?int $ignoreId = null): string

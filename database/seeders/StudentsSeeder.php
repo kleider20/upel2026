@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Orchestrates demo student seeders.
- * Orquesta los seeders de estudiantes de demostraci?n.
+ * Orquesta los seeders de estudiantes de demostración.
  */
 class StudentsSeeder extends Seeder
 {

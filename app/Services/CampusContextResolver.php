@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  */
 /**
  * Holds the resolved campus context for the current execution.
- * Mantiene el contexto de sede resuelto para la ejecuci?n actual.
+ * Mantiene el contexto de sede resuelto para la ejecución actual.
  */
 class CampusContextResolver
 {

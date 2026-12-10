@@ -36,7 +36,7 @@ return [
 
     'documents' => [
         'disk' => env('ADMISSIONS_DOCUMENTS_DISK', 'local'),
-        'max_kb' => (int) env('ADMISSIONS_DOCUMENTS_MAX_KB', 5120),
+        'max_kb' => (int) env('ADMISSIONS_DOCUMENTS_MAX_KB', 51200),
         // EN: Physical institutional admission root. | ES: Raíz física institucional de admisiones.
         'path' => env('ADMISSIONS_DOCUMENTS_PATH', 'admisiones/sede'),
         // EN: Physical institutional student-record root. | ES: Raíz física institucional de expedientes estudiantiles.

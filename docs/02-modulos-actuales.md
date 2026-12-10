@@ -115,9 +115,10 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 
 ### Expediente de documentos
 
-- Cuatro documentos obligatorios definidos en `AdmissionDocumentType`: título de
-  bachiller, notas certificadas, cédula de identidad y fotografía tipo carnet.
-- Formatos PDF/JPG/PNG (la foto solo imagen) y límite de 5 MB configurable
+- Cinco documentos obligatorios definidos en `AdmissionDocumentType`: partida de nacimiento,
+  título de bachiller, notas certificadas, cédula de identidad y fotografía tipo carnet. El
+  registro SNI es opcional en la admisión y obligatorio para la graduación.
+- Formatos PDF/JPG/PNG (la foto solo imagen) y límite de 50 MB configurable
   (`ADMISSIONS_DOCUMENTS_MAX_KB`).
 - Carga y reemplazo mediante enlaces firmados de 60 días; el aspirante puede borrar y
   volver a subir mientras la solicitud siga abierta.
@@ -129,6 +130,9 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
 - Consulta por correo y cédula en `/preinscripcion/estado` (`throttle:8,1`); abre el
   enlace firmado de la solicitud más reciente que coincida con ambos datos.
 - Vista con datos, estado, documentos faltantes y línea de tiempo de cambios.
+- La tarjeta **¿Necesitas ayuda?** muestra el correo de contacto, el teléfono y la dirección
+  de la sede (`campus`) elegida en la solicitud; si la sede no tiene correo se usa
+  `admision@upel.edu.ve`.
 - La carga de documentos solo se habilita en los estados `recibida`, `en_revision` y
   `observada`.
 - Cuando la solicitud está `convertida`, se muestra una tarjeta con los datos de acceso:
@@ -136,6 +140,17 @@ Este documento describe lo que la aplicación **ya hace** al 19 de noviembre de 
   puntos mientras el estudiante no la haya cambiado), carrera, período de ingreso y fecha
   de creación de la cuenta. Incluye el botón **Ir al campus** (`/login`). El antiguo enlace
   firmado `admissions.access` se retiró porque la cédula ya permite el primer acceso.
+- Al aprobar la solicitud se genera la **Constancia de Admisión** con
+  `AdmissionCertificatePdf` (A4, una sola página, encabezado institucional, datos del
+  aspirante, carta de bienvenida, firma y documentos a consignar) y se guarda en
+  `estudiantes/sede/{campus_id}/.../constancias/`. La vista muestra la tarjeta
+  **¡Felicidades Has Sido Admitido!** con el texto “Tu solicitud fue aprobada. Pronto se
+  creará tu cuenta de estudiante.” y los botones **Ver constancia**, **Descargar** e
+  **Imprimir**. Los enlaces firmados `admissions.certificate.preview` y
+  `admissions.certificate.download` (`GET /preinscripcion/solicitud/{code}/constancia` y
+  `/constancia/descargar`) regeneran el PDF con el diseño vigente antes de servirlo
+  (`inline` o `attachment`). La firma muestra el nombre y el rol del usuario que aprobó la
+  solicitud (`reviewed_by`); si el registro es antiguo se toma del historial de aprobación.
 
 ### Bandeja administrativa
 

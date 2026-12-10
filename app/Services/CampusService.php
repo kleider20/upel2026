@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Reads and updates the active campus configuration.
- * Lee y actualiza la configuraci?n de la sede activa.
+ * Lee y actualiza la configuración de la sede activa.
  */
 class CampusService
 {
@@ -46,8 +46,8 @@ class CampusService
     {
         // EN: Do not cache models: a serialized entry from another version can
         // deserialize as __PHP_Incomplete_Class and break the request.
-        // ES: No se cachean modelos: una entrada serializada de otra versi��n puede
-        // deserializarse como __PHP_Incomplete_Class y romper la petici��n.
+        // ES: No se cachean modelos: una entrada serializada de otra versión puede
+        // deserializarse como __PHP_Incomplete_Class y romper la petición.
         return Campus::query()
             ->orderBy('name')
             ->get();
@@ -58,7 +58,7 @@ class CampusService
         return $this->getAllCampuses()->count();
     }
 
-    /** Verification code for generated documents. | C��digo de verificaci��n para documentos generados. */
+    /** Verification code for generated documents. | Código de verificación para documentos generados. */
     public function verificationCode(): string
     {
         $code = $this->getCurrentCampusCode() ?? 'LG';

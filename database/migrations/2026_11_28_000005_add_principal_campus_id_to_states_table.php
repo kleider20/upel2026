@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Run the migrations.
      * EN: Add the principal campus reference to states (after campuses table exists).
-     * ES: Agrega la referencia de sede principal al estado (despu?s de crear campuses).
+     * ES: Agrega la referencia de sede principal al estado (después de crear campuses).
      */
     public function up(): void
     {
