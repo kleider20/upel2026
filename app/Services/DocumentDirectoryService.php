@@ -70,6 +70,45 @@ class DocumentDirectoryService
         return AdmissionRecordStorage::studentRoot();
     }
 
+    /**
+     * Public institutional root.
+     * Raíz pública institucional.
+     */
+    public function publicRoot(): string
+    {
+        return AdmissionRecordStorage::publicRoot();
+    }
+
+    /**
+     * Top-level storage roots shown in the document directory UI.
+     * Raíces de almacenamiento de nivel superior mostradas en la UI del directorio.
+     *
+     * @return array<int, array{name: string, label: string, kind: string, description: string, path: string, exists: bool}>
+     */
+    public function storageRoots(): array
+    {
+        $disk = $this->disk();
+
+        return [
+            [
+                'name' => 'private',
+                'label' => 'private/',
+                'kind' => 'private',
+                'description' => 'Expedientes y documentos privados institucionales (admisiones y estudiantes).',
+                'path' => AdmissionRecordStorage::usesCloudDisk() ? 'private' : 'private',
+                'exists' => true,
+            ],
+            [
+                'name' => 'public',
+                'label' => 'public/',
+                'kind' => 'public',
+                'description' => 'Archivos públicos institucionales (preparado para módulo público).',
+                'path' => $this->publicRoot(),
+                'exists' => $disk->exists($this->publicRoot()),
+            ],
+        ];
+    }
+
     public function orphansTrashPath(): string
     {
         return $this->root().'/orphans/papelera';
@@ -1806,11 +1845,12 @@ class DocumentDirectoryService
      */
     public function assertSafePath(string $path): void
     {
-        $roots = $this->roots();
+        $roots = AdmissionRecordStorage::browsableRoots();
 
         $insideRoot = false;
         foreach ($roots as $root) {
-            if (str_starts_with($path, $root.'/')) {
+            $root = trim((string) $root, '/');
+            if ($root !== '' && (str_starts_with($path, $root.'/') || $path === $root)) {
                 $insideRoot = true;
 
                 break;
@@ -1896,13 +1936,13 @@ class DocumentDirectoryService
 
     private function nucleoFromPath(string $path): ?int
     {
-        $parts = explode('/', $path);
+        $parts = explode('/', trim($path, '/'));
         $candidate = null;
 
         $roots = array_merge($this->roots(), [$this->studentRoot()]);
 
         foreach ($roots as $root) {
-            $rootParts = explode('/', $root);
+            $rootParts = explode('/', trim($root, '/'));
             $rootLength = count($rootParts);
 
             if (array_slice($parts, 0, $rootLength) === $rootParts) {
@@ -1912,9 +1952,18 @@ class DocumentDirectoryService
             }
         }
 
-        // Supports estudiantes/sede/{campus_id}/...
-        if (! is_numeric($candidate) && ($parts[0] ?? '') === 'estudiantes' && ($parts[1] ?? '') === 'sede') {
-            $candidate = $parts[2] ?? null;
+        // Supports estudiantes/sede/{campus_id}/... and private/estudiantes/sede/{campus_id}/...
+        $normalized = $parts;
+        if (($normalized[0] ?? '') === 'private') {
+            array_shift($normalized);
+        }
+
+        if (! is_numeric($candidate) && ($normalized[0] ?? '') === 'estudiantes' && ($normalized[1] ?? '') === 'sede') {
+            $candidate = $normalized[2] ?? null;
+        }
+
+        if (! is_numeric($candidate) && ($normalized[0] ?? '') === 'admisiones' && ($normalized[1] ?? '') === 'sede') {
+            $candidate = $normalized[2] ?? null;
         }
 
         if (! is_numeric($candidate)) {

@@ -189,6 +189,7 @@ class AdminDocumentDirectoryController extends Controller
             'move_document_url' => route('admin.document-directory.move-document'),
             'destinations_url' => route('admin.document-directory.destinations'),
             'papelera_url' => route('admin.document-directory.trash.index'),
+            'storage_roots' => $this->directory->storageRoots(),
             'orphans_url' => $isSuperAdmin
                 ? route('admin.document-directory.orphans')
                 : null,
@@ -617,17 +618,31 @@ class AdminDocumentDirectoryController extends Controller
             return;
         }
 
-        $parts = explode('/', $path);
+        $parts = explode('/', trim($path, '/'));
+
+        // EN: Support cloud/private-prefixed roots. | ES: Soporta raíces cloud con prefijo private/.
+        if (($parts[0] ?? '') === 'private') {
+            array_shift($parts);
+        }
+
+        // EN: Public institutional files are admin-managed; access is already permission-gated.
+        // ES: Archivos públicos institucionales son gestionados por admin; el acceso ya está protegido por permiso.
+        if (($parts[0] ?? '') === 'public') {
+            return;
+        }
+
         $nucleoId = null;
 
         if (($parts[0] ?? '') === 'estudiantes' && ($parts[1] ?? '') === 'sede' && is_numeric($parts[2] ?? null)) {
+            $nucleoId = (int) $parts[2];
+        } elseif (($parts[0] ?? '') === 'admisiones' && ($parts[1] ?? '') === 'sede' && is_numeric($parts[2] ?? null)) {
             $nucleoId = (int) $parts[2];
         } elseif (is_numeric($parts[1] ?? null)) {
             $nucleoId = (int) $parts[1];
         }
 
         if ($nucleoId === null) {
-            $digits = preg_replace('/\D+/', '', $parts[1] ?? '') ?? '';
+            $digits = preg_replace('/\D+/', '', $parts[2] ?? $parts[1] ?? '') ?? '';
             $match = Admission::query()
                 ->get(['id_number', 'campus_id'])
                 ->first(static fn (Admission $admission): bool => preg_replace('/\D+/', '', $admission->id_number) === $digits);

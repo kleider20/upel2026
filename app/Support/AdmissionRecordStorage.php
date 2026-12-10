@@ -18,12 +18,30 @@ use Illuminate\Support\Str;
 final class AdmissionRecordStorage
 {
     /**
+     * Determines if the configured document disk is cloud/object storage.
+     * Determina si el disco de documentos configurado es nube/almacenamiento de objetos.
+     */
+    public static function usesCloudDisk(): bool
+    {
+        return (string) config('admissions.documents.disk', 'local') !== 'local';
+    }
+
+    /**
+     * Private root prefix for cloud disks (keeps local physical structure unchanged).
+     * Prefijo raíz privado para discos en nube (mantiene la estructura local sin cambios).
+     */
+    public static function privatePrefix(): string
+    {
+        return self::usesCloudDisk() ? 'private/' : '';
+    }
+
+    /**
      * Admission root folder.
      * Raíz de expedientes en admisión.
      */
     public static function admissionRoot(): string
     {
-        return trim((string) config('admissions.documents.path'), '/');
+        return self::privatePrefix().trim((string) config('admissions.documents.path'), '/');
     }
 
     /**
@@ -32,7 +50,16 @@ final class AdmissionRecordStorage
      */
     public static function studentRoot(): string
     {
-        return trim((string) config('admissions.documents.students_path', 'estudiantes/sede'), '/');
+        return self::privatePrefix().trim((string) config('admissions.documents.students_path', 'estudiantes/sede'), '/');
+    }
+
+    /**
+     * Public root folder for institutional public files.
+     * Raíz pública para archivos públicos institucionales.
+     */
+    public static function publicRoot(): string
+    {
+        return 'public';
     }
 
     /**
@@ -46,10 +73,20 @@ final class AdmissionRecordStorage
         /** @var array<int, string> $roots */
         $roots = config('admissions.documents.legacy_roots', ['admissions', 'documentos/admissions']);
 
-        return array_values(array_unique(array_filter(array_map(
+        $normalized = array_values(array_unique(array_filter(array_map(
             static fn (string $root): string => trim($root, '/'),
             $roots,
         ))));
+
+        // EN: On cloud disks, also recognize private-prefixed legacy roots.
+        // ES: En discos cloud, también reconoce raíces legadas con prefijo private/.
+        if (self::usesCloudDisk()) {
+            foreach ($normalized as $root) {
+                $normalized[] = 'private/'.ltrim($root, '/');
+            }
+        }
+
+        return array_values(array_unique($normalized));
     }
 
     /**
@@ -164,9 +201,29 @@ final class AdmissionRecordStorage
      */
     public static function knownRoots(): array
     {
-        return array_values(array_unique(array_merge(
+        $roots = array_values(array_unique(array_merge(
             [self::admissionRoot(), self::studentRoot()],
             self::legacyRoots(),
         )));
+
+        // EN: Keep unprefixed roots recognizable when cloud prefix is active.
+        // ES: Mantiene raíces sin prefijo reconocibles cuando el prefijo cloud está activo.
+        if (self::usesCloudDisk()) {
+            $roots[] = trim((string) config('admissions.documents.path'), '/');
+            $roots[] = trim((string) config('admissions.documents.students_path', 'estudiantes/sede'), '/');
+        }
+
+        return array_values(array_unique(array_filter($roots)));
+    }
+
+    /**
+     * Roots allowed by the document directory browser (private + public).
+     * Raíces permitidas por el navegador del directorio documental (private + public).
+     *
+     * @return array<int, string>
+     */
+    public static function browsableRoots(): array
+    {
+        return array_values(array_unique(array_merge(self::knownRoots(), [self::publicRoot()])));
     }
 }

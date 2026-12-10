@@ -128,6 +128,15 @@ type DestinationResult = {
     campus_label: string;
 };
 
+type StorageRoot = {
+    name: string;
+    label: string;
+    kind: 'private' | 'public' | string;
+    description: string;
+    path: string;
+    exists: boolean;
+};
+
 type Props = {
     admissions: {
         data: AdmissionRow[];
@@ -152,6 +161,7 @@ type Props = {
     move_document_url: string;
     destinations_url: string;
     papelera_url: string;
+    storage_roots: StorageRoot[];
     orphans_url: string | null;
 };
 
@@ -177,9 +187,11 @@ export default function AdminDocumentDirectoryIndex({
     move_document_url,
     destinations_url,
     papelera_url,
+    storage_roots,
     orphans_url,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
+    const [expandedRoots, setExpandedRoots] = useState<string[]>(['private']);
     const [campusId, setCampusId] = useState(String(filters.campus_id ?? ''));
     const [expanded, setExpanded] = useState<number[]>([]);
     const [expandedFolders, setExpandedFolders] = useState<string[]>([]);

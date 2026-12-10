@@ -61,18 +61,35 @@ return [
         ],
 
         /*
-         * Backblaze B2 (API compatible con S3) para los respaldos cifrados.
-         * El endpoint debe ser regional: https://s3.<region>.backblazeb2.com
+         * Backblaze B2 (S3-compatible) used by database backup package.
+         * Backblaze B2 (compatible con S3) usado por el paquete de respaldos de BD.
+         * The endpoint must be regional: https://s3.<region>.backblazeb2.com
          */
         'backblaze' => [
             'driver' => 's3',
-            'key' => env('B2_ACCESS_KEY_ID'),
-            'secret' => env('B2_SECRET_ACCESS_KEY'),
-            'region' => env('B2_DEFAULT_REGION'),
-            'bucket' => env('B2_BUCKET'),
-            'endpoint' => env('B2_ENDPOINT'),
+            'key' => env('B2_ACCESS_KEY_ID', env('B2_KEY_ID')),
+            'secret' => env('B2_SECRET_ACCESS_KEY', env('B2_APPLICATION_KEY')),
+            'region' => env('B2_DEFAULT_REGION', env('B2_REGION', 'us-east-005')),
+            'bucket' => env('B2_BUCKET', 'respaldos-upel2026'),
+            'endpoint' => env('B2_ENDPOINT', 'https://s3.us-east-005.backblazeb2.com'),
             'use_path_style_endpoint' => false,
             'throw' => true,
+            'report' => false,
+        ],
+
+        /*
+         * Backblaze B2 (S3-compatible) cloud disk for institutional documents/backups.
+         * Disco Backblaze B2 (compatible con S3) para documentos/respaldos institucionales.
+         */
+        'b2' => [
+            'driver' => 's3',
+            'key' => env('B2_KEY_ID', env('B2_ACCESS_KEY_ID')),
+            'secret' => env('B2_APPLICATION_KEY', env('B2_SECRET_ACCESS_KEY')),
+            'region' => env('B2_REGION', env('B2_DEFAULT_REGION', 'us-east-005')),
+            'bucket' => env('B2_BUCKET', 'respaldos-upel2026'),
+            'endpoint' => env('B2_ENDPOINT', 'https://backblazeb2.com'),
+            'use_path_style_endpoint' => false,
+            'throw' => false,
             'report' => false,
         ],
 
