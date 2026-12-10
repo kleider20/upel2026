@@ -48,7 +48,7 @@ export function ToastBanner({
     const Icon = isSuccess ? CheckCircle2 : AlertCircle;
 
     return (
-        <div className="pointer-events-none fixed top-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+        <div className="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-md flex-col gap-2">
             <div
                 role={isSuccess ? 'status' : 'alert'}
                 aria-live={isSuccess ? 'polite' : 'assertive'}
@@ -66,7 +66,7 @@ export function ToastBanner({
                     >
                         <Icon className="size-4" aria-hidden="true" />
                     </span>
-                    <p className={cn('flex-1 pt-1 text-sm font-semibold', isSuccess ? 'text-emerald-950' : 'text-red-950')}>
+                    <p className={cn('min-w-0 flex-1 break-words pt-1 text-sm font-semibold [overflow-wrap:anywhere]', isSuccess ? 'text-emerald-950' : 'text-red-950')}>
                         {message}
                     </p>
                     <button

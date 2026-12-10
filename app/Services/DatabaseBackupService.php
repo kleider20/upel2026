@@ -172,19 +172,20 @@ class DatabaseBackupService
 
     private function dumpDatabaseToZip(string $zipPath): void
     {
-        $connection = config('database.default');
-        $driver = (string) config("database.connections.{$connection}.driver", 'mysql');
+        $connection = (string) config('database.default');
+        $driver = $this->normalizeDriver((string) config("database.connections.{$connection}.driver", $connection));
         $dumpName = $driver === 'sqlite' ? 'database.sqlite' : 'database.sql';
         $tempDump = $zipPath.'.'.$dumpName;
 
         try {
-            if ($driver === 'sqlite') {
-                $this->dumpSqlite($tempDump);
-            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
-                $this->dumpMysql($tempDump);
-            } else {
-                throw new RuntimeException("Unsupported database driver [{$driver}] for backups.");
-            }
+            // EN: Route dump strategy by driver. | ES: Selecciona estrategia de volcado por motor.
+            match ($driver) {
+                'sqlite' => $this->dumpSqlite($tempDump),
+                'mysql', 'mariadb' => $this->dumpMysql($tempDump),
+                'pgsql' => $this->dumpPgsql($tempDump),
+                'sqlsrv' => $this->dumpSqlServer($tempDump),
+                default => $this->dumpGenericSql($tempDump),
+            };
 
             $this->zipFiles($zipPath, [$tempDump => $dumpName]);
         } finally {
@@ -192,6 +193,26 @@ class DatabaseBackupService
                 @unlink($tempDump);
             }
         }
+    }
+
+    private function normalizeDriver(string $driver): string
+    {
+        return match (strtolower($driver)) {
+            'mysql', 'mariadb', 'pgsql', 'sqlite', 'sqlsrv' => strtolower($driver),
+            default => strtolower($driver),
+        };
+    }
+
+    public static function driverLabel(string $driver): string
+    {
+        return match (strtolower($driver)) {
+            'mysql' => 'MySQL',
+            'mariadb' => 'MariaDB',
+            'pgsql' => 'PostgreSQL',
+            'sqlite' => 'SQLite',
+            'sqlsrv' => 'SQL Server',
+            default => strtoupper($driver),
+        };
     }
 
     private function dumpFilesToZip(string $zipPath, string $scope): void
@@ -366,7 +387,7 @@ class DatabaseBackupService
 
     private function dumpMysql(string $tempPath): void
     {
-        $connection = config('database.default');
+        $connection = (string) config('database.default');
         $config = config("database.connections.{$connection}", []);
         $host = (string) ($config['host'] ?? '127.0.0.1');
         $port = (string) ($config['port'] ?? '3306');
@@ -392,9 +413,205 @@ class DatabaseBackupService
         $process->setTimeout(300);
         $process->run();
 
-        if (! $process->isSuccessful()) {
-            throw new RuntimeException('mysqldump failed: '.trim($process->getErrorOutput() ?: $process->getOutput()));
+        if ($process->isSuccessful() && is_file($tempPath) && filesize($tempPath) > 0) {
+            return;
         }
+
+        // EN: Fallback to PDO SQL exporter when mysqldump is unavailable.
+        // ES: Respaldo por exportador SQL vía PDO cuando mysqldump no está disponible.
+        try {
+            $this->dumpMysqlViaPdo($tempPath, $connection);
+        } catch (\Throwable $e) {
+            $detail = trim($process->getErrorOutput() ?: $process->getOutput());
+            $detail = $detail !== '' ? ' mysqldump: '.$detail : '';
+            throw new RuntimeException('No se pudo generar respaldo MySQL/MariaDB.'.$detail.' PDO: '.$e->getMessage(), previous: $e);
+        }
+    }
+
+    private function dumpMysqlViaPdo(string $tempPath, string $connectionName): void
+    {
+        $pdo = DB::connection($connectionName)->getPdo();
+        $fh = fopen($tempPath, 'wb');
+        if ($fh === false) {
+            throw new RuntimeException('Unable to create MySQL backup file. | No se pudo crear archivo de respaldo MySQL.');
+        }
+
+        try {
+            fwrite($fh, "SET FOREIGN_KEY_CHECKS=0;\n");
+            $tables = $pdo->query('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"')->fetchAll(\PDO::FETCH_NUM);
+            foreach ($tables as $row) {
+                $table = (string) ($row[0] ?? '');
+                if ($table === '') {
+                    continue;
+                }
+                $create = $pdo->query('SHOW CREATE TABLE `'.str_replace('`', '``', $table).'`')->fetch(\PDO::FETCH_ASSOC);
+                $createSql = (string) ($create['Create Table'] ?? '');
+                if ($createSql === '') {
+                    continue;
+                }
+                fwrite($fh, 'DROP TABLE IF EXISTS `'.str_replace('`', '``', $table)."`;\n{$createSql};\n");
+                $this->dumpTableRows($fh, $pdo, $table, 'mysql');
+            }
+            fwrite($fh, "SET FOREIGN_KEY_CHECKS=1;\n");
+        } finally {
+            fclose($fh);
+        }
+    }
+
+    private function dumpPgsql(string $tempPath): void
+    {
+        $connection = (string) config('database.default');
+        $config = config("database.connections.{$connection}", []);
+        $host = (string) ($config['host'] ?? '127.0.0.1');
+        $port = (string) ($config['port'] ?? '5432');
+        $database = (string) ($config['database'] ?? '');
+        $username = (string) ($config['username'] ?? '');
+        $password = (string) ($config['password'] ?? '');
+
+        $pgDump = (string) env('DB_DUMP_PATH', 'pg_dump');
+        $command = [
+            $pgDump,
+            '--host='.$host,
+            '--port='.$port,
+            '--username='.$username,
+            '--no-owner',
+            '--no-privileges',
+            '--format=plain',
+            '--file='.$tempPath,
+            $database,
+        ];
+
+        $env = null;
+        if ($password !== '') {
+            $env = array_merge($_ENV, $_SERVER, ['PGPASSWORD' => $password]);
+        }
+
+        $process = new Process($command, null, $env);
+        $process->setTimeout(300);
+        $process->run();
+
+        if ($process->isSuccessful() && is_file($tempPath) && filesize($tempPath) > 0) {
+            return;
+        }
+
+        // EN: Fallback to PDO SQL exporter when pg_dump is unavailable.
+        // ES: Respaldo por exportador SQL vía PDO cuando pg_dump no está disponible.
+        try {
+            $this->dumpPgsqlViaPdo($tempPath, $connection);
+        } catch (\Throwable $e) {
+            $detail = trim($process->getErrorOutput() ?: $process->getOutput());
+            $detail = $detail !== '' ? ' pg_dump: '.$detail : '';
+            throw new RuntimeException('No se pudo generar respaldo PostgreSQL.'.$detail.' PDO: '.$e->getMessage(), previous: $e);
+        }
+    }
+
+    private function dumpPgsqlViaPdo(string $tempPath, string $connectionName): void
+    {
+        $pdo = DB::connection($connectionName)->getPdo();
+        $fh = fopen($tempPath, 'wb');
+        if ($fh === false) {
+            throw new RuntimeException('Unable to create PostgreSQL backup file. | No se pudo crear archivo de respaldo PostgreSQL.');
+        }
+
+        try {
+            fwrite($fh, "BEGIN;\n");
+            $tables = $pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name")
+                ->fetchAll(\PDO::FETCH_COLUMN);
+            foreach ($tables as $table) {
+                $table = (string) $table;
+                if ($table === '') {
+                    continue;
+                }
+                fwrite($fh, 'TRUNCATE TABLE "'.str_replace('"', '""', $table).'" RESTART IDENTITY CASCADE;'."\n");
+                $this->dumpTableRows($fh, $pdo, $table, 'pgsql');
+            }
+            fwrite($fh, "COMMIT;\n");
+        } finally {
+            fclose($fh);
+        }
+    }
+
+    private function dumpSqlServer(string $tempPath): void
+    {
+        // EN: SQL Server fallback uses PDO export (sqlcmd not assumed).
+        // ES: SQL Server usa exportación PDO como respaldo (sqlcmd no asumido).
+        $connection = (string) config('database.default');
+        $this->dumpGenericSql($tempPath, $connection, 'sqlsrv');
+    }
+
+    private function dumpGenericSql(string $tempPath, ?string $connectionName = null, ?string $driver = null): void
+    {
+        $connectionName = $connectionName ?? (string) config('database.default');
+        $driver = $driver ?? $this->normalizeDriver((string) config("database.connections.{$connectionName}.driver", $connectionName));
+        $pdo = DB::connection($connectionName)->getPdo();
+        $fh = fopen($tempPath, 'wb');
+        if ($fh === false) {
+            throw new RuntimeException('Unable to create SQL backup file. | No se pudo crear archivo de respaldo SQL.');
+        }
+
+        try {
+            fwrite($fh, "-- Generic SQL data export ({$driver})\n");
+            $tables = $this->listTables($pdo, $driver);
+            foreach ($tables as $table) {
+                $this->dumpTableRows($fh, $pdo, $table, $driver);
+            }
+        } finally {
+            fclose($fh);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listTables(\PDO $pdo, string $driver): array
+    {
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            return array_values(array_filter(array_map(static fn ($row) => (string) ($row[0] ?? ''), $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_NUM))));
+        }
+
+        if ($driver === 'sqlite') {
+            return array_values(array_filter(array_map(static fn ($row) => (string) ($row[0] ?? ''), $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(\PDO::FETCH_NUM))));
+        }
+
+        if ($driver === 'pgsql') {
+            return array_values(array_filter(array_map(static fn ($row) => (string) ($row[0] ?? ''), $pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name")->fetchAll(\PDO::FETCH_NUM))));
+        }
+
+        // sqlsrv / generic
+        return array_values(array_filter(array_map(static fn ($row) => (string) ($row[0] ?? ''), $pdo->query("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME")->fetchAll(\PDO::FETCH_NUM))));
+    }
+
+    private function dumpTableRows($fh, \PDO $pdo, string $table, string $driver): void
+    {
+        $quotedTable = $this->quoteIdentifier($table, $driver);
+        $rows = $pdo->query("SELECT * FROM {$quotedTable}");
+        while ($row = $rows->fetch(\PDO::FETCH_ASSOC)) {
+            $columns = array_map(fn (string $col): string => $this->quoteIdentifier($col, $driver), array_keys($row));
+            $values = array_map(function ($value) use ($pdo): string {
+                if ($value === null) {
+                    return 'NULL';
+                }
+                if (is_int($value) || is_float($value)) {
+                    return (string) $value;
+                }
+                if (is_bool($value)) {
+                    return $value ? '1' : '0';
+                }
+
+                return $pdo->quote((string) $value);
+            }, array_values($row));
+
+            fwrite($fh, "INSERT INTO {$quotedTable} (".implode(',', $columns).') VALUES ('.implode(',', $values).");\n");
+        }
+    }
+
+    private function quoteIdentifier(string $identifier, string $driver): string
+    {
+        return match ($driver) {
+            'mysql', 'mariadb' => '`'.str_replace('`', '``', $identifier).'`',
+            'sqlsrv' => '['.str_replace(']', ']]', $identifier).']',
+            default => '"'.str_replace('"', '""', $identifier).'"', // pgsql/sqlite/generic
+        };
     }
 
     private function humanizeError(\Throwable $e): string
@@ -409,7 +626,15 @@ class DatabaseBackupService
             return 'Error de conexión/endpoint S3 Backblaze: verifica B2_ENDPOINT y B2_REGION. Detalle: '.$message;
         }
 
-        if (str_contains($message, 'mysqldump') || str_contains($message, 'VACUUM') || str_contains($message, 'ZipArchive') || str_contains($message, 'ZIP')) {
+        if (
+            str_contains($message, 'mysqldump')
+            || str_contains($message, 'pg_dump')
+            || str_contains($message, 'sqlcmd')
+            || str_contains($message, 'VACUUM')
+            || str_contains($message, 'ZipArchive')
+            || str_contains($message, 'ZIP')
+            || str_contains($message, 'SQL')
+        ) {
             return 'Error del servidor/base de datos al generar respaldo: '.$message;
         }
 

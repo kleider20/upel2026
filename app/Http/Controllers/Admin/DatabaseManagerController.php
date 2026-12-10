@@ -92,8 +92,14 @@ class DatabaseManagerController extends Controller
     {
         $this->authorize($request);
         $this->databases->checkAllConnectionsHealth();
+        $summary = $this->databases->activeConnectionSummary();
 
-        return back()->with('success', 'Estado de salud actualizado.');
+        $message = 'Estado de salud actualizado.';
+        if (($summary['summary'] ?? '') !== '') {
+            $message .= ' Motor activo: '.$summary['summary'].'.';
+        }
+
+        return back()->with('success', $message);
     }
 
     public function createBackup(Request $request): RedirectResponse

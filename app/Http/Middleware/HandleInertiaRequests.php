@@ -11,6 +11,7 @@ use App\Support\AdmissionWindow;
 use App\Support\StudentEnrollment;
 use App\Support\StudentReviewRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -74,6 +75,9 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn (): ?string => $request->session()->get('success'),
                 'error' => fn (): ?string => $request->session()->get('error'),
+                // EN: Unique nonce so the frontend re-shows the same flash on repeated actions.
+                // ES: Nonce único para que el frontend re-muestre el mismo flash en acciones repetidas.
+                'nonce' => fn (): string => (string) Str::uuid(),
             ],
             'studentNotifications' => fn (): array => $user?->isStudent()
                 ? [
