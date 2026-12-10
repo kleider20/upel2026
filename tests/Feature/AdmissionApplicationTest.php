@@ -925,6 +925,46 @@ test('la falta de carpeta temporal muestra el motivo real de la carga fallida', 
     ]);
 });
 
+test('un documento rechazado eliminado puede cargarse de nuevo sin violar la unicidad', function () {
+    Storage::fake('local');
+
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::Observada->value,
+    ]);
+
+    $oldPath = 'admisiones/sede/1/V-18534451/V-18534451-admission-foto.png';
+    Storage::disk('local')->put($oldPath, 'old');
+
+    $existing = $admission->documents()->create([
+        'type' => 'foto',
+        'status' => AdmissionDocumentStatus::Rechazado->value,
+        'original_name' => 'V-18534451-admission-foto.png',
+        'path' => $oldPath,
+        'mime_type' => 'image/png',
+        'size' => 10,
+        'reviewed_by' => null,
+        'reviewed_at' => now(),
+    ]);
+    $existing->delete();
+
+    $url = URL::temporarySignedRoute(
+        'admissions.documents.store',
+        now()->addDay(),
+        ['admission' => $admission->code],
+    );
+
+    $this->post($url, [
+        'type' => 'foto',
+        'document' => UploadedFile::fake()->image('foto.png', 400, 400),
+    ])->assertRedirect();
+
+    $document = $admission->documents()->where('type', 'foto')->first();
+
+    expect($document)->not->toBeNull()
+        ->and($document->status)->toBe('pendiente')
+        ->and($document->deleted_at)->toBeNull();
+});
+
 test('no se pueden cargar documentos en una solicitud cerrada', function () {
     Storage::fake('local');
 

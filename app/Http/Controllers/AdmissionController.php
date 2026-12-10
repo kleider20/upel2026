@@ -312,22 +312,27 @@ class AdmissionController extends Controller
             throw new RuntimeException('No se pudo guardar el documento en el almacenamiento privado.');
         }
 
-        $existing = $admission->documents()->where('type', $type->value)->first();
+        $existing = $admission->documents()->withTrashed()->where('type', $type->value)->first();
 
-        $admission->documents()->updateOrCreate(
-            ['type' => $type->value],
-            [
-                'status' => 'pendiente',
-                'original_name' => $fileName,
-                'path' => $path,
-                'mime_type' => $file->getClientMimeType(),
-                'size' => $file->getSize(),
-                'notes' => null,
-                'reviewed_by' => null,
-                'reviewed_at' => null,
-                'review_requested_at' => null,
-            ],
-        );
+        $payload = [
+            'status' => 'pendiente',
+            'original_name' => $fileName,
+            'path' => $path,
+            'mime_type' => $file->getClientMimeType(),
+            'size' => $file->getSize(),
+            'notes' => null,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+            'review_requested_at' => null,
+        ];
+
+        if ($existing !== null) {
+            $existing->fill($payload);
+            $existing->deleted_at = null;
+            $existing->save();
+        } else {
+            $admission->documents()->create(['type' => $type->value, ...$payload]);
+        }
 
         if ($existing !== null && $existing->path !== $path) {
             Storage::disk($disk)->delete($existing->path);
@@ -349,8 +354,12 @@ class AdmissionController extends Controller
             'Esta solicitud ya no admite cambios en los documentos.',
         );
 
-        Storage::disk((string) config('admissions.documents.disk'))->delete($document->path);
-        $document->delete();
+        // EN: Tolerate already-deleted records (stale link / double click).
+        // ES: Tolera registros ya eliminados (enlace viejo / doble clic).
+        if (! $document->trashed()) {
+            Storage::disk((string) config('admissions.documents.disk'))->delete($document->path);
+            $document->delete();
+        }
 
         return back()->with('success', 'Documento eliminado. Puedes subir uno nuevo.');
     }

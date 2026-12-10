@@ -33,6 +33,7 @@ Route::prefix('preinscripcion')
                 ->middleware('throttle:12,1')
                 ->name('documents.store');
             Route::delete('solicitud/{admission:code}/documentos/{document}', [AdmissionController::class, 'destroyDocument'])
+                ->withTrashed(['document'])
                 ->name('documents.destroy');
         });
     });
