@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\Permission;
+use App\Enums\Role;
+use App\Http\Controllers\Controller;
+use App\Models\SystemBackup;
+use App\Services\AuditLogger;
+use App\Services\DatabaseBackupService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class FileBackupController extends Controller
+{
+    public function __construct(
+        private readonly DatabaseBackupService $backups,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $this->authorizeBackups($request);
+
+        $disk = $this->backups->diskName();
+
+        return Inertia::render('admin/file-backups/index', [
+            'disk' => $disk,
+            'disk_label' => $disk === 'local' ? 'Local (storage/app/backup)' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
+            'document_disk' => (string) config('filesystems.documents_disk', config('filesystems.default', 'local')),
+            'backups' => SystemBackup::query()
+                ->with('user:id,name')
+                ->whereIn('type', ['files_private', 'files_public'])
+                ->latest()
+                ->limit(50)
+                ->get()
+                ->map(static fn (SystemBackup $backup): array => [
+                    'id' => $backup->id,
+                    'name' => $backup->name,
+                    'type' => $backup->type,
+                    'type_label' => $backup->type === 'files_public' ? 'Archivos Public' : 'Archivos Private',
+                    'disk' => $backup->disk,
+                    'disk_label' => str_contains((string) $backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
+                    'path' => $backup->path,
+                    'size_bytes' => $backup->size_bytes,
+                    'origin' => $backup->origin,
+                    'origin_label' => $backup->origin === 'automatic' ? 'Automático' : 'Manual',
+                    'status' => $backup->status,
+                    'status_label' => $backup->status === 'completed' ? 'Completado' : 'Fallido',
+                    'error_message' => $backup->error_message,
+                    'user_name' => $backup->user?->name,
+                    'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
+                    'download_url' => route('admin.backups.download', $backup),
+                    'delete_url' => route('admin.backups.destroy', $backup),
+                ])->values()->all(),
+        ]);
+    }
+
+    public function run(Request $request): RedirectResponse
+    {
+        $this->authorizeBackups($request);
+
+        $validated = $request->validate([
+            'type' => ['required', 'in:files_private,files_public,all,files'],
+        ]);
+
+        $type = (string) $validated['type'];
+        $types = match ($type) {
+            'all', 'files' => ['files_private', 'files_public'],
+            default => [$type],
+        };
+
+        $created = [];
+        $errors = [];
+
+        foreach ($types as $backupType) {
+            try {
+                $backup = $this->backups->run('manual', $request->user(), $backupType);
+                $created[] = $backup->type === 'files_public' ? 'Archivos Public' : 'Archivos Private';
+                $this->audit->log('Respaldo manual de archivos ejecutado', [
+                    'backup_id' => $backup->id,
+                    'type' => $backup->type,
+                    'disk' => $backup->disk,
+                    'path' => $backup->path,
+                ], 'info');
+            } catch (\Throwable $e) {
+                $errors[] = $e->getMessage();
+                $this->audit->log('Respaldo manual de archivos falló', [
+                    'type' => $backupType,
+                    'error' => $e->getMessage(),
+                ], 'error');
+            }
+        }
+
+        if ($errors !== []) {
+            $message = implode(' | ', $errors);
+
+            return back()->with('error', $created !== []
+                ? 'Algunos respaldos se crearon, pero hubo errores: '.$message
+                : $message);
+        }
+
+        return back()->with('success', 'Respaldo(s) de archivos creado(s) correctamente: '.implode(', ', $created).'.');
+    }
+
+    private function authorizeBackups(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user?->can(Permission::BackupsManage->value), 403);
+        abort_unless($user?->hasRole(Role::SuperAdmin->value), 403);
+    }
+}

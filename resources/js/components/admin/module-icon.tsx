@@ -6,6 +6,7 @@ import {
     CalendarDays,
     ClipboardList,
     Database,
+    FolderArchive,
     FolderOpen,
     HardDrive,
     Settings,
@@ -45,6 +46,7 @@ const icons: Record<string, LucideIcon> = {
     newspaper: Newspaper,
     database: Database,
     'hard-drive': HardDrive,
+    'folder-archive': FolderArchive,
     'folder-open': FolderOpen,
     settings: Settings,
 };

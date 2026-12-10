@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Database, HardDrive, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Database, Download, HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
-import { index as backupsIndex } from '@/routes/admin/backups';
 import {
     backup as backupRoute,
     checkHealth as checkHealthRoute,
@@ -24,6 +25,29 @@ type Connection = {
     last_modified: string | null;
 };
 
+type BackupRow = {
+    id: number;
+    name: string;
+    disk: string;
+    disk_label: string;
+    path: string;
+    size_bytes: number;
+    origin: string;
+    origin_label: string;
+    status: string;
+    status_label: string;
+    error_message: string | null;
+    user_name: string | null;
+    created_at: string | null;
+    download_url: string;
+    delete_url: string;
+};
+
+type Props = {
+    connections: Connection[];
+    backups: BackupRow[];
+};
+
 function humanSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -31,17 +55,41 @@ function humanSize(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Panel de respaldos: nunca conmuta la conexión en caliente. */
-export default function AdminDatabaseManagerPage({ connections }: { connections: Connection[] }) {
+/** Database management panel. | Panel de gestión de base de datos. */
+export default function AdminDatabaseManagerPage({ connections, backups }: Props) {
+    const [runOpen, setRunOpen] = useState(false);
+    const [running, setRunning] = useState(false);
+    const [backupToDelete, setBackupToDelete] = useState<BackupRow | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const runBackup = () => {
+        setRunning(true);
+        router.post(backupRoute().url, {}, {
+            preserveScroll: true,
+            onSuccess: () => setRunOpen(false),
+            onFinish: () => setRunning(false),
+        });
+    };
+
+    const confirmDelete = () => {
+        if (!backupToDelete) return;
+        setDeleting(true);
+        router.delete(backupToDelete.delete_url, {
+            preserveScroll: true,
+            onSuccess: () => setBackupToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
+    };
+
     return (
         <>
-            <Head title="Bases de datos" />
+            <Head title="Gestión de base de datos" />
 
             <div className="space-y-6">
                 <PageHeader
                     eyebrow="Sistema"
-                    title="Bases de datos y respaldos"
-                    description="La base principal es la única fuente de verdad. Los respaldos se gestionan en el módulo unificado de respaldos (BD y archivos)."
+                    title="Gestión de base de datos"
+                    description="Verifica la salud de la base de datos, crea respaldos manuales y administra el historial de respaldos de base de datos."
                     actions={
                         <div className="flex flex-wrap gap-2">
                             <button
@@ -54,19 +102,12 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                             </button>
                             <button
                                 type="button"
-                                onClick={() => router.post(backupRoute().url, {}, { preserveScroll: true })}
+                                onClick={() => setRunOpen(true)}
                                 className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy/90"
                             >
                                 <HardDrive className="h-4 w-4" />
-                                Crear respaldo BD
+                                Crear respaldo de Base de Datos
                             </button>
-                            <Link
-                                href={backupsIndex.url()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-upel-navy/20 bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                            >
-                                <Database className="h-4 w-4" />
-                                Respaldos (BD y archivos)
-                            </Link>
                             <button
                                 type="button"
                                 onClick={() => router.post(syncGlobalRoute().url, {}, { preserveScroll: true })}
@@ -87,16 +128,13 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                 />
 
                 <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                    Los respaldos se crean con VACUUM INTO cada hora y se conservan
-                    48 copias horarias y 30 diarias. Si la base principal falla,
-                    restaura manualmente con <code>php artisan db:restore</code> en
-                    modo mantenimiento. No se cambia la conexión dentro de un request.
+                    La base principal es la única fuente de verdad. Los respaldos manuales se guardan como ZIP en <code>backup/database/</code> (local o Backblaze B2 según configuración). La sincronización global aplica al snapshot SQLite legado.
                 </div>
 
                 <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
                     <div className="border-b border-border px-5 py-4">
                         <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                            Archivos de base de datos
+                            Estado de la base de datos
                         </h2>
                     </div>
                     <div className="divide-y divide-border">
@@ -114,6 +152,7 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                                         <p className="text-[0.68rem] text-muted-foreground">
                                             {humanSize(connection.size)}
                                             {connection.last_modified ? ` · ${connection.last_modified}` : ''}
+                                            {connection.health_error ? ` · ${connection.health_error}` : ''}
                                         </p>
                                     </div>
                                 </div>
@@ -142,7 +181,96 @@ export default function AdminDatabaseManagerPage({ connections }: { connections:
                         ))}
                     </div>
                 </section>
+
+                <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
+                    <div className="border-b border-border px-5 py-4">
+                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">Historial de respaldos de base de datos</h2>
+                        <p className="mt-0.5 text-[0.7rem] text-muted-foreground">Solo respaldos de tipo Base de datos (backup/database/*.zip).</p>
+                    </div>
+                    {backups.length === 0 ? (
+                        <div className="px-5 py-10 text-center text-xs text-muted-foreground">Aún no hay respaldos de base de datos registrados.</div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[920px] border-collapse text-left">
+                                <thead>
+                                    <tr className="bg-upel-cloud/70 dark:bg-muted/50">
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Fecha</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Archivo</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Origen</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Almacenamiento</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tamaño</th>
+                                        <th className="px-4 py-3 text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Estado</th>
+                                        <th className="px-4 py-3 text-right text-[0.62rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {backups.map((backup) => (
+                                        <tr key={backup.id} className="border-t border-border align-top">
+                                            <td className="px-4 py-3 text-xs text-foreground">{backup.created_at ?? '—'}</td>
+                                            <td className="px-4 py-3">
+                                                <p className="text-xs font-semibold text-foreground">{backup.name}</p>
+                                                <p className="mt-0.5 text-[0.62rem] text-muted-foreground">{backup.path}</p>
+                                                {backup.error_message ? <p className="mt-1 max-w-md text-[0.65rem] text-red-600">{backup.error_message}</p> : null}
+                                            </td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{backup.origin_label}{backup.user_name ? ` · ${backup.user_name}` : ''}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{backup.disk_label}</td>
+                                            <td className="px-4 py-3 text-xs text-muted-foreground">{humanSize(backup.size_bytes)}</td>
+                                            <td className="px-4 py-3">
+                                                <ToneBadge tone={backup.status === 'completed' ? 'green' : 'red'}>
+                                                    {backup.status_label}
+                                                </ToneBadge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div className="flex justify-end gap-2">
+                                                    {backup.status === 'completed' ? (
+                                                        <a
+                                                            href={backup.download_url}
+                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.66rem] font-bold text-foreground hover:bg-upel-cloud dark:hover:bg-muted"
+                                                        >
+                                                            <Download className="h-3.5 w-3.5" />
+                                                            Descargar
+                                                        </a>
+                                                    ) : null}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setBackupToDelete(backup)}
+                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-[0.66rem] font-bold text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                        Eliminar
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
             </div>
+
+            <ConfirmDialog
+                open={runOpen}
+                onOpenChange={setRunOpen}
+                title="¿Crear respaldo de Base de Datos?"
+                description="Se generará un respaldo de la base de datos en formato .zip y se guardará en backup/database/ en el disco configurado."
+                confirmLabel={running ? 'Creando respaldo...' : 'Sí, crear respaldo'}
+                variant="primary"
+                processing={running}
+                onConfirm={runBackup}
+            />
+
+            <ConfirmDialog
+                open={backupToDelete !== null}
+                onOpenChange={(open) => { if (!open) setBackupToDelete(null); }}
+                title="¿Eliminar respaldo?"
+                description={backupToDelete ? `Se eliminará "${backupToDelete.name}" del almacenamiento y del historial.` : ''}
+                confirmLabel={deleting ? 'Eliminando...' : 'Sí, eliminar respaldo'}
+                variant="destructive"
+                processing={deleting}
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }

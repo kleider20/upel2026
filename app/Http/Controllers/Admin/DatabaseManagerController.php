@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SwitchDatabaseRequest;
 use App\Http\Requests\UpdateDatabaseConnectionRequest;
 use App\Models\DatabaseConnection;
+use App\Models\SystemBackup;
 use App\Services\DatabaseBackupService;
 use App\Services\DatabaseManagerService;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,29 @@ class DatabaseManagerController extends Controller
                 ])
                 ->values()
                 ->all(),
+            'backups' => SystemBackup::query()
+                ->with('user:id,name')
+                ->where('type', 'database')
+                ->latest()
+                ->limit(50)
+                ->get()
+                ->map(static fn (SystemBackup $backup): array => [
+                    'id' => $backup->id,
+                    'name' => $backup->name,
+                    'disk' => $backup->disk,
+                    'disk_label' => str_contains((string) $backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
+                    'path' => $backup->path,
+                    'size_bytes' => $backup->size_bytes,
+                    'origin' => $backup->origin,
+                    'origin_label' => $backup->origin === 'automatic' ? 'Automático' : 'Manual',
+                    'status' => $backup->status,
+                    'status_label' => $backup->status === 'completed' ? 'Completado' : 'Fallido',
+                    'error_message' => $backup->error_message,
+                    'user_name' => $backup->user?->name,
+                    'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
+                    'download_url' => route('admin.backups.download', $backup),
+                    'delete_url' => route('admin.backups.destroy', $backup),
+                ])->values()->all(),
         ]);
     }
 
@@ -79,7 +103,7 @@ class DatabaseManagerController extends Controller
         try {
             $backup = $this->backups->run('manual', $request->user(), 'database');
 
-            return back()->with('success', 'Respaldo de base de datos creado correctamente ('.($backup->path).').');
+            return back()->with('success', 'Respaldo de base de datos creado correctamente ('.$backup->path.').');
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -88,12 +112,16 @@ class DatabaseManagerController extends Controller
     public function syncGlobalBackup(Request $request): RedirectResponse
     {
         $this->authorize($request);
-        $ok = $this->databases->syncGlobalBackup();
 
-        return back()->with(
-            $ok ? 'success' : 'error',
-            $ok ? 'Respaldo global actualizado.' : 'No se pudo sincronizar el respaldo global.',
-        );
+        try {
+            $this->databases->syncGlobalBackup();
+
+            return back()->with('success', 'Respaldo global actualizado.');
+        } catch (\Throwable $e) {
+            // EN: Surface the real technical reason in the toast.
+            // ES: Mostrar el motivo técnico real en el toast.
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function updateConnection(UpdateDatabaseConnectionRequest $request, DatabaseConnection $connection): RedirectResponse

@@ -42,34 +42,12 @@ class BackupController extends Controller
                 'disk' => $disk,
                 'disk_label' => $disk === 'local' ? 'Local (storage/app/backup)' : 'Backblaze B2 · '.(string) config("filesystems.disks.{$disk}.bucket", 'respaldos-upel2026'),
             ],
-            'backups' => SystemBackup::query()
-                ->with('user:id,name')
-                ->latest()
-                ->limit(50)
-                ->get()
-                ->map(static fn (SystemBackup $backup): array => [
-                    'id' => $backup->id,
-                    'name' => $backup->name,
-                    'type' => $backup->type,
-                    'type_label' => match ($backup->type) {
-                        'files_private' => 'Archivos (private)',
-                        'files_public' => 'Archivos (public)',
-                        default => 'Base de datos',
-                    },
-                    'disk' => $backup->disk,
-                    'disk_label' => str_contains($backup->disk, 'local') || $backup->disk === 'backup' ? 'Local' : 'Backblaze B2',
-                    'path' => $backup->path,
-                    'size_bytes' => $backup->size_bytes,
-                    'origin' => $backup->origin,
-                    'origin_label' => $backup->origin === 'automatic' ? 'Automático' : 'Manual',
-                    'status' => $backup->status,
-                    'status_label' => $backup->status === 'completed' ? 'Completado' : 'Fallido',
-                    'error_message' => $backup->error_message,
-                    'user_name' => $backup->user?->name,
-                    'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
-                    'download_url' => route('admin.backups.download', $backup),
-                    'delete_url' => route('admin.backups.destroy', $backup),
-                ])->values()->all(),
+            'summary' => [
+                'database' => SystemBackup::query()->where('type', 'database')->where('status', 'completed')->count(),
+                'files_private' => SystemBackup::query()->where('type', 'files_private')->where('status', 'completed')->count(),
+                'files_public' => SystemBackup::query()->where('type', 'files_public')->where('status', 'completed')->count(),
+                'last_backup_at' => SystemBackup::query()->where('status', 'completed')->latest()->value('created_at')?->format('d/m/Y H:i:s'),
+            ],
         ]);
     }
 

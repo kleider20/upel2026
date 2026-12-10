@@ -20,7 +20,7 @@ test('only the superadmin role receives the backups permission', function () {
         ->toBeFalse();
 });
 
-test('superadmin can open the backups page', function () {
+test('superadmin can open the backups schedule page', function () {
     $superAdmin = User::factory()->create();
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
 
@@ -30,7 +30,8 @@ test('superadmin can open the backups page', function () {
         ->assertInertia(fn ($page) => $page
             ->component('admin/backups/index')
             ->has('settings')
-            ->has('backups'));
+            ->has('summary')
+            ->missing('backups'));
 });
 
 test('non superadmins cannot access backups routes', function (RoleEnum $role) {
@@ -44,7 +45,10 @@ test('non superadmins cannot access backups routes', function (RoleEnum $role) {
         'frequency' => 'daily',
         'time' => '02:00',
         'retention_count' => 15,
+        'auto_files' => 'both',
     ])->assertForbidden();
+    $this->actingAs($user)->get(route('admin.file-backups.index'))->assertForbidden();
+    $this->actingAs($user)->post(route('admin.file-backups.run'), ['type' => 'files_private'])->assertForbidden();
 })->with([
     'administrador' => RoleEnum::Admin,
     'decano' => RoleEnum::Decano,
@@ -173,4 +177,74 @@ test('automatic backup run applies retention policy', function () {
     $this->artisan('backups:run --automatic --type=database')->assertSuccessful();
 
     expect(SystemBackup::query()->where('type', 'database')->where('status', 'completed')->count())->toBe(2);
+});
+
+test('superadmin can open the file backups page', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.file-backups.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/file-backups/index')
+            ->has('backups')
+            ->has('disk_label'));
+});
+
+test('superadmin can create a manual private files backup', function () {
+    Storage::fake('backup');
+    Storage::fake('local');
+    config()->set('filesystems.documents_disk', 'local');
+    SystemSetting::set('backup_disk', 'backup', 'backups');
+    Storage::disk('local')->put('private/admisiones/test.txt', 'demo');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.file-backups.run'), ['type' => 'files_private'])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $backup = SystemBackup::query()->where('type', 'files_private')->first();
+
+    expect($backup)->not->toBeNull()
+        ->and($backup->status)->toBe('completed')
+        ->and($backup->disk)->toBe('backup')
+        ->and($backup->path)->toStartWith('backup/archivos/private/');
+
+    Storage::disk('backup')->assertExists($backup->path);
+});
+
+test('file backups page only lists file backup types', function () {
+    Storage::fake('backup');
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    SystemBackup::query()->create([
+        'name' => 'db.zip', 'type' => 'database', 'disk' => 'backup', 'path' => 'backup/database/db.zip',
+        'size_bytes' => 1, 'origin' => 'manual', 'status' => 'completed', 'user_id' => $superAdmin->id,
+    ]);
+    SystemBackup::query()->create([
+        'name' => 'priv.zip', 'type' => 'files_private', 'disk' => 'backup', 'path' => 'backup/archivos/private/priv.zip',
+        'size_bytes' => 1, 'origin' => 'manual', 'status' => 'completed', 'user_id' => $superAdmin->id,
+        'created_at' => now()->subMinute(),
+    ]);
+    SystemBackup::query()->create([
+        'name' => 'pub.zip', 'type' => 'files_public', 'disk' => 'backup', 'path' => 'backup/archivos/public/pub.zip',
+        'size_bytes' => 1, 'origin' => 'manual', 'status' => 'completed', 'user_id' => $superAdmin->id,
+        'created_at' => now(),
+    ]);
+
+    $response = $this->actingAs($superAdmin)
+        ->get(route('admin.file-backups.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/file-backups/index')
+            ->has('backups', 2));
+
+    /** @var array<int, array<string, mixed>> $items */
+    $items = $response->original->getData()['page']['props']['backups'];
+    expect(collect($items)->pluck('type')->sort()->values()->all())->toBe(['files_private', 'files_public']);
 });

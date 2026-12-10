@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminCampusController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DatabaseManagerController;
+use App\Http\Controllers\Admin\FileBackupController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\AdminAdmissionController;
 use App\Http\Controllers\AdminAdmissionWindowController;
@@ -244,6 +245,9 @@ Route::prefix('administracion')->group(function () {
                 Route::get('respaldos/{backup}/descargar', [BackupController::class, 'download'])->name('backups.download');
                 Route::delete('respaldos/{backup}', [BackupController::class, 'destroy'])->name('backups.destroy');
                 Route::post('respaldos/probar-conexion', [BackupController::class, 'testConnection'])->name('backups.test-connection');
+
+                Route::get('gestion-archivos', [FileBackupController::class, 'index'])->name('file-backups.index');
+                Route::post('gestion-archivos/ejecutar', [FileBackupController::class, 'run'])->name('file-backups.run');
             });
 
             Route::middleware('permission:documents.directory.manage')->controller(AdminDocumentDirectoryController::class)->group(function () {

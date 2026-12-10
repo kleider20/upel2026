@@ -1,8 +1,12 @@
 <?php
 
 use App\Enums\Role as RoleEnum;
+use App\Models\SystemBackup;
+use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\DatabaseManagerService;
 use Database\Seeders\Core\RolePermissionSeeder;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
@@ -14,7 +18,11 @@ test('super admin can open the database manager', function () {
 
     $this->actingAs($superAdmin)
         ->get(route('admin.database-manager.index'))
-        ->assertOk();
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/dashboard/database-manager/index')
+            ->has('connections')
+            ->has('backups'));
 });
 
 test('administrators can open the database manager', function () {
@@ -33,4 +41,67 @@ test('deans cannot open the database manager', function () {
     $this->actingAs($dean)
         ->get(route('admin.database-manager.index'))
         ->assertForbidden();
+});
+
+test('database manager shows only database backup history', function () {
+    Storage::fake('backup');
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    SystemBackup::query()->create([
+        'name' => 'db.zip', 'type' => 'database', 'disk' => 'backup', 'path' => 'backup/database/db.zip',
+        'size_bytes' => 1, 'origin' => 'manual', 'status' => 'completed', 'user_id' => $superAdmin->id,
+    ]);
+    SystemBackup::query()->create([
+        'name' => 'priv.zip', 'type' => 'files_private', 'disk' => 'backup', 'path' => 'backup/archivos/private/priv.zip',
+        'size_bytes' => 1, 'origin' => 'manual', 'status' => 'completed', 'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.database-manager.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/dashboard/database-manager/index')
+            ->has('backups', 1)
+            ->where('backups.0.name', 'db.zip'));
+});
+
+test('database manager create backup returns real error when backup fails', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    // Force missing B2 credentials to surface a real error message.
+    config()->set('filesystems.disks.b2.key', null);
+    config()->set('filesystems.disks.b2.secret', null);
+    config()->set('filesystems.disks.b2.bucket', null);
+    config()->set('filesystems.disks.b2.region', null);
+    config()->set('filesystems.disks.b2.endpoint', null);
+    SystemSetting::set('backup_disk', 'b2', 'backups');
+
+    $response = $this->actingAs($superAdmin)
+        ->from(route('admin.database-manager.index'))
+        ->post(route('admin.database-manager.backup'));
+
+    $response->assertRedirect(route('admin.database-manager.index'));
+    $response->assertSessionHas('error');
+    expect(session('error'))->toBeString()->not->toBe('');
+});
+
+test('database manager sync global returns real reason on non sqlite', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $this->mock(DatabaseManagerService::class, function ($mock): void {
+        $mock->shouldReceive('syncGlobalBackup')
+            ->once()
+            ->andThrow(new RuntimeException('La sincronización global solo está disponible para SQLite. Para MySQL/B2 usa "Crear respaldo de Base de Datos". (Motor actual: mysql)'));
+    });
+
+    $response = $this->actingAs($superAdmin)
+        ->from(route('admin.database-manager.index'))
+        ->post(route('admin.database-manager.sync-global'));
+
+    $response->assertRedirect(route('admin.database-manager.index'));
+    $response->assertSessionHas('error');
+    expect(session('error'))->toContain('solo está disponible para SQLite');
 });

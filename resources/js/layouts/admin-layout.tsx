@@ -261,13 +261,19 @@ const navigation: AdminNavGroup[] = [
                 iconName: 'settings',
             },
             {
-                title: 'Bases de Datos',
+                title: 'Gestión de base de datos',
                 href: databaseManagerIndex(),
                 permission: 'settings.manage',
                 iconName: 'database',
             },
             {
-                title: 'Respaldos',
+                title: 'Gestión de archivos',
+                href: '/administracion/panel/gestion-archivos',
+                permission: 'backups.manage',
+                iconName: 'folder-archive',
+            },
+            {
+                title: 'Programar respaldos',
                 href: backupsIndex(),
                 permission: 'backups.manage',
                 iconName: 'hard-drive',
