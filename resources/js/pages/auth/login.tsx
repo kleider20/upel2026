@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import {
     BriefcaseBusiness,
+    Eye,
+    EyeOff,
     GraduationCap,
     Loader2,
     LockKeyhole,
@@ -63,6 +65,7 @@ type Props = {
  */
 export default function Login({ status, canResetPassword }: Props) {
     const [role, setRole] = useState<RoleTab>('estudiante');
+    const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm<{
         email: string;
@@ -222,7 +225,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     />
                                     <input
                                         id="login-password"
-                                        type="password"
+                                        type={showPassword ? 'text' : 'password'}
                                         name="password"
                                         required
                                         autoComplete="current-password"
@@ -235,8 +238,21 @@ export default function Login({ status, canResetPassword }: Props) {
                                         }
                                         placeholder="••••••••"
                                         aria-invalid={Boolean(errors.password)}
-                                        className="h-11 w-full rounded-[11px] border border-upel-mist bg-upel-cloud/50 pr-3 pl-9 text-sm font-medium text-upel-navy placeholder:text-upel-slate/50 focus:border-upel-blue focus:bg-white focus:outline-none"
+                                        className="h-11 w-full rounded-[11px] border border-upel-mist bg-upel-cloud/50 pr-10 pl-9 text-sm font-medium text-upel-navy placeholder:text-upel-slate/50 focus:border-upel-blue focus:bg-white focus:outline-none"
                                     />
+                                    <button
+                                        type="button"
+                                        tabIndex={-1}
+                                        onClick={() => setShowPassword((previous) => !previous)}
+                                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                        className="absolute inset-y-0 right-0 z-10 flex items-center px-3 text-upel-slate transition-colors hover:text-upel-navy focus-visible:text-upel-navy focus-visible:outline-none"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="size-4" aria-hidden="true" />
+                                        ) : (
+                                            <Eye className="size-4" aria-hidden="true" />
+                                        )}
+                                    </button>
                                 </div>
                                 <InputError
                                     message={errors.password}

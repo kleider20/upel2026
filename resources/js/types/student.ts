@@ -186,8 +186,26 @@ export type StudentAdmissionDocument = {
     notes: string | null;
     uploaded_at: string | null;
     is_previewable: boolean;
+    is_required_for_graduation: boolean;
     preview_url: string;
     download_url: string;
+};
+
+export type StudentSniDocument = {
+    type: string;
+    label: string;
+    description: string;
+    required_for_graduation: boolean;
+    status: string;
+    status_label: string;
+    status_tone: string;
+    notes: string | null;
+    original_name: string | null;
+    size: string | null;
+    uploaded_at: string | null;
+    is_previewable: boolean;
+    preview_url: string | null;
+    download_url: string | null;
 };
 
 export type StudentDocumentTypeOption = {
@@ -241,6 +259,7 @@ export type StudentAdmission = {
     review_notes: string | null;
     tracking_url: string;
     documents: StudentAdmissionDocument[];
+    sni_document: StudentSniDocument | null;
     history: StudentAdmissionHistory[];
 };
 

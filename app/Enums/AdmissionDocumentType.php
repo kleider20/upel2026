@@ -101,7 +101,7 @@ enum AdmissionDocumentType: string
     public function acceptedMimes(): array
     {
         return match ($this) {
-            self::Foto => ['jpg', 'jpeg', 'png'],
+            self::Foto, self::RegistroSni => ['jpg', 'jpeg', 'png', 'pdf'],
             default => ['pdf'],
         };
     }

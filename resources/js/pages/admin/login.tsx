@@ -202,6 +202,7 @@ export default function AdminLogin({ status }: Props) {
                                         />
                                         <button
                                             type="button"
+                                            tabIndex={-1}
                                             onClick={() =>
                                                 setShowPassword(
                                                     (previous) => !previous,

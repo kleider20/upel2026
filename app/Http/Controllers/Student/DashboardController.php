@@ -766,10 +766,31 @@ class DashboardController extends Controller
                     'notes' => $document->notes,
                     'uploaded_at' => $document->created_at?->format('d/m/Y'),
                     'is_previewable' => $document->isPreviewable(),
+                    'is_required_for_graduation' => $document->typeEnum()->requiredForGraduation(),
                     'preview_url' => route('student.documents.preview', ['document' => $document->id], absolute: false),
                     'download_url' => route('student.documents.download', ['document' => $document->id], absolute: false),
                 ],
             )->values(),
+            'sni_document' => (static function () use ($admission): ?array {
+                $document = $admission->documents->firstWhere('type', AdmissionDocumentType::RegistroSni->value);
+
+                return [
+                    'type' => AdmissionDocumentType::RegistroSni->value,
+                    'label' => AdmissionDocumentType::RegistroSni->label(),
+                    'description' => AdmissionDocumentType::RegistroSni->description(),
+                    'required_for_graduation' => true,
+                    'status' => $document?->status ?? 'missing',
+                    'status_label' => $document?->statusLabel() ?? 'No cargado',
+                    'status_tone' => $document?->statusTone() ?? 'red',
+                    'notes' => $document?->notes,
+                    'original_name' => $document?->original_name,
+                    'size' => $document?->humanSize(),
+                    'uploaded_at' => $document?->created_at?->format('d/m/Y'),
+                    'is_previewable' => $document?->isPreviewable() ?? false,
+                    'preview_url' => $document !== null ? route('student.documents.preview', ['document' => $document->id], absolute: false) : null,
+                    'download_url' => $document !== null ? route('student.documents.download', ['document' => $document->id], absolute: false) : null,
+                ];
+            })(),
             'history' => AdmissionTimeline::present($admission->statusHistories),
         ];
     }

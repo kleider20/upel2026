@@ -45,6 +45,7 @@ export default function PasswordField({
                 />
                 <button
                     type="button"
+                    tabIndex={-1}
                     onClick={() => setVisible((previous) => !previous)}
                     aria-label={
                         visible ? 'Ocultar contraseña' : 'Mostrar contraseña'

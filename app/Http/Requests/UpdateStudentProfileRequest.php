@@ -2,12 +2,16 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AdmissionDocumentStatus;
+use App\Enums\AdmissionDocumentType;
 use App\Enums\Permission;
+use App\Models\AdmissionDocument;
 use App\Models\StudentProfile;
 use App\Support\AcademicOptions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateStudentProfileRequest extends FormRequest
 {
@@ -61,6 +65,34 @@ class UpdateStudentProfileRequest extends FormRequest
             ],
             'graduation_year' => ['nullable', 'integer', 'min:1900', 'max:'.now()->addYears(15)->year],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ((string) $this->input('status') !== 'egresado') {
+                return;
+            }
+
+            /** @var StudentProfile $student */
+            $student = $this->route('student');
+            $student->loadMissing('admission');
+
+            $admission = $student->admission;
+            $sniValidated = $admission !== null
+                && AdmissionDocument::query()
+                    ->where('admission_id', $admission->id)
+                    ->where('type', AdmissionDocumentType::RegistroSni->value)
+                    ->where('status', AdmissionDocumentStatus::Validado->value)
+                    ->exists();
+
+            if (! $sniValidated) {
+                $validator->errors()->add(
+                    'status',
+                    'No se puede marcar como egresado: el Registro Único del SNI debe estar cargado y validado por Control de Estudios.',
+                );
+            }
+        });
     }
 
     protected function prepareForValidation(): void

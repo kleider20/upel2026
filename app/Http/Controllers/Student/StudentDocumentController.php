@@ -8,50 +8,74 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAdmissionDocumentRequest;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Services\AuditLogger;
+use App\Services\OperationalDocumentStorage;
+use App\Support\AdmissionRecordStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Services\OperationalDocumentStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentDocumentController extends Controller
 {
-    public function __construct(private readonly OperationalDocumentStorage $documents) {}
+    public function __construct(
+        private readonly OperationalDocumentStorage $documents,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * Carga o reemplaza un documento del expediente del estudiante autenticado.
      *
-     * Cada reemplazo vuelve a dejar el documento pendiente de revisión.
+     * Los documentos se guardan en la ruta canónica del expediente estudiantil
+     * y cada reemplazo queda pendiente de revisión por Control de Estudios.
      */
     public function store(StoreAdmissionDocumentRequest $request): RedirectResponse
     {
         $admission = $this->admission($request);
 
         $type = AdmissionDocumentType::from($request->string('type')->toString());
-        $file = $request->file('document');
+        abort_unless($type->isUploadableByApplicant(), 422, 'Este tipo de documento no puede cargarse desde el portal estudiantil.');
 
+        $file = $request->file('document');
         abort_if($file === null, 422, 'No se recibió ningún archivo.');
 
-        $fileName = $file->getClientOriginalName() ?: ($type->value.'.bin');
-        $path = $this->documents->putFile($admission->documentsDirectoryPath().'/'.$type->value, $file, $fileName);
+        $extension = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'pdf'));
+        $fileName = AdmissionRecordStorage::studentFileName($admission, $type->value, $extension);
+        $directory = AdmissionRecordStorage::studentExpedienteDirectory($admission);
+        $path = $this->documents->putFile($directory, $file, $fileName);
 
-        $existing = $admission->documents()->where('type', $type->value)->first();
+        $existing = AdmissionDocument::withTrashed()
+            ->where('admission_id', $admission->id)
+            ->where('type', $type->value)
+            ->first();
+        $oldPath = $existing?->path;
 
-        DB::transaction(function () use ($admission, $type, $file, $path, $existing, $request): void {
-            $admission->documents()->updateOrCreate(
-                ['type' => $type->value],
-                [
-                    'status' => AdmissionDocumentStatus::Pendiente->value,
-                    'original_name' => $file->getClientOriginalName(),
-                    'path' => $path,
-                    'mime_type' => $file->getClientMimeType(),
-                    'size' => $file->getSize(),
-                    'notes' => null,
-                    'reviewed_by' => null,
-                    'reviewed_at' => null,
-                    'review_requested_at' => now(),
-                ],
-            );
+        $document = DB::transaction(function () use ($admission, $type, $file, $path, $existing, $request, $fileName): AdmissionDocument {
+            $document = $existing ?? new AdmissionDocument([
+                'admission_id' => $admission->id,
+                'type' => $type->value,
+            ]);
+
+            if ($document->exists && method_exists($document, 'trashed') && $document->trashed()) {
+                $document->restore();
+            }
+
+            $document->fill([
+                'admission_id' => $admission->id,
+                'type' => $type->value,
+                'status' => AdmissionDocumentStatus::Pendiente->value,
+                'original_name' => $file->getClientOriginalName() ?: $fileName,
+                'path' => $path,
+                'mime_type' => $file->getClientMimeType(),
+                'size' => (int) $file->getSize(),
+                'notes' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+                'review_requested_at' => now(),
+                'trash_original_path' => null,
+            ]);
+            $document->deleted_at = null;
+            $document->save();
 
             $admission->statusHistories()->create([
                 'from_status' => $admission->status,
@@ -61,13 +85,28 @@ class StudentDocumentController extends Controller
                     : 'Cargaste tu '.$type->label().' y solicitaste su revisión.',
                 'changed_by' => $request->user()?->id,
             ]);
+
+            $this->audit->log(
+                'El estudiante cargó/actualizó un documento de su expediente.',
+                [
+                    'action' => 'subio_documento_estudiante',
+                    'user_id' => $request->user()?->id,
+                    'admission_id' => $admission->id,
+                    'document_id' => $document->id,
+                    'type' => $type->value,
+                    'path' => $path,
+                    'replaced' => $existing !== null,
+                ],
+            );
+
+            return $document;
         });
 
-        if ($existing !== null && $existing->path !== $path) {
-            $this->documents->delete($existing->path);
+        if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $document->path) {
+            $this->documents->delete($oldPath);
         }
 
-        return back()->with('success', 'Documento cargado correctamente. Queda pendiente de revisión.');
+        return back()->with('success', $type->label().' cargado correctamente. Queda pendiente de revisión por Control de Estudios.');
     }
 
     /**
@@ -79,7 +118,7 @@ class StudentDocumentController extends Controller
 
         abort_unless($document->isPreviewable(), 404);
 
-        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no est? disponible.');
+        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no está disponible.');
 
         return $this->documents->response($document->path, $document->original_name, [
             'Cache-Control' => 'private, max-age=600',
@@ -93,7 +132,7 @@ class StudentDocumentController extends Controller
     {
         $this->authorizeOwnership($request, $document);
 
-        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no est? disponible.');
+        abort_unless($this->documents->exists($document->path), 404, 'El archivo ya no está disponible.');
 
         return $this->documents->download($document->path, $document->original_name);
     }
