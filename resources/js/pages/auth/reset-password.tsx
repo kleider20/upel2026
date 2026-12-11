@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, KeyRound, Loader2, Mail, ShieldCheck } from 'lucide-react';
+import { FlashMessages } from '@/components/flash-messages';
 import { UpelLogo } from '@/components/landing/brand';
 import InputError from '@/components/input-error';
 import PasswordField from '@/components/password-field';
@@ -20,6 +21,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
     return (
         <>
             <Head title="Restablecer contraseña" />
+            <FlashMessages />
 
             <div className="relative flex min-h-screen w-full items-center justify-center bg-[linear-gradient(135deg,#0a2540_0%,#113a63_50%,#1e5fa8_100%)] p-4 sm:p-6 lg:p-8">
                 <div

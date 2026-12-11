@@ -20,6 +20,7 @@ void createInertiaApp({
             case name.startsWith('nucleos/'):
             case name === 'admin/login':
             case name === 'auth/login':
+            case name === 'auth/forgot-password':
             case name === 'auth/reset-password':
             case name === 'auth/define-password':
             case name.startsWith('student/'):

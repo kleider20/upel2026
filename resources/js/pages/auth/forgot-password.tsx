@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Loader2, Mail, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { FlashMessages } from '@/components/flash-messages';
 import { UpelLogo } from '@/components/landing/brand';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
@@ -22,6 +23,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
             <Head title="Recuperar contraseña" />
+            <FlashMessages />
 
             <div className="relative flex min-h-screen w-full items-center justify-center bg-[linear-gradient(135deg,#0a2540_0%,#113a63_50%,#1e5fa8_100%)] p-4 sm:p-6 lg:p-8">
                 <div
