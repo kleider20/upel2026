@@ -829,10 +829,12 @@ test('el estudiante recarga un documento y vuelve a quedar pendiente de revisió
         ->where('type', AdmissionDocumentType::TituloBachiller->value)
         ->firstOrFail();
 
+    $expectedName = \App\Support\AdmissionRecordStorage::studentFileName($admission->fresh(), AdmissionDocumentType::TituloBachiller->value, 'pdf');
+
     expect($document->status)->toBe(AdmissionDocumentStatus::Pendiente->value)
         ->and($document->notes)->toBeNull()
         ->and($document->reviewed_at)->toBeNull()
-        ->and($document->original_name)->toBe('titulo.pdf')
+        ->and($document->original_name)->toBe($expectedName)
         ->and($document->path)->not->toBe($oldPath)
         ->and($disk->exists($oldPath))->toBeFalse()
         ->and($disk->exists($document->path))->toBeTrue();

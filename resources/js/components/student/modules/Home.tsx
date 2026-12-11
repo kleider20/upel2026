@@ -211,21 +211,28 @@ export function Home({
                 </section>
             ) : null}
 
-            {admission?.sni_document ? (
-                <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-white p-5 shadow-sm dark:bg-card">
+            {admission?.sni_document && ['missing', 'rechazado'].includes(admission.sni_document.status) ? (
+                <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm dark:border-amber-500/25 dark:bg-amber-500/10">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-upel-gold/15 text-upel-gold">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
                             <FileText className="h-5 w-5" aria-hidden="true" />
                         </span>
                         <div>
-                            <p className="text-[0.62rem] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">Registro Único del SNI</p>
+                            <p className="text-[0.62rem] font-extrabold tracking-[0.14em] text-amber-700 uppercase dark:text-amber-300">Registro Único del SNI</p>
                             <p className="mt-0.5 font-display text-sm font-bold text-upel-navy dark:text-foreground">Documento requerido para graduación</p>
-                            <p className="mt-0.5 text-[0.68rem] font-semibold text-muted-foreground">{admission.sni_document.original_name ? admission.sni_document.status_label + (admission.sni_document.uploaded_at ? ' · ' + admission.sni_document.uploaded_at : '') : 'Aún no cargado. Debes subirlo para poder graduarte.'}</p>
+                            <p className="mt-0.5 text-[0.68rem] font-semibold text-muted-foreground">
+                                {admission.sni_document.status === 'rechazado'
+                                    ? 'Tu documento fue rechazado. Revisa la observación y vuelve a cargarlo.'
+                                    : 'Aún no cargado. Debes subirlo para poder graduarte.'}
+                            </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <ToneBadge tone={admission.sni_document.status_tone as Tone}>{admission.sni_document.status_label}</ToneBadge>
-                        <Link href={studentTabHrefs.solicitud} className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-upel-navy-800"><FileText className="h-4 w-4" aria-hidden="true" />{admission.sni_document.original_name ? 'Ver / actualizar' : 'Cargar SNI'}</Link>
+                        <Link href={studentTabHrefs.solicitud} className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-extrabold text-white transition-colors hover:bg-upel-navy-800">
+                            <FileText className="h-4 w-4" aria-hidden="true" />
+                            {admission.sni_document.status === 'rechazado' ? 'Revisar y reemplazar' : 'Cargar SNI'}
+                        </Link>
                     </div>
                 </section>
             ) : null}
@@ -307,7 +314,7 @@ export function Home({
                         </span>
                     </div>
                     <p className="mt-4 font-display text-3xl font-bold text-upel-navy dark:text-foreground">
-                        {profile?.current_period ?? '—'}°{' '}
+                        {profile?.current_period ?? '—'}º{' '}
                         <span className="text-sm font-semibold text-muted-foreground">
                             Período
                         </span>

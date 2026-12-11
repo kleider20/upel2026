@@ -64,7 +64,7 @@ class StudentDocumentController extends Controller
                 'admission_id' => $admission->id,
                 'type' => $type->value,
                 'status' => AdmissionDocumentStatus::Pendiente->value,
-                'original_name' => $file->getClientOriginalName() ?: $fileName,
+                'original_name' => $fileName,
                 'path' => $path,
                 'mime_type' => $file->getClientMimeType(),
                 'size' => (int) $file->getSize(),

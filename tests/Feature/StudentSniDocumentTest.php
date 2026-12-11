@@ -63,6 +63,7 @@ test('student can upload and replace registro_sni in canonical student expedient
     $expectedPath = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/expediente/V-18534451-kleider-rosamilia-registro_sni.pdf';
 
     expect($document->path)->toBe($expectedPath)
+        ->and($document->original_name)->toBe('V-18534451-kleider-rosamilia-registro_sni.pdf')
         ->and($document->status)->toBe(AdmissionDocumentStatus::Pendiente->value)
         ->and($document->notes)->toBeNull()
         ->and($document->reviewed_by)->toBeNull()
@@ -83,6 +84,7 @@ test('student can upload and replace registro_sni in canonical student expedient
     $newPath = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/expediente/V-18534451-kleider-rosamilia-registro_sni.jpg';
 
     expect($document->path)->toBe($newPath)
+        ->and($document->original_name)->toBe('V-18534451-kleider-rosamilia-registro_sni.jpg')
         ->and($document->status)->toBe(AdmissionDocumentStatus::Pendiente->value)
         ->and($document->notes)->toBeNull();
 

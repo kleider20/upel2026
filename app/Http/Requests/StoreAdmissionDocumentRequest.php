@@ -28,6 +28,8 @@ class StoreAdmissionDocumentRequest extends FormRequest
         $acceptedMimes = $type?->acceptedMimes() ?? ['pdf'];
         $fileTypeRules = $isPhoto ? ['image'] : [];
 
+        $maxKb = min((int) config('admissions.documents.max_kb', 5120), 5120);
+
         return [
             'type' => [
                 'required',
@@ -39,7 +41,7 @@ class StoreAdmissionDocumentRequest extends FormRequest
             'document' => [
                 'required',
                 'file',
-                'max:'.(int) config('admissions.documents.max_kb'),
+                'max:'.$maxKb,
                 ...$fileTypeRules,
                 'mimes:'.implode(',', $acceptedMimes),
                 'extensions:'.implode(',', $acceptedMimes),
@@ -88,13 +90,15 @@ class StoreAdmissionDocumentRequest extends FormRequest
             default => 'No se pudo recibir el archivo. Inténtalo de nuevo o contacta al administrador.',
         };
 
+        $maxKb = min((int) config('admissions.documents.max_kb', 5120), 5120);
+
         return [
             'type.required' => 'Selecciona el tipo de documento.',
             'type.in' => 'El tipo de documento no es válido.',
             'document.required' => 'Adjunta el archivo del documento.',
             'document.file' => 'El archivo adjunto no es válido.',
             'document.uploaded' => $uploadedMessage,
-            'document.max' => 'El archivo supera el tamaño máximo permitido ('.((int) config('admissions.documents.max_kb') / 1024).' MB).',
+            'document.max' => 'El archivo supera el tamaño máximo permitido ('.($maxKb / 1024).' MB).',
             'document.mimes' => 'El formato del archivo no es válido para este documento.',
             'document.extensions' => 'La extensión del archivo no es válida para este documento.',
             'document.image' => 'La fotografía tipo carnet debe ser una imagen JPG, JPEG o PNG.',
