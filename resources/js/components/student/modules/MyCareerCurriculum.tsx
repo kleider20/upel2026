@@ -30,7 +30,7 @@ function curriculumStatusLabel(subject: StudentCurriculumSubject): string {
 export function MyCareerCurriculum({
     profile,
     summary,
-    curriculum,
+    curriculum = [],
 }: StudentDashboardProps) {
     const durationPeriods = profile?.duration_periods ?? curriculum.length;
     const durationYears = durationPeriods / 2;

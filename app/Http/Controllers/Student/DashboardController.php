@@ -676,7 +676,7 @@ class DashboardController extends Controller
             )->values(),
             'subjects' => $subjects,
             'teachers' => $teachers,
-            'curricula' => $curriculum,
+            'curriculum' => $curriculum,
             'schedule' => $schedule,
             'tramites' => $tramites,
             'active_period' => $activePeriodName,
