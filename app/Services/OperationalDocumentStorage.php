@@ -183,7 +183,7 @@ class OperationalDocumentStorage
             }
 
             $dir = trim(str_replace('\\', '/', dirname($target)), '/');
-            if ($dir !== '' && $dir !== '.') {
+            if ($dir !== '' && $dir !== '.' && (string) config("filesystems.disks.{$disk}.driver") === 'local') {
                 $storage->makeDirectory($dir);
             }
 
@@ -211,7 +211,7 @@ class OperationalDocumentStorage
                 continue;
             }
             $dir = trim(str_replace('\\', '/', dirname($target)), '/');
-            if ($dir !== '' && $dir !== '.') {
+            if ($dir !== '' && $dir !== '.' && (string) config("filesystems.disks.{$disk}.driver") === 'local') {
                 $storage->makeDirectory($dir);
             }
             $storage->copy($source, $target);
@@ -259,7 +259,15 @@ class OperationalDocumentStorage
     public function makeDirectory(string $path): void
     {
         foreach ($this->writeDisks() as $disk) {
-            Storage::disk($disk)->makeDirectory($this->pathForDisk($disk, $path));
+            // EN: Only create physical directories on local disks. S3/B2 uses virtual prefixes on put().
+            // ES: Solo crea directorios físicos en discos locales. S3/B2 usa prefijos virtuales al hacer put().
+            if ((string) config("filesystems.disks.{$disk}.driver") !== 'local') {
+                continue;
+            }
+
+            if (! Storage::disk($disk)->makeDirectory($this->pathForDisk($disk, $path))) {
+                throw new RuntimeException('No se pudo crear la carpeta en el almacenamiento local.');
+            }
         }
     }
 

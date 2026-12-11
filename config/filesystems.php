@@ -114,6 +114,10 @@ return [
                 return $endpoint;
             })(),
             'use_path_style_endpoint' => false,
+            // EN: Force private visibility; Backblaze B2 rejects S3 ACL "public-read".
+            // ES: Fuerza visibilidad privada; Backblaze B2 rechaza el ACL S3 "public-read".
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
             'throw' => true,
             'report' => false,
         ],
@@ -145,6 +149,10 @@ return [
                 return $endpoint;
             })(),
             'use_path_style_endpoint' => false,
+            // EN: Force private visibility; Backblaze B2 rejects S3 ACL "public-read".
+            // ES: Fuerza visibilidad privada; Backblaze B2 rechaza el ACL S3 "public-read".
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
             'throw' => true,
             'report' => false,
         ],
@@ -174,6 +182,10 @@ return [
                 return $endpoint;
             })(),
             'use_path_style_endpoint' => false,
+            // EN: Force private visibility; Backblaze B2 rejects S3 ACL "public-read".
+            // ES: Fuerza visibilidad privada; Backblaze B2 rechaza el ACL S3 "public-read".
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
             'throw' => true,
             'report' => false,
         ],

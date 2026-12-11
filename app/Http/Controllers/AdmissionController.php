@@ -33,7 +33,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdmissionController extends Controller
@@ -204,11 +203,9 @@ class AdmissionController extends Controller
                 'submitted_at' => now(),
             ]);
 
-            $disk = Storage::disk((string) config('admissions.documents.disk'));
-
-            if (! $disk->makeDirectory($admission->documentsDirectoryPath())) {
-                throw new RuntimeException('No se pudo crear la carpeta privada del expediente de admisión.');
-            }
+            // EN: Create the admission folder on local write disks only; S3/B2 prefixes are virtual.
+            // ES: Crea la carpeta de admisión solo en discos locales de escritura; los prefijos S3/B2 son virtuales.
+            $this->documents->makeDirectory($admission->documentsDirectoryPath());
 
             $admission->statusHistories()->create([
                 'from_status' => null,
@@ -278,13 +275,14 @@ class AdmissionController extends Controller
         );
 
         $document = $this->records->storeAdmissionCertificate($admission);
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
 
-        abort_unless($disk->exists($document->path), 404, 'La constancia de admisión no está disponible.');
+        if (! $this->documents->exists($document->path)) {
+            abort(404, 'La constancia de admisión no está disponible.');
+        }
 
         return $download
-            ? $disk->download($document->path, $document->original_name)
-            : $disk->response($document->path, $document->original_name, [
+            ? $this->documents->download($document->path, $document->original_name)
+            : $this->documents->response($document->path, $document->original_name, [
                 'Content-Disposition' => 'inline; filename="'.$document->original_name.'"',
                 'Cache-Control' => 'private, max-age=60',
             ]);
@@ -302,7 +300,6 @@ class AdmissionController extends Controller
         abort_unless($type->isUploadableByApplicant(), 422, 'Este documento no puede cargarse manualmente.');
 
         $file = $request->file('document');
-        $disk = (string) config('admissions.documents.disk');
 
         abort_if($file === null, 422, 'No se recibió ningún archivo.');
 
@@ -310,11 +307,9 @@ class AdmissionController extends Controller
         $fileName = AdmissionRecordStorage::admissionFileName($admission, $type, $extension);
         $directory = $admission->documentsDirectoryPath();
 
-        $path = $file->storeAs($directory, $fileName, $disk);
-
-        if (! is_string($path)) {
-            throw new RuntimeException('No se pudo guardar el documento en el almacenamiento privado.');
-        }
+        // EN: Store through the operational storage service so B2/local/both modes map paths correctly.
+        // ES: Guarda mediante el servicio de almacenamiento operativo para que los modos B2/local/ambos mapeen rutas correctamente.
+        $path = $this->documents->putFile($directory, $file, $fileName);
 
         $existing = $admission->documents()->withTrashed()->where('type', $type->value)->first();
 
@@ -361,8 +356,7 @@ class AdmissionController extends Controller
         // EN: Tolerate already-deleted records (stale link / double click).
         // ES: Tolera registros ya eliminados (enlace viejo / doble clic).
         if (! $document->trashed()) {
-            $diskName = (string) config('admissions.documents.disk');
-            Storage::disk($diskName)->delete($document->path);
+            $this->documents->delete($document->path);
 
             // EN: The signed tracking link has no authenticated user; record it explicitly.
             // ES: El enlace firmado de seguimiento no tiene usuario autenticado; se registra explícitamente.
@@ -377,7 +371,7 @@ class AdmissionController extends Controller
                 'document_type_key' => $document->type,
                 'original_name' => $document->original_name,
                 'path' => $document->path,
-                'disk' => $diskName,
+                'disk' => implode(',', $this->documents->writeDisks()),
                 'deleted_at' => now()->toISOString(),
             ], 'warning');
 
