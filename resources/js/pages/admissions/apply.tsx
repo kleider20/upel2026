@@ -321,6 +321,13 @@ function resolveInitialCampus(
  * Los documentos no se adjuntan aquí: una vez creada la solicitud, el
  * aspirante los carga desde la página de seguimiento.
  */
+const toTitleCaseEs = (value: string): string =>
+    value
+        .trim()
+        .toLocaleLowerCase('es-VE')
+        .replace(/(^|[\s'’])([\p{L}])/gu, (_, separator: string, letter: string) => separator + letter.toLocaleUpperCase('es-VE'))
+        .replace(/\s+/g, ' ');
+
 export default function AdmissionApply({
     campuses,
     states,
@@ -1060,7 +1067,10 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(2)}
+                                            onBlur={() => {
+                                                setData('first_name', toTitleCaseEs(data.first_name));
+                                                validateStep(2);
+                                            }}
                                             aria-invalid={Boolean(
                                                 fieldError('first_name'),
                                             )}
@@ -1091,7 +1101,10 @@ export default function AdmissionApply({
                                                     event.target.value,
                                                 )
                                             }
-                                            onBlur={() => validateStep(2)}
+                                            onBlur={() => {
+                                                setData('last_name', toTitleCaseEs(data.last_name));
+                                                validateStep(2);
+                                            }}
                                             aria-invalid={Boolean(
                                                 fieldError('last_name'),
                                             )}
@@ -1226,7 +1239,7 @@ export default function AdmissionApply({
                                             onChange={(event) =>
                                                 updateIdentityField(
                                                     'email',
-                                                    event.target.value,
+                                                    event.target.value.toLowerCase(),
                                                 )
                                             }
                                             onBlur={() => {
@@ -1847,12 +1860,28 @@ export default function AdmissionApply({
                                             max={20}
                                             step="0.01"
                                             value={data.high_school_average}
-                                            onChange={(event) =>
-                                                setData(
-                                                    'high_school_average',
-                                                    event.target.value,
-                                                )
-                                            }
+                                            onChange={(event) => {
+                                                const value = event.target.value;
+                                                setData('high_school_average', value);
+
+                                                if (value === '') {
+                                                    return;
+                                                }
+
+                                                const average = Number(value);
+                                                if (!Number.isFinite(average) || average < 0 || average > 20) {
+                                                    setClientErrors((previous) => ({
+                                                        ...previous,
+                                                        high_school_average: 'El promedio debe estar entre 0 y 20 puntos.',
+                                                    }));
+                                                } else {
+                                                    setClientErrors((previous) => ({
+                                                        ...previous,
+                                                        high_school_average: undefined,
+                                                    }));
+                                                }
+                                            }}
+                                            onBlur={() => validateStep(3)}
                                             aria-invalid={Boolean(
                                                 fieldError(
                                                     'high_school_average',

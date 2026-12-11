@@ -31,11 +31,11 @@ class StoreAdmissionRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'first_name' => Str::of((string) $this->input('first_name'))->squish()->title()->toString(),
-            'last_name' => Str::of((string) $this->input('last_name'))->squish()->title()->toString(),
+            'first_name' => mb_convert_case(Str::of((string) $this->input('first_name'))->squish()->toString(), MB_CASE_TITLE, 'UTF-8'),
+            'last_name' => mb_convert_case(Str::of((string) $this->input('last_name'))->squish()->toString(), MB_CASE_TITLE, 'UTF-8'),
             'nationality' => Str::upper(Str::substr((string) $this->input('nationality', 'V'), 0, 1)),
             'id_number' => preg_replace('/\D/', '', (string) $this->input('id_number')) ?? '',
-            'email' => Str::lower(trim((string) $this->input('email'))),
+            'email' => mb_strtolower(trim((string) $this->input('email')), 'UTF-8'),
             'phone' => trim((string) $this->input('phone')),
             'high_school' => Str::of((string) $this->input('high_school'))->squish()->toString(),
             'address' => Str::of((string) $this->input('address'))->squish()->toString(),

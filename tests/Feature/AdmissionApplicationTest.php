@@ -1305,3 +1305,39 @@ test('admission submission respects the documents storage mode selector (local, 
         Storage::disk('local')->assertExists($localPath);
     }
 })->with(['local', 'b2', 'both']);
+
+test('la preinscripción normaliza nombres a Title Case y correo a minúsculas', function () {
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+    $career = offeredCareer();
+
+    $response = $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'first_name' => 'kleider keith',
+        'last_name' => 'rosamilia pérez',
+        'email' => 'KLEIDER6@GMAIL.COM',
+    ]));
+
+    $admission = Admission::query()->latest('id')->firstOrFail();
+    $response->assertRedirect($admission->trackingUrl());
+
+    expect($admission->first_name)->toBe('Kleider Keith')
+        ->and($admission->last_name)->toBe('Rosamilia Pérez')
+        ->and($admission->email)->toBe('kleider6@gmail.com');
+});
+
+test('la preinscripción rechaza un promedio de bachillerato mayor a 20', function () {
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+    $career = offeredCareer();
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'high_school_average' => 20.01,
+    ]))->assertSessionHasErrors('high_school_average');
+});
+
+test('la preinscripción rechaza un promedio de bachillerato menor a 0', function () {
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+    $career = offeredCareer();
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career, [
+        'high_school_average' => -1,
+    ]))->assertSessionHasErrors('high_school_average');
+});
