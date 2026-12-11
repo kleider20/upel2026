@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Careers\PregradoSeeder;
 use Database\Seeders\Core\RolePermissionSeeder;
 use Database\Seeders\SuperAdmin\SuperAdminSeeder;
 use Illuminate\Database\Seeder;
@@ -25,6 +26,7 @@ class CoreSeeder extends Seeder
             RolePermissionSeeder::class,
             StatesSeeder::class,
             CampusesSeeder::class,
+            PregradoSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

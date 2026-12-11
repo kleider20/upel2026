@@ -21,8 +21,8 @@ class PregradoSeeder extends Seeder
      */
     public function run(): void
     {
-        // EN: Demo academic records belong to La Guaira (LG-01).
-        // ES: Los registros académicos de demostración pertenecen a La Guaira (LG-01).
+        // EN: Demo academic records belong to La Guaira (LG-01) when available.
+        // ES: Los registros académicos de demostración pertenecen a La Guaira (LG-01) cuando existe.
         $campusId = $this->demoCampusId();
 
         // EN: Rename historical codes to preserve their curricula and offerings.
@@ -35,6 +35,12 @@ class PregradoSeeder extends Seeder
                 ['code' => $careerData['code']],
                 [...$careerData, 'campus_id' => $campusId, 'program_type' => 'pregrado'],
             );
+
+            // EN: Create offerings only when a campus context is available.
+            // ES: Crea ofertas solo cuando existe un contexto de sede.
+            if ($campusId === null) {
+                continue;
+            }
 
             foreach ($this->offeringsFor($careerData) as $offering) {
                 CareerOffering::updateOrCreate(
