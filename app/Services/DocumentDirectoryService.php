@@ -31,13 +31,12 @@ class DocumentDirectoryService
     public function __construct(private readonly AuditLogger $audit, private readonly OperationalDocumentStorage $storage) {}
 
     /**
-     * Disco configurado para los documentos de admisión.
+     * EN: Resolved read disk for document operations (driven by the operational storage mode selector).
+     * ES: Disco de lectura resuelto para operaciones documentales (guiado por el selector de modo de almacenamiento).
      */
     public function disk(): Filesystem
     {
-        $disk = $this->storage->readDisks()[0] ?? (string) config('admissions.documents.disk');
-
-        return Storage::disk($disk);
+        return Storage::disk($this->storage->defaultDisk());
     }
 
     private function deleteDirectoryOnAllDisks(string $path): void

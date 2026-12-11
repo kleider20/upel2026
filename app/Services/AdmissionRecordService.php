@@ -11,7 +11,6 @@ use App\Support\AdmissionRecordStorage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 /**
  * Handles admission record lifecycle on disk.
@@ -26,7 +25,10 @@ use RuntimeException;
  */
 class AdmissionRecordService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly OperationalDocumentStorage $documents,
+    ) {}
 
     /**
      * Storage disk for records.
@@ -34,7 +36,7 @@ class AdmissionRecordService
      */
     public function disk(): Filesystem
     {
-        return Storage::disk((string) config('admissions.documents.disk'));
+        return Storage::disk($this->documents->defaultDisk());
     }
 
     /**
@@ -45,16 +47,15 @@ class AdmissionRecordService
     {
         $admission->loadMissing('documents');
 
-        $disk = $this->disk();
         $admissionDir = AdmissionRecordStorage::admissionDirectory($admission);
         $studentDir = AdmissionRecordStorage::studentDirectory($admission);
         $expedienteDir = AdmissionRecordStorage::studentExpedienteDirectory($admission);
         $constanciasDir = AdmissionRecordStorage::studentConstanciasDirectory($admission);
 
-        $disk->makeDirectory($expedienteDir);
-        $disk->makeDirectory($constanciasDir);
+        $this->documents->makeDirectory($expedienteDir);
+        $this->documents->makeDirectory($constanciasDir);
 
-        DB::transaction(function () use ($admission, $disk, $expedienteDir, $constanciasDir, $actorId): void {
+        DB::transaction(function () use ($admission, $expedienteDir, $actorId): void {
             foreach ($admission->documents as $document) {
                 if ($document->type === AdmissionDocumentType::ConstanciaAdmision->value) {
                     continue;
@@ -66,14 +67,8 @@ class AdmissionRecordService
                 $fileName = AdmissionRecordStorage::studentFileName($admission, $docKey, $extension);
                 $destination = $expedienteDir.'/'.$fileName;
 
-                if ($disk->exists((string) $document->path) && $document->path !== $destination) {
-                    $disk->makeDirectory(dirname($destination));
-                    if (! $disk->move((string) $document->path, $destination)) {
-                        // Fallback copy+delete for drivers without move support.
-                        // Respaldo copiar+borrar para discos sin soporte de move.
-                        $disk->put($destination, $disk->get((string) $document->path));
-                        $disk->delete((string) $document->path);
-                    }
+                if ($this->documents->exists((string) $document->path) && $document->path !== $destination) {
+                    $this->documents->move((string) $document->path, $destination);
                 }
 
                 $document->forceFill([
@@ -82,12 +77,12 @@ class AdmissionRecordService
                 ])->save();
             }
 
-            $this->storeAdmissionCertificate($admission, $constanciasDir, $actorId);
+            $this->storeAdmissionCertificate($admission, AdmissionRecordStorage::studentConstanciasDirectory($admission), $actorId);
         });
 
         // EN: Delete only the applicant's individual admission folder; keep campus parent folder.
         // ES: Elimina solo la subcarpeta individual del aspirante; conserva la carpeta padre de la sede.
-        $this->deleteDirectoryIfExists($disk, $admissionDir);
+        $this->documents->deleteDirectory($admissionDir);
 
         $this->audit->log('Admission approved and record moved to student folder', [
             'actor_id' => $actorId,
@@ -103,12 +98,11 @@ class AdmissionRecordService
      */
     public function handleRejected(Admission $admission, ?int $actorId = null): void
     {
-        $disk = $this->disk();
         $admissionDir = AdmissionRecordStorage::admissionDirectory($admission);
 
         // EN: Delete only the individual applicant folder; keep admissions/sede/{campus_id}/ intact.
         // ES: Elimina solo la carpeta individual del aspirante; deja intacta admisiones/sede/{campus_id}/.
-        $this->deleteDirectoryIfExists($disk, $admissionDir);
+        $this->documents->deleteDirectory($admissionDir);
 
         $this->audit->log('Rejected admission folder deleted', [
             'actor_id' => $actorId,
@@ -123,9 +117,8 @@ class AdmissionRecordService
      */
     public function storeAdmissionCertificate(Admission $admission, ?string $constanciasDir = null, ?int $actorId = null): AdmissionDocument
     {
-        $disk = $this->disk();
         $constanciasDir ??= AdmissionRecordStorage::studentConstanciasDirectory($admission);
-        $disk->makeDirectory($constanciasDir);
+        $this->documents->makeDirectory($constanciasDir);
 
         $fileName = AdmissionRecordStorage::studentFileName($admission, AdmissionDocumentType::ConstanciaAdmision->value, 'pdf');
         $path = $constanciasDir.'/'.$fileName;
@@ -140,7 +133,7 @@ class AdmissionRecordService
             $existing?->created_at ?? now(),
         );
 
-        $disk->put($path, $pdf);
+        $this->documents->put($path, $pdf);
 
         $document = AdmissionDocument::query()->updateOrCreate(
             [
@@ -160,20 +153,5 @@ class AdmissionRecordService
         );
 
         return $document;
-    }
-
-    /**
-     * Delete a directory only when it exists.
-     * Elimina un directorio solo cuando existe.
-     */
-    private function deleteDirectoryIfExists(Filesystem $disk, string $directory): void
-    {
-        if (! $disk->exists($directory)) {
-            return;
-        }
-
-        if (! $disk->deleteDirectory($directory)) {
-            throw new RuntimeException('No se pudo eliminar la carpeta del expediente: '.$directory);
-        }
     }
 }

@@ -32,11 +32,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminAdmissionController extends Controller
@@ -284,8 +282,6 @@ class AdminAdmissionController extends Controller
         abort_unless($request->user()?->can(Permission::AdmissionsDelete->value), 403);
         abort_if($admission->converted_user_id !== null, 403, 'No se puede eliminar una solicitud convertida.');
 
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
-
         foreach ($admission->documents as $document) {
             $this->audit->log('Documento de admisión/estudiante eliminado de inmediato', [
                 'actor_id' => $request->user()?->id,
@@ -298,21 +294,17 @@ class AdminAdmissionController extends Controller
                 'document_type_key' => $document->type,
                 'original_name' => $document->original_name,
                 'path' => $document->path,
-                'disk' => (string) config('admissions.documents.disk'),
+                'disk' => implode(',', $this->documents->writeDisks()),
                 'deleted_at' => now()->toISOString(),
             ], 'warning');
 
-            if ($disk->exists($document->path) && ! $disk->delete($document->path)) {
-                throw new RuntimeException('No se pudo eliminar el documento privado '.$document->original_name.'.');
-            }
+            $this->documents->delete($document->path);
         }
 
         // EN: Delete only the individual admission folder, preserving the campus parent folder.
         // ES: Elimina solo la carpeta individual de admisión, conservando la carpeta padre de la sede.
         $admissionDir = AdmissionRecordStorage::admissionDirectory($admission);
-        if ($disk->exists($admissionDir)) {
-            $disk->deleteDirectory($admissionDir);
-        }
+        $this->documents->deleteDirectory($admissionDir);
 
         $admission->forceDelete();
 
@@ -507,11 +499,11 @@ class AdminAdmissionController extends Controller
 
         abort_unless($document->admission_id === $admission->id, 404);
 
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
+        if (! $this->documents->exists($document->path)) {
+            abort(404, 'El archivo ya no está disponible.');
+        }
 
-        abort_unless($disk->exists($document->path), 404, 'El archivo ya no está disponible.');
-
-        return $disk->download($document->path, $document->original_name);
+        return $this->documents->download($document->path, $document->original_name);
     }
 
     /**
@@ -528,11 +520,11 @@ class AdminAdmissionController extends Controller
 
         abort_unless($document->isPreviewable(), 404);
 
-        $disk = Storage::disk((string) config('admissions.documents.disk'));
+        if (! $this->documents->exists($document->path)) {
+            abort(404, 'El archivo ya no está disponible.');
+        }
 
-        abort_unless($disk->exists($document->path), 404, 'El archivo ya no está disponible.');
-
-        return $disk->response($document->path, $document->original_name);
+        return $this->documents->response($document->path, $document->original_name);
     }
 
     /**

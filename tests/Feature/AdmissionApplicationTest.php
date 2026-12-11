@@ -13,6 +13,7 @@ use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\State;
 use App\Models\StudentProfile;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -1269,3 +1270,38 @@ test('la residencia puede diferir del núcleo y la dirección se compone con el 
         ->and($admission->getAttributes())->not->toHaveKey('municipality_id')
         ->and($admission->getAttributes())->not->toHaveKey('parish_id');
 });
+
+test('admission submission respects the documents storage mode selector (local, b2, both)', function (string $mode) {
+    Mail::fake();
+    Storage::fake('local');
+    Storage::fake('b2_documents');
+    $this->travelTo(Carbon::parse('2026-11-02T08:00:00-04:00'));
+
+    SystemSetting::set('documents_storage_mode', $mode, 'storage');
+    SystemSetting::set('documents_storage_mode_explicit', 'true', 'storage');
+
+    $career = offeredCareer();
+
+    $this->post(route('admissions.store'), validAdmissionPayload($career))->assertSessionHasNoErrors();
+
+    $admission = Admission::query()->latest('id')->firstOrFail();
+    $localPath = 'admisiones/sede/'.($admission->campus_id ?? 1).'/V-18765432';
+
+    if ($mode === 'local') {
+        Storage::disk('local')->assertExists($localPath);
+        expect(Storage::disk('b2_documents')->allFiles())->toBeEmpty();
+    }
+
+    if ($mode === 'b2') {
+        // EN: In B2 mode no admission folder/files must be created on local storage.
+        // ES: En modo B2 no debe crearse carpeta/archivos de admisión en almacenamiento local.
+        Storage::disk('local')->assertMissing($localPath);
+        expect(Storage::disk('local')->allFiles())->toBeEmpty();
+    }
+
+    if ($mode === 'both') {
+        // EN: Both mode keeps local folder; S3 has no empty directory object (files are written on upload).
+        // ES: Modo ambos conserva carpeta local; S3 no crea objeto de carpeta vacía (los archivos se escriben al subir).
+        Storage::disk('local')->assertExists($localPath);
+    }
+})->with(['local', 'b2', 'both']);

@@ -515,24 +515,26 @@ class DatabaseBackupService
      */
     private function sourceForFiles(string $scope): array
     {
-        $documentsDisk = (string) config('admissions.documents.disk', config('filesystems.documents_disk', 'local'));
-        $cloudDocumentDisks = ['b2', 'b2_documents'];
+        $mode = StorageModeResolver::documentsMode();
 
         if ($scope === 'public') {
-            // EN: Single-bucket cloud layout stores public files under the "public/" prefix.
-            // ES: El bucket cloud ?nico guarda archivos p?blicos bajo el prefijo "public/".
-            if (in_array($documentsDisk, $cloudDocumentDisks, true)) {
-                return [$documentsDisk, 'public'];
+            // EN: In B2 mode public files live under "public/" prefix in the documents bucket.
+            // ES: En modo B2 los archivos públicos viven bajo el prefijo "public/" en el bucket documental.
+            if ($mode === StorageModeResolver::MODE_B2) {
+                return ['b2_documents', 'public'];
             }
 
             return [(string) config('filesystems.documents_public_disk', 'public'), ''];
         }
 
-        // private
-        if (in_array($documentsDisk, $cloudDocumentDisks, true)) {
-            return [$documentsDisk, 'private'];
+        // EN: In B2 mode private files live under "private/" prefix in the documents bucket.
+        // ES: En modo B2 los archivos privados viven bajo el prefijo "private/" en el bucket documental.
+        if ($mode === StorageModeResolver::MODE_B2) {
+            return ['b2_documents', 'private'];
         }
 
+        // EN: local/both read from local disk root (local keeps local-style paths).
+        // ES: local/ambos leen desde la raíz del disco local (local conserva rutas estilo local).
         return ['local', ''];
     }
 

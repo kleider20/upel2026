@@ -11,6 +11,7 @@ use App\Models\AcademicPeriod;
 use App\Models\Admission;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\AdmissionRecordStorage;
 use Database\Seeders\Core\RolePermissionSeeder;
@@ -25,20 +26,31 @@ beforeEach(function () {
 
 /**
  * Attach the mandatory admission documents to an application.
- * Adjunta los documentos obligatorios de admisi?n a una solicitud.
+ * Adjunta los documentos obligatorios de admisión a una solicitud.
  */
-function attachCompleteAdmissionDocuments(Admission $admission): void
+function attachCompleteAdmissionDocuments(Admission $admission, string $mode = 'local'): void
 {
     foreach (AdmissionDocumentType::cases() as $type) {
         if (! $type->requiredForAdmission()) {
             continue;
         }
 
+        $path = 'admissions/'.$admission->code.'/'.$type->value.'.pdf';
+
+        if (in_array($mode, ['local', 'both'], true)) {
+            Storage::disk('local')->put($path, 'contenido');
+        }
+
+        if (in_array($mode, ['b2', 'both'], true)) {
+            $cloudPath = str_starts_with($path, 'private/') ? $path : 'private/'.$path;
+            Storage::disk('b2_documents')->put($cloudPath, 'contenido');
+        }
+
         $admission->documents()->create([
             'type' => $type->value,
             'status' => AdmissionDocumentStatus::Validado->value,
             'original_name' => $type->value.'.pdf',
-            'path' => 'admissions/'.$admission->code.'/'.$type->value.'.pdf',
+            'path' => $path,
             'mime_type' => 'application/pdf',
             'size' => 1024,
         ]);
@@ -1048,3 +1060,62 @@ test('only approved applications can be converted into students', function () {
 
     expect(User::query()->where('email', $admission->email)->exists())->toBeFalse();
 });
+
+test('approval and conversion respect the documents storage mode selector (local, b2, both)', function (string $mode) {
+    Mail::fake();
+    Storage::fake('local');
+    Storage::fake('b2_documents');
+
+    SystemSetting::set('documents_storage_mode', $mode, 'storage');
+    SystemSetting::set('documents_storage_mode_explicit', 'true', 'storage');
+
+    $admin = adminUserWithRole(Role::Admin->value);
+    $admission = Admission::factory()->create([
+        'status' => AdmissionStatus::EnRevision->value,
+    ]);
+    attachCompleteAdmissionDocuments($admission, $mode);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.admissions.status', ['admission' => $admission->code]), [
+            'status' => AdmissionStatus::Aprobada->value,
+            'note' => 'Aprobado para prueba de almacenamiento.',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->post(route('admin.admissions.convert', ['admission' => $admission->code]))
+        ->assertSessionHasNoErrors();
+
+    $admission->refresh();
+    $studentExpediente = AdmissionRecordStorage::studentExpedienteDirectory($admission);
+    $studentConstancias = AdmissionRecordStorage::studentConstanciasDirectory($admission);
+    $cedulaFile = AdmissionRecordStorage::studentFileName($admission, AdmissionDocumentType::Cedula->value, 'pdf');
+    $certificateFile = AdmissionRecordStorage::studentFileName($admission, AdmissionDocumentType::ConstanciaAdmision->value, 'pdf');
+
+    if ($mode === 'local') {
+        expect(Storage::disk('local')->exists($studentExpediente.'/'.$cedulaFile))->toBeTrue()
+            ->and(Storage::disk('local')->exists($studentConstancias.'/'.$certificateFile))->toBeTrue()
+            ->and(Storage::disk('b2_documents')->allFiles())->toBeEmpty();
+    }
+
+    if ($mode === 'b2') {
+        $cloudExpediente = str_starts_with($studentExpediente, 'private/') ? $studentExpediente : 'private/'.$studentExpediente;
+        $cloudConstancias = str_starts_with($studentConstancias, 'private/') ? $studentConstancias : 'private/'.$studentConstancias;
+
+        expect(Storage::disk('b2_documents')->exists($cloudExpediente.'/'.$cedulaFile))->toBeTrue()
+            ->and(Storage::disk('b2_documents')->exists($cloudConstancias.'/'.$certificateFile))->toBeTrue()
+            ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+    }
+
+    if ($mode === 'both') {
+        $localExpediente = preg_replace('#^private/#', '', $studentExpediente);
+        $localConstancias = preg_replace('#^private/#', '', $studentConstancias);
+        $cloudExpediente = str_starts_with($studentExpediente, 'private/') ? $studentExpediente : 'private/'.$studentExpediente;
+        $cloudConstancias = str_starts_with($studentConstancias, 'private/') ? $studentConstancias : 'private/'.$studentConstancias;
+
+        expect(Storage::disk('local')->exists($localExpediente.'/'.$cedulaFile))->toBeTrue()
+            ->and(Storage::disk('local')->exists($localConstancias.'/'.$certificateFile))->toBeTrue()
+            ->and(Storage::disk('b2_documents')->exists($cloudExpediente.'/'.$cedulaFile))->toBeTrue()
+            ->and(Storage::disk('b2_documents')->exists($cloudConstancias.'/'.$certificateFile))->toBeTrue();
+    }
+})->with(['local', 'b2', 'both']);

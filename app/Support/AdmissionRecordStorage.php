@@ -23,11 +23,7 @@ final class AdmissionRecordStorage
      */
     public static function usesCloudDisk(): bool
     {
-        try {
-            return StorageModeResolver::isCloudDocumentsMode();
-        } catch (\Throwable) {
-            return (string) config('admissions.documents.disk', 'local') !== 'local';
-        }
+        return StorageModeResolver::isCloudDocumentsMode();
     }
 
     /**
