@@ -116,3 +116,5 @@ export default function ForgotPassword({ status }: { status?: string }) {
         </>
     );
 }
+
+ForgotPassword.layout = null;
