@@ -7,12 +7,15 @@ use App\Services\CampusContextResolver;
 use App\Services\CampusService;
 use App\Services\DatabaseManagerService;
 use Carbon\CarbonImmutable;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\Mime\Part\DataPart;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,6 +37,33 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // EN: Embed official logos as CID attachments for every outgoing HTML mail.
+        // ES: Inserta los logos oficiales como adjuntos CID en todo correo HTML saliente.
+        Event::listen(MessageSending::class, static function (MessageSending $event): void {
+            $html = $event->message->getHtmlBody();
+
+            if (! is_string($html) || $html === '') {
+                return;
+            }
+
+            $logos = [
+                'upel-logo@upel-impm' => public_path('images/logos/upel-logo.png'),
+                'impm-logo@upel-impm' => public_path('images/logos/impm-logo.png'),
+            ];
+
+            foreach ($logos as $cid => $path) {
+                if (! str_contains($html, 'cid:'.$cid) || ! is_file($path)) {
+                    continue;
+                }
+
+                $part = (new DataPart(fopen($path, 'r'), basename($path), 'image/png'))
+                    ->asInline()
+                    ->setContentId($cid);
+
+                $event->message->addPart($part);
+            }
+        });
 
         // The superadministrator is the master role: it answers "yes" to any
         // permission without depending on the row existing in the database.
