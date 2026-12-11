@@ -330,12 +330,14 @@ class DatabaseBackupService
      */
     public function syncWithStorage(?string $type = null): array
     {
-        $disks = $type === 'database'
-            ? StorageModeResolver::backupWriteDisks('database')
-            : ($type === null ? array_values(array_unique(array_merge(
+        $disks = match ($type) {
+            'database' => StorageModeResolver::backupWriteDisks('database'),
+            'files_private', 'files_public', 'files' => StorageModeResolver::backupWriteDisks('files_private'),
+            default => array_values(array_unique(array_merge(
                 StorageModeResolver::backupWriteDisks('database'),
                 StorageModeResolver::backupWriteDisks('files_private'),
-            ))) : StorageModeResolver::backupWriteDisks($type));
+            ))),
+        };
 
         // EN: Ensure we also scan legacy configured disk.
         // ES: Asegura escanear tambi?n el disco legado configurado.
@@ -391,7 +393,7 @@ class DatabaseBackupService
             if ($detectedType === null) {
                 continue;
             }
-            if ($type !== null && $type !== $detectedType) {
+            if (! $this->typeMatchesFilter($detectedType, $type)) {
                 continue;
             }
 
@@ -416,10 +418,18 @@ class DatabaseBackupService
             $imported++;
         }
 
+        // EN: Reconcile active records: mark missing files and restore files that reappeared.
+        // ES: Concilia registros activos: marca archivos faltantes y restaura los que reaparecieron.
         $active = SystemBackup::query()
             ->where('disk', $diskName)
-            ->where('status', 'completed')
-            ->when($type !== null, static fn ($q) => $q->where('type', $type))
+            ->whereIn('status', ['completed', 'missing'])
+            ->when($type !== null, function ($q) use ($type) {
+                if ($type === 'files') {
+                    $q->whereIn('type', ['files_private', 'files_public']);
+                } else {
+                    $q->where('type', $type);
+                }
+            })
             ->get();
 
         foreach ($active as $backup) {
@@ -434,12 +444,19 @@ class DatabaseBackupService
                 }
             }
 
-            if (! $exists) {
+            if (! $exists && $backup->status !== 'missing') {
                 $backup->forceFill([
-                    'status' => 'failed',
-                    'error_message' => 'Archivo no encontrado en almacenamiento durante la sincronizaci?n.',
+                    'status' => 'missing',
+                    'error_message' => 'Archivo físico no encontrado en almacenamiento durante la sincronización.',
                 ])->save();
                 $markedMissing++;
+            }
+
+            if ($exists && $backup->status === 'missing') {
+                $backup->forceFill([
+                    'status' => 'completed',
+                    'error_message' => null,
+                ])->save();
             }
         }
 
@@ -459,6 +476,7 @@ class DatabaseBackupService
             'database' => ['backup/database'],
             'files_private' => ['backup/archivos/private'],
             'files_public' => ['backup/archivos/public'],
+            'files' => ['backup/archivos/private', 'backup/archivos/public'],
             default => ['backup/database', 'backup/archivos/private', 'backup/archivos/public'],
         };
     }
@@ -473,6 +491,23 @@ class DatabaseBackupService
             str_starts_with($normalized, 'backup/archivos/public/') => 'files_public',
             default => null,
         };
+    }
+
+    /**
+     * EN: Check whether a detected backup type matches the requested sync filter.
+     * ES: Verifica si un tipo detectado coincide con el filtro de sincronización solicitado.
+     */
+    private function typeMatchesFilter(string $detectedType, ?string $type): bool
+    {
+        if ($type === null) {
+            return true;
+        }
+
+        if ($type === 'files') {
+            return in_array($detectedType, ['files_private', 'files_public'], true);
+        }
+
+        return $detectedType === $type;
     }
 
     /**

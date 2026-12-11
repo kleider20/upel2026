@@ -236,8 +236,14 @@ test('superadmin can create a manual private files backup', function () {
 
 test('file backups page only lists file backup types', function () {
     Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
     $superAdmin = User::factory()->create();
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    Storage::disk('backup')->put('backup/database/db.zip', 'zip');
+    Storage::disk('backup')->put('backup/archivos/private/priv.zip', 'zip');
+    Storage::disk('backup')->put('backup/archivos/public/pub.zip', 'zip');
 
     SystemBackup::query()->create([
         'name' => 'db.zip', 'type' => 'database', 'disk' => 'backup', 'path' => 'backup/database/db.zip',
@@ -490,5 +496,70 @@ test('superadmin can sync backup storage and import missing db records', functio
     $backup = SystemBackup::query()->where('path', 'backup/database/upel-db-2026-01-01-000000.zip')->first();
 
     expect($backup)->not->toBeNull()
-        ->and($backup->status)->toBe('failed');
+        ->and($backup->status)->toBe('missing');
+});
+
+test('superadmin can update file backup storage settings', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $response = $this->actingAs($superAdmin)
+        ->from(route('admin.file-backups.index'))
+        ->post(route('admin.file-backups.storage.update'), [
+            'documents_storage_mode' => 'b2',
+            'file_backups_storage_mode' => 'local',
+        ]);
+
+    $response->assertRedirect(route('admin.file-backups.index'));
+    $response->assertSessionHas('success');
+
+    expect(SystemSetting::get('documents_storage_mode'))->toBe('b2')
+        ->and(SystemSetting::get('file_backups_storage_mode'))->toBe('local')
+        ->and(SystemSetting::get('documents_storage_mode_explicit'))->toBe('true')
+        ->and(SystemSetting::get('file_backups_storage_mode_explicit'))->toBe('true');
+});
+
+test('file backups index auto syncs storage and marks missing backup as no fisico', function () {
+    Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'files-missing.zip',
+        'type' => 'files_private',
+        'disk' => 'backup',
+        'path' => 'backup/archivos/private/files-missing.zip',
+        'size_bytes' => 123,
+        'origin' => 'manual',
+        'status' => 'completed',
+        'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.file-backups.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/file-backups/index')
+            ->has('backups', 1)
+            ->where('backups.0.id', $backup->id)
+            ->where('backups.0.status', 'missing')
+            ->where('backups.0.status_label', 'No físico'));
+
+    expect($backup->fresh()->status)->toBe('missing');
+
+    // EN: When the physical file reappears, auto-sync restores it to completed.
+    // ES: Cuando el archivo físico reaparece, la auto-sincronización lo restaura a completado.
+    Storage::disk('backup')->put('backup/archivos/private/files-missing.zip', 'zip-content');
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.file-backups.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('backups.0.status', 'completed')
+            ->where('backups.0.status_label', 'Completado'));
+
+    expect($backup->fresh()->status)->toBe('completed');
 });

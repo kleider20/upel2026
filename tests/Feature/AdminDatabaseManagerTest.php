@@ -45,8 +45,12 @@ test('deans cannot open the database manager', function () {
 
 test('database manager shows only database backup history', function () {
     Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
     $superAdmin = User::factory()->create();
     $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    Storage::disk('backup')->put('backup/database/db.zip', 'zip');
 
     SystemBackup::query()->create([
         'name' => 'db.zip', 'type' => 'database', 'disk' => 'backup', 'path' => 'backup/database/db.zip',
@@ -63,7 +67,8 @@ test('database manager shows only database backup history', function () {
         ->assertInertia(fn ($page) => $page
             ->component('admin/dashboard/database-manager/index')
             ->has('backups', 1)
-            ->where('backups.0.name', 'db.zip'));
+            ->where('backups.0.name', 'db.zip')
+            ->where('backups.0.status', 'completed'));
 });
 
 test('database manager create backup returns real error when backup fails', function () {
@@ -105,4 +110,69 @@ test('database manager sync global returns real reason on non sqlite', function 
     $response->assertRedirect(route('admin.database-manager.index'));
     $response->assertSessionHas('error');
     expect(session('error'))->toContain('solo está disponible para SQLite');
+});
+
+test('super admin can update database storage settings', function () {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $response = $this->actingAs($superAdmin)
+        ->from(route('admin.database-manager.index'))
+        ->post(route('admin.database-manager.storage.update'), [
+            'database_storage_mode' => 'local',
+            'db_backups_storage_mode' => 'both',
+        ]);
+
+    $response->assertRedirect(route('admin.database-manager.index'));
+    $response->assertSessionHas('success');
+
+    expect(SystemSetting::get('database_storage_mode'))->toBe('local')
+        ->and(SystemSetting::get('db_backups_storage_mode'))->toBe('both')
+        ->and(SystemSetting::get('database_storage_mode_explicit'))->toBe('true')
+        ->and(SystemSetting::get('db_backups_storage_mode_explicit'))->toBe('true');
+});
+
+test('database manager index auto syncs storage and marks missing backup as no fisico', function () {
+    Storage::fake('backup');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(RoleEnum::SuperAdmin->value);
+
+    $backup = SystemBackup::query()->create([
+        'name' => 'db-missing.zip',
+        'type' => 'database',
+        'disk' => 'backup',
+        'path' => 'backup/database/db-missing.zip',
+        'size_bytes' => 123,
+        'origin' => 'manual',
+        'status' => 'completed',
+        'user_id' => $superAdmin->id,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.database-manager.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/dashboard/database-manager/index')
+            ->has('backups', 1)
+            ->where('backups.0.id', $backup->id)
+            ->where('backups.0.status', 'missing')
+            ->where('backups.0.status_label', 'No físico'));
+
+    expect($backup->fresh()->status)->toBe('missing');
+
+    // EN: When the physical file reappears, auto-sync restores it to completed.
+    // ES: Cuando el archivo físico reaparece, la auto-sincronización lo restaura a completado.
+    Storage::disk('backup')->put('backup/database/db-missing.zip', 'zip-content');
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.database-manager.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('backups.0.status', 'completed')
+            ->where('backups.0.status_label', 'Completado'));
+
+    expect($backup->fresh()->status)->toBe('completed');
 });

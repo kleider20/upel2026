@@ -28,6 +28,14 @@ class FileBackupController extends Controller
     {
         $this->authorizeBackups($request);
 
+        // EN: Auto-sync file backup history with real storage on every page load (best effort).
+        // ES: Sincroniza automáticamente el historial de respaldos de archivos con el almacenamiento real en cada carga (mejor esfuerzo).
+        try {
+            $this->backups->syncWithStorage('files');
+        } catch (\Throwable $e) {
+            $request->session()->now('error', 'No se pudo sincronizar el almacenamiento de respaldos: '.$e->getMessage());
+        }
+
         $disk = $this->backups->diskName();
         $documentsMode = StorageModeResolver::documentsMode();
         $documentsBucket = (string) config('filesystems.disks.b2_documents.bucket', 'upel2026-private');
@@ -62,7 +70,11 @@ class FileBackupController extends Controller
                     'origin' => $backup->origin,
                     'origin_label' => $backup->origin === 'automatic' ? 'Automático' : 'Manual',
                     'status' => $backup->status,
-                    'status_label' => $backup->status === 'completed' ? 'Completado' : 'Fallido',
+                    'status_label' => match ($backup->status) {
+                        'completed' => 'Completado',
+                        'missing' => 'No físico',
+                        default => 'Fallido',
+                    },
                     'error_message' => $backup->error_message,
                     'user_name' => $backup->user?->name,
                     'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),

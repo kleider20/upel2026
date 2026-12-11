@@ -291,7 +291,12 @@ export default function AdminDatabaseManagerPage({ connections, backups, storage
                                                             <Download className="h-3.5 w-3.5" />
                                                             Descargar
                                                         </a>
-                                                    ) : null}
+                                                    ) : (
+                                                        <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[0.66rem] font-bold text-muted-foreground opacity-50">
+                                                            <Download className="h-3.5 w-3.5" />
+                                                            Descargar
+                                                        </span>
+                                                    )}
                                                     <button
                                                         type="button"
                                                         onClick={() => setBackupToDelete(backup)}

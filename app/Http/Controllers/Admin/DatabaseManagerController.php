@@ -38,6 +38,14 @@ class DatabaseManagerController extends Controller
     {
         $this->authorize($request);
 
+        // EN: Auto-sync backup history with real storage on every page load (best effort).
+        // ES: Sincroniza automáticamente el historial con el almacenamiento real en cada carga (mejor esfuerzo).
+        try {
+            $this->backups->syncWithStorage('database');
+        } catch (\Throwable $e) {
+            $request->session()->now('error', 'No se pudo sincronizar el almacenamiento de respaldos: '.$e->getMessage());
+        }
+
         return Inertia::render('admin/dashboard/database-manager/index', [
             'connections' => $this->databases->getAllConnections()
                 ->map(static fn (DatabaseConnection $connection): array => [
@@ -70,7 +78,11 @@ class DatabaseManagerController extends Controller
                     'origin' => $backup->origin,
                     'origin_label' => $backup->origin === 'automatic' ? 'Automático' : 'Manual',
                     'status' => $backup->status,
-                    'status_label' => $backup->status === 'completed' ? 'Completado' : 'Fallido',
+                    'status_label' => match ($backup->status) {
+                        'completed' => 'Completado',
+                        'missing' => 'No físico',
+                        default => 'Fallido',
+                    },
                     'error_message' => $backup->error_message,
                     'user_name' => $backup->user?->name,
                     'created_at' => $backup->created_at?->format('d/m/Y H:i:s'),
