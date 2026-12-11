@@ -734,7 +734,7 @@ test('el aspirante puede cargar un documento desde el seguimiento', function () 
         );
 });
 
-test('el expediente acepta documentos de hasta 50 MB', function () {
+test('el expediente acepta documentos de hasta 5 MB', function () {
     Storage::fake('local');
 
     $admission = Admission::factory()->create();
@@ -746,13 +746,13 @@ test('el expediente acepta documentos de hasta 50 MB', function () {
 
     $this->post($url, [
         'type' => 'titulo_bachiller',
-        'document' => UploadedFile::fake()->create('titulo.pdf', 10240, 'application/pdf'),
+        'document' => UploadedFile::fake()->create('titulo.pdf', 5120, 'application/pdf'),
     ])->assertRedirect()->assertSessionHasNoErrors();
 
     expect($admission->documents()->count())->toBe(1);
 });
 
-test('el expediente rechaza documentos de más de 50 MB', function () {
+test('el expediente rechaza documentos de más de 5 MB', function () {
     Storage::fake('local');
 
     $admission = Admission::factory()->create();
@@ -764,9 +764,9 @@ test('el expediente rechaza documentos de más de 50 MB', function () {
 
     $this->post($url, [
         'type' => 'titulo_bachiller',
-        'document' => UploadedFile::fake()->create('titulo.pdf', 51201, 'application/pdf'),
+        'document' => UploadedFile::fake()->create('titulo.pdf', 5121, 'application/pdf'),
     ])->assertSessionHasErrors([
-        'document' => 'El archivo supera el tamaño máximo permitido (50 MB).',
+        'document' => 'El archivo supera el tamaño máximo permitido (5 MB).',
     ]);
 
     expect($admission->documents()->count())->toBe(0);

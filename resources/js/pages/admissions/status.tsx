@@ -1114,7 +1114,7 @@ function AdmissionDetailView({
                                 {admission.history.map((item) => (
                                     <li key={item.id} className="relative">
                                         <span
-                                            className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-upel-blue ring-4 ring-white"
+                                            className={`absolute top-1.5 -left-[25px] size-2.5 rounded-full ring-4 ring-white ${admissionHistoryDotClass(item.title)}`}
                                             aria-hidden="true"
                                         />
                                         <p className="text-xs font-extrabold text-upel-navy">
@@ -1274,6 +1274,36 @@ function AdmissionDetailView({
 /**
  * Página de seguimiento: muestra el buscador o el expediente firmado.
  */
+function admissionHistoryDotClass(title: string): string {
+    const t = title.toLowerCase();
+
+    if (t.includes('rechazad') || t.includes('rechazo') || t.includes('observación bloqueante')) {
+        return 'bg-red-500';
+    }
+
+    if (
+        t.includes('validado') ||
+        t.includes('se ha validado') ||
+        t.includes('aprobada') ||
+        t.includes('convertida en estudiante') ||
+        t.includes('recibida')
+    ) {
+        return 'bg-emerald-500';
+    }
+
+    if (
+        t.includes('cargaste') ||
+        t.includes('actualizaste') ||
+        t.includes('solicitó una actualización') ||
+        t.includes('en revisión') ||
+        t.includes('pendiente')
+    ) {
+        return 'bg-amber-400';
+    }
+
+    return 'bg-amber-400';
+}
+
 export default function AdmissionStatus({
     admission,
     documentTypes = [],

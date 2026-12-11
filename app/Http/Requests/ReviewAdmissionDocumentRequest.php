@@ -30,6 +30,7 @@ class ReviewAdmissionDocumentRequest extends FormRequest
                 Rule::in([
                     AdmissionDocumentStatus::Validado->value,
                     AdmissionDocumentStatus::Rechazado->value,
+                    AdmissionDocumentStatus::Pendiente->value,
                 ]),
             ],
             'notes' => ['nullable', 'string', 'max:500', 'required_if:status,rechazado'],
@@ -43,6 +44,7 @@ class ReviewAdmissionDocumentRequest extends FormRequest
     {
         return [
             'status.required' => 'Selecciona el resultado de la revisión.',
+            'status.in' => 'El estado seleccionado no es válido para la revisión.',
             'notes.required_if' => 'Indica el motivo por el cual rechazas el documento.',
         ];
     }

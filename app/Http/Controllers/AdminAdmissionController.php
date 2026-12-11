@@ -189,6 +189,7 @@ class AdminAdmissionController extends Controller
             ),
             'documentStatuses' => [
                 ['value' => AdmissionDocumentStatus::Validado->value, 'label' => AdmissionDocumentStatus::Validado->label()],
+                ['value' => AdmissionDocumentStatus::Pendiente->value, 'label' => 'Pendiente / Solicitar actualización'],
                 ['value' => AdmissionDocumentStatus::Rechazado->value, 'label' => AdmissionDocumentStatus::Rechazado->label()],
             ],
         ]);
@@ -546,12 +547,14 @@ class AdminAdmissionController extends Controller
                 'notes' => $notes !== '' ? $notes : null,
                 'reviewed_by' => $request->user()?->id,
                 'reviewed_at' => now(),
-                'review_requested_at' => null,
+                'review_requested_at' => $status === AdmissionDocumentStatus::Pendiente ? now() : null,
             ]);
 
-            $documentReviewNote = $status === AdmissionDocumentStatus::Validado
-                ? 'Se ha validado tu '.$document->typeLabel().'.'
-                : 'Se ha rechazado tu '.$document->typeLabel().'. Debes cargarlo nuevamente. Motivo: '.$notes;
+            $documentReviewNote = match ($status) {
+                AdmissionDocumentStatus::Validado => 'Se ha validado tu '.$document->typeLabel().'.',
+                AdmissionDocumentStatus::Rechazado => 'Se ha rechazado tu '.$document->typeLabel().'. Debes cargarlo nuevamente.'.($notes !== '' ? ' Motivo: '.$notes : ''),
+                AdmissionDocumentStatus::Pendiente => 'Control de Estudios solicitó una actualización de tu '.$document->typeLabel().'.'.($notes !== '' ? ' Observación: '.$notes : ' Queda pendiente de revisión.'),
+            };
 
             $admission->statusHistories()->create([
                 'from_status' => $admission->status,

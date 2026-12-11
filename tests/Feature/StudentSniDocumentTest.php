@@ -183,3 +183,63 @@ test('student cannot be marked as egresado without validated registro_sni', func
     $profile->refresh();
     expect($profile->status)->toBe('egresado');
 });
+
+test('control de estudios can reopen a validated document and student can replace it only when not validated', function () {
+    [$student, $admission] = createStudentWithAdmission();
+
+    $admin = User::factory()->create(['campus_id' => 1]);
+    $admin->assignRole(Role::Admin->value);
+
+    $path = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/expediente/V-18534451-kleider-rosamilia-cedula.pdf';
+    Storage::disk('local')->put($path, 'old-pdf');
+
+    $document = AdmissionDocument::factory()->create([
+        'admission_id' => $admission->id,
+        'type' => AdmissionDocumentType::Cedula->value,
+        'status' => AdmissionDocumentStatus::Validado->value,
+        'path' => $path,
+        'original_name' => 'V-18534451-kleider-rosamilia-cedula.pdf',
+        'notes' => null,
+    ]);
+
+    $this->actingAs($student)
+        ->post(route('student.documents.store'), [
+            'type' => AdmissionDocumentType::Cedula->value,
+            'document' => UploadedFile::fake()->create('cedula-nueva.pdf', 100, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('document');
+
+    $document->refresh();
+    expect($document->status)->toBe(AdmissionDocumentStatus::Validado->value)
+        ->and($document->path)->toBe($path);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.admissions.documents.review', ['admission' => $admission->code, 'document' => $document->id]), [
+            'status' => AdmissionDocumentStatus::Pendiente->value,
+            'notes' => 'Debe actualizar la cédula legible por ambas caras.',
+        ])
+        ->assertRedirect();
+
+    $document->refresh();
+    expect($document->status)->toBe(AdmissionDocumentStatus::Pendiente->value)
+        ->and($document->notes)->toBe('Debe actualizar la cédula legible por ambas caras.')
+        ->and($document->review_requested_at)->not->toBeNull();
+
+    $this->actingAs($student)
+        ->post(route('student.documents.store'), [
+            'type' => AdmissionDocumentType::Cedula->value,
+            'document' => UploadedFile::fake()->create('cedula-corregida.pdf', 120, 'application/pdf'),
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $document->refresh();
+    $newPath = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/expediente/V-18534451-kleider-rosamilia-cedula.pdf';
+
+    expect($document->status)->toBe(AdmissionDocumentStatus::Pendiente->value)
+        ->and($document->notes)->toBeNull()
+        ->and($document->original_name)->toBe('V-18534451-kleider-rosamilia-cedula.pdf')
+        ->and($document->path)->toBe($newPath);
+
+    Storage::disk('local')->assertExists($newPath);
+});

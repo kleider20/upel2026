@@ -810,12 +810,12 @@ test('el estudiante recarga un documento y vuelve a quedar pendiente de revisió
 
     $admission->documents()->create([
         'type' => AdmissionDocumentType::TituloBachiller->value,
-        'status' => AdmissionDocumentStatus::Validado->value,
+        'status' => AdmissionDocumentStatus::Rechazado->value,
         'original_name' => 'old.pdf',
         'path' => $oldPath,
         'mime_type' => 'application/pdf',
         'size' => 3,
-        'notes' => 'Documento legible.',
+        'notes' => 'Documento ilegible.',
         'reviewed_at' => now(),
     ]);
 

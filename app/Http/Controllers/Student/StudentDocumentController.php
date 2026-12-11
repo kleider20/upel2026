@@ -36,6 +36,17 @@ class StudentDocumentController extends Controller
         $type = AdmissionDocumentType::from($request->string('type')->toString());
         abort_unless($type->isUploadableByApplicant(), 422, 'Este tipo de documento no puede cargarse desde el portal estudiantil.');
 
+        $existing = AdmissionDocument::withTrashed()
+            ->where('admission_id', $admission->id)
+            ->where('type', $type->value)
+            ->first();
+
+        if ($existing !== null && ! $existing->trashed() && $existing->status === AdmissionDocumentStatus::Validado->value) {
+            return back()->withErrors([
+                'document' => 'Este documento ya fue validado por Control de Estudios. Si necesitas actualizarlo, solicita la reapertura de revisión.',
+            ]);
+        }
+
         $file = $request->file('document');
         abort_if($file === null, 422, 'No se recibió ningún archivo.');
 
@@ -43,11 +54,6 @@ class StudentDocumentController extends Controller
         $fileName = AdmissionRecordStorage::studentFileName($admission, $type->value, $extension);
         $directory = AdmissionRecordStorage::studentExpedienteDirectory($admission);
         $path = $this->documents->putFile($directory, $file, $fileName);
-
-        $existing = AdmissionDocument::withTrashed()
-            ->where('admission_id', $admission->id)
-            ->where('type', $type->value)
-            ->first();
         $oldPath = $existing?->path;
 
         $document = DB::transaction(function () use ($admission, $type, $file, $path, $existing, $request, $fileName): AdmissionDocument {
