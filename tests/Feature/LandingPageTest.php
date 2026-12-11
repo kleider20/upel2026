@@ -541,7 +541,7 @@ test('una sede sin datos no mezcla los registros demo de La Guaira', function ()
 
     // EN: The demo seeders assign every record to LG-01.
     // ES: Los seeders demo asignan cada registro a LG-01.
-    expect(Career::query()->where('campus_id', $laGuaira->id)->count())->toBe(4)
+    expect(Career::query()->where('campus_id', $laGuaira->id)->count())->toBe(11)
         ->and(Course::query()->where('campus_id', $laGuaira->id)->exists())->toBeTrue()
         ->and(ProfessorProfile::query()->where('campus_id', $laGuaira->id)->count())->toBe(7)
         ->and(NewsPost::query()->where('campus_id', $laGuaira->id)->count())->toBe(6);
