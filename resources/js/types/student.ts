@@ -151,14 +151,34 @@ export type StudentScheduleData = {
     distance_time: string | null;
 };
 
-export type StudentTramite = {
+export type StudentProcedure = {
     id: number;
+    tracking_code: string;
     type: string;
     type_label: string;
+    reason: string;
     status: string;
     status_label: string;
     status_tone: string;
-    created_at: string;
+    admin_notes: string | null;
+    requested_at: string | null;
+    reviewed_at: string | null;
+    completed_at: string | null;
+    has_attachment: boolean;
+    attachment_url: string | null;
+    response_url: string | null;
+};
+
+export type StudentProcedureTypeOption = {
+    value: string;
+    label: string;
+    suggests_attachment: boolean;
+};
+
+export type StudentProceduresPageProps = {
+    procedures: StudentProcedure[];
+    procedure_types: StudentProcedureTypeOption[];
+    store_url: string;
 };
 
 export type StudentNotificationItem = {
@@ -303,7 +323,6 @@ export type StudentDashboardProps = {
     teachers: StudentTeacher[];
     curriculum: { period: number; subjects: StudentCurriculumSubject[] }[];
     schedule: StudentScheduleData | null;
-    tramites: StudentTramite[];
     active_period?: string | null;
 };
 

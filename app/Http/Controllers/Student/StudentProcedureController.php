@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Enums\ProcedureRequestType;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreProcedureRequest;
+use App\Models\ProcedureRequest;
+use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\OperationalDocumentStorage;
+use App\Support\ProcedureRecordStorage;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class StudentProcedureController extends Controller
+{
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly OperationalDocumentStorage $documents,
+    ) {}
+
+    /**
+     * Student procedures page with the persisted history.
+     * Página de trámites del estudiante con el historial persistido.
+     */
+    public function index(Request $request): Response
+    {
+        $student = $request->user();
+
+        $procedures = ProcedureRequest::query()
+            ->where('student_id', $student?->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (ProcedureRequest $procedure): array => $this->present($procedure))
+            ->values()
+            ->all();
+
+        return Inertia::render('student/procedures/index', [
+            'procedures' => $procedures,
+            'procedure_types' => ProcedureRequestType::options(),
+            'store_url' => route('student.procedures.store', absolute: false),
+        ]);
+    }
+
+    /**
+     * Persist a new procedure request and its optional attachment.
+     * Persiste una nueva solicitud de trámite y su soporte opcional.
+     */
+    public function store(StoreProcedureRequest $request): RedirectResponse
+    {
+        $student = $request->user();
+        abort_unless($student instanceof User, 403);
+
+        $validated = $request->validated();
+        $file = $request->file('attachment');
+
+        $procedure = DB::transaction(function () use ($student, $validated, $file): ProcedureRequest {
+            $profile = $student->studentProfile()->first();
+            $trackingCode = ProcedureRequest::nextTrackingCode();
+
+            $procedure = ProcedureRequest::query()->create([
+                'tracking_code' => $trackingCode,
+                'student_id' => $student->id,
+                'user_id' => $student->id,
+                'campus_id' => $profile?->campus_id ?? $student->campus_id,
+                'career_id' => $profile?->career_id,
+                'type' => $validated['type'],
+                'reason' => $validated['reason'],
+                'status' => 'pendiente',
+            ]);
+
+            if ($file !== null) {
+                $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'pdf');
+                $fileName = ProcedureRecordStorage::fileName(
+                    $student,
+                    'solicitud-'.$trackingCode,
+                    $extension,
+                );
+
+                $procedure->update([
+                    'student_attachment_path' => $this->documents->putFile(
+                        ProcedureRecordStorage::requestsDirectory($student),
+                        $file,
+                        $fileName,
+                    ),
+                ]);
+            }
+
+            return $procedure;
+        });
+
+        $this->audit->log('Solicitud de trámite estudiantil registrada', [
+            'procedure_request_id' => $procedure->id,
+            'tracking_code' => $procedure->tracking_code,
+            'type' => $procedure->type,
+            'student_id' => $student->id,
+            'has_attachment' => $procedure->student_attachment_path !== null,
+            'actor_id' => $student->id,
+        ]);
+
+        return back()->with(
+            'success',
+            'Solicitud '.$procedure->tracking_code.' registrada. Control de Estudios la atenderá en breve.',
+        );
+    }
+
+    /**
+     * Secure download of the attachment uploaded by the student.
+     * Descarga segura del soporte cargado por el estudiante.
+     */
+    public function downloadAttachment(Request $request, ProcedureRequest $procedure): StreamedResponse
+    {
+        $this->ensureOwned($request, $procedure);
+
+        abort_if($procedure->student_attachment_path === null, 404, 'El trámite no tiene un archivo adjunto.');
+
+        return $this->downloadStored($procedure->student_attachment_path);
+    }
+
+    /**
+     * Secure download of the official response issued by Control de Estudios.
+     * Descarga segura del documento oficial emitido por Control de Estudios.
+     */
+    public function downloadResponse(Request $request, ProcedureRequest $procedure): StreamedResponse
+    {
+        $this->ensureOwned($request, $procedure);
+
+        abort_unless($procedure->hasResponseDocument(), 404, 'El trámite todavía no tiene un documento oficial.');
+
+        return $this->downloadStored((string) $procedure->response_document_path);
+    }
+
+    /**
+     * Ensure the procedure belongs to the authenticated student.
+     * Verifica que el trámite pertenezca al estudiante autenticado.
+     */
+    private function ensureOwned(Request $request, ProcedureRequest $procedure): void
+    {
+        abort_unless((int) $procedure->student_id === (int) $request->user()?->id, 404);
+    }
+
+    /**
+     * Stream a file from the configured document disks.
+     * Sirve un archivo desde los discos de documentos configurados.
+     */
+    private function downloadStored(string $path): StreamedResponse
+    {
+        abort_unless($this->documents->exists($path), 404, 'El archivo ya no está disponible.');
+
+        return $this->documents->download($path, basename($path));
+    }
+
+    /**
+     * Presentation payload for the student interface.
+     * Datos de presentación para la interfaz del estudiante.
+     *
+     * @return array<string, mixed>
+     */
+    private function present(ProcedureRequest $procedure): array
+    {
+        return [
+            'id' => $procedure->id,
+            'tracking_code' => $procedure->tracking_code,
+            'type' => $procedure->type,
+            'type_label' => $procedure->typeLabel(),
+            'reason' => $procedure->reason,
+            'status' => $procedure->status,
+            'status_label' => $procedure->statusLabel(),
+            'status_tone' => $procedure->statusTone(),
+            'admin_notes' => $procedure->admin_notes,
+            'requested_at' => $procedure->created_at?->format('d/m/Y h:i A'),
+            'reviewed_at' => $procedure->reviewed_at?->format('d/m/Y h:i A'),
+            'completed_at' => $procedure->completed_at?->format('d/m/Y h:i A'),
+            'has_attachment' => $procedure->student_attachment_path !== null,
+            'attachment_url' => $procedure->student_attachment_path !== null
+                ? route('student.procedures.attachment', ['procedure' => $procedure->id], false)
+                : null,
+            'response_url' => $procedure->hasResponseDocument()
+                ? route('student.procedures.response', ['procedure' => $procedure->id], false)
+                : null,
+        ];
+    }
+}

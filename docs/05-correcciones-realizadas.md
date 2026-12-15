@@ -349,3 +349,27 @@ corrección.
 - **Corrección:** se restringió con `->whereIn('module', AdminModuleCatalog::keys())` y se mantuvo al final del grupo.
 - **Archivos:** `routes/admin.php`
 - **Verificación:** `php artisan route:list`, `npm run types:check`, `php artisan test --compact` (605/5744).
+
+### P-03 · Datos simulados en el dashboard del estudiante — CORREGIDO
+
+- **Estado:** Corregido el 15/12/2026.
+- **Problema:** `Student\DashboardController` inyectaba dos trámites de ejemplo y mezclaba los guardados en sesión con datos ficticios.
+- **Corrección:** se eliminó el arreglo `tramites` de ejemplo y la lectura de `session('student_tramites')`; la página `/dashboard/estudiante/tramites` ahora se renderiza con `StudentProcedureController` desde `procedure_requests`.
+- **Archivos:** `app/Http/Controllers/Student/DashboardController.php`, `app/Http/Controllers/Student/StudentProcedureController.php`, `resources/js/components/student/modules/MyProcedures.tsx`
+- **Verificación:** `tests/Feature/ProcedureRequestTest.php`, `npm run types:check`, `npm run build`, `vendor/bin/pint --dirty --format agent` y `php artisan test --compact`.
+
+### P-07 · Trámites guardados en sesión — CORREGIDO
+
+- **Estado:** Corregido el 15/12/2026.
+- **Problema:** las solicitudes vivían en `session('student_tramites')`; se perdían al cerrar sesión y no llegaban al personal administrativo.
+- **Corrección:** se creó la tabla `procedure_requests` con código de seguimiento `TRA-AAAA-000001`, estados, fechas, responsable y observaciones; se añadió la bandeja de Control de Estudios en `/administracion/panel/tramites`, la emisión del documento oficial en `constancias/` y la notificación por correo al estudiante.
+- **Archivos:** `database/migrations/2026_12_15_000000_create_procedure_requests_table.php`, `app/Models/ProcedureRequest.php`, `app/Http/Controllers/Student/StudentProcedureController.php`, `app/Http/Controllers/Admin/AdminProcedureController.php`, `app/Mail/ProcedureRequestStatusChanged.php`, `resources/js/pages/admin/procedures/index.tsx`
+- **Verificación:** `tests/Feature/ProcedureRequestTest.php` (persistencia, aislamiento, bandeja por sede, emisión y descarga), `php artisan migrate --force`, `php artisan wayfinder:generate --with-form`, `npm run types:check`, `npm run build` y `php artisan test --compact`.
+
+### P-10 · Sin pruebas para el portal estudiantil nuevo — CORREGIDO
+
+- **Estado:** Corregido el 15/12/2026.
+- **Problema:** el flujo de creación de trámites del portal estudiantil no tenía cobertura automatizada.
+- **Corrección:** se agregó `tests/Feature/ProcedureRequestTest.php`, que cubre la creación con y sin adjunto, la secuencia de códigos, el aislamiento entre estudiantes, la resolución por Control de Estudios filtrada por sede, la emisión del PDF en `constancias/` y la descarga segura del documento.
+- **Archivos:** `tests/Feature/ProcedureRequestTest.php`
+- **Verificación:** `php artisan test --compact tests/Feature/ProcedureRequestTest.php`.

@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
-use App\Http\Controllers\Student\ProcedureController as StudentProcedureController;
 use App\Http\Controllers\Student\StudentAvatarController;
 use App\Http\Controllers\Student\StudentDocumentController;
 use App\Http\Controllers\Student\StudentEnrollmentController;
 use App\Http\Controllers\Student\StudentNotificationController;
 use App\Http\Controllers\Student\StudentPhotoController;
+use App\Http\Controllers\Student\StudentProcedureController;
 use App\Http\Controllers\Student\StudentProfessorController;
 use App\Http\Controllers\Student\StudentScheduleController;
 use App\Http\Controllers\Student\StudentSecurityController;
@@ -41,8 +41,10 @@ Route::middleware('permission:portal.estudiante')
         Route::post('seguridad/solicitar-reset', [StudentSecurityController::class, 'sendResetLink'])
             ->middleware('throttle:3,10')
             ->name('security.reset');
-        Route::get('tramites', [StudentDashboardController::class, 'procedures'])->name('procedures');
+        Route::get('tramites', [StudentProcedureController::class, 'index'])->name('procedures');
         Route::post('tramites', [StudentProcedureController::class, 'store'])->name('procedures.store');
+        Route::get('tramites/{procedure}/adjunto', [StudentProcedureController::class, 'downloadAttachment'])->name('procedures.attachment');
+        Route::get('tramites/{procedure}/documento', [StudentProcedureController::class, 'downloadResponse'])->name('procedures.response');
         Route::patch('notificaciones/{notification}/leer', StudentNotificationController::class)
             ->name('notifications.read');
         Route::get('profesores/{professor}', [StudentProfessorController::class, 'show'])->name('professors.show');

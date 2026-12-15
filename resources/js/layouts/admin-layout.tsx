@@ -17,6 +17,7 @@ import {
     module as adminModule,
 } from '@/routes/admin';
 import { index as admissionsIndex } from '@/routes/admin/admissions';
+import { index as proceduresIndex } from '@/routes/admin/procedures';
 import { index as bannersIndex } from '@/routes/admin/banners';
 import { index as newsIndex } from '@/routes/admin/news';
 import { index as inscripcionesIndex } from '@/routes/admin/enrollments';
@@ -80,6 +81,12 @@ const navigation: AdminNavGroup[] = [
                 href: admissionsIndex(),
                 permission: 'admissions.view',
                 iconName: 'inbox',
+            },
+            {
+                title: 'Trámites estudiantiles',
+                href: proceduresIndex(),
+                permission: 'admissions.manage',
+                iconName: 'clipboard-list',
             },
             {
                 title: 'Estudiantes',

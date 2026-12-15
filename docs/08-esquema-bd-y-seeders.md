@@ -1244,6 +1244,49 @@
 | `(auto)` | `campus_id` | `campuses` | `id` | no action | set null |
 | `(auto)` | `user_id` | `users` | `id` | no action | cascade |
 
+### `procedure_requests`
+
+| Columna | Tipo | Default | Atributos |
+|---|---|---|---|
+| `id` | `integer` | `NULL` |  |
+| `tracking_code` | `varchar` | `NULL` | unique |
+| `student_id` | `integer` | `NULL` |  |
+| `user_id` | `integer` | `NULL` |  |
+| `campus_id` | `integer` | `NULL` |  |
+| `career_id` | `integer` | `NULL` |  |
+| `type` | `varchar` | `NULL` |  |
+| `reason` | `text` | `NULL` | text |
+| `status` | `varchar` | `'pendiente'` |  |
+| `student_attachment_path` | `varchar` | `NULL` |  |
+| `response_document_path` | `varchar` | `NULL` |  |
+| `admin_notes` | `text` | `NULL` | text |
+| `reviewed_by` | `integer` | `NULL` |  |
+| `reviewed_at` | `datetime` | `NULL` |  |
+| `completed_at` | `datetime` | `NULL` |  |
+| `created_at` | `datetime` | `NULL` |  |
+| `updated_at` | `datetime` | `NULL` |  |
+
+**Índices**
+
+| Nombre | Columnas | Atributos |
+|---|---|---|
+| `primary` | `id` | primary |
+| `procedure_requests_tracking_code_unique` | `tracking_code` | unique |
+| `procedure_requests_type_index` | `type` |  |
+| `procedure_requests_status_index` | `status` |  |
+| `procedure_requests_campus_id_index` | `campus_id` |  |
+| `procedure_requests_campus_id_status_index` | `campus_id`, `status` |  |
+
+**Llaves foráneas**
+
+| Nombre | Columnas | Tabla ref. | Columnas ref. | On update | On delete |
+|---|---|---|---|---|---|
+| `(auto)` | `student_id` | `users` | `id` | no action | cascade |
+| `(auto)` | `user_id` | `users` | `id` | no action | cascade |
+| `(auto)` | `campus_id` | `campuses` | `id` | no action | set null |
+| `(auto)` | `career_id` | `careers` | `id` | no action | set null |
+| `(auto)` | `reviewed_by` | `users` | `id` | no action | set null |
+
 ### `subjects`
 
 | Columna | Tipo | Default | Atributos |

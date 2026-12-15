@@ -911,8 +911,9 @@ definiciones viven en `routes/estudiantes.php`, cargado bajo `prefix('dashboard'
 | `tests/Feature/StudentEnrollmentTest.php`           | Inscripción de materias: UC asignadas, aplazadas bloqueadas, tope de créditos, desmarcado, correcciones a aprobado que salen de la planilla, planilla Diseño 2015 y PDF sin docente, registro de repitencia, suspensión a la tercera reprobación y ventana cerrada. |
 | `tests/Feature/DashboardTest.php`                   | Redirecciones por rol.                                                                                                                                                                                                                                              |
 | `tests/Feature/Settings/*`                          | Perfil, contraseña y seguridad.                                                                                                                                                                                                                                     |
+| `tests/Feature/ProcedureRequestTest.php`            | Trámites: creación con y sin adjunto, secuencia de códigos, aislamiento, bandeja por sede, emisión en `constancias/`, auditoría, correo y descarga segura.                                                                                                          |
 
-**Resultado actual:** 417 pruebas aprobadas, 4201 aserciones.
+**Resultado actual:** 684 pruebas aprobadas, 6604 aserciones.
 
 ## 11. Claustro público y perfil docente (18 de noviembre de 2026)
 
@@ -1466,3 +1467,64 @@ sus propios permisos.
 - **Pruebas:** `tests/Feature/LandingPageTest.php` valida que los datos demo quedan
   íntegramente en `LG-01` (una sede sin datos como Aragua no mezcla registros) y que
   `/carreras/EDPRI` incluye a `LG-01` en `offeringCampuses` con sus modalidades.
+
+## 25. Trámites estudiantiles persistentes y bandeja de Control de Estudios (15 de diciembre de 2026)
+
+**Rutas:** `GET/POST /dashboard/estudiante/tramites` (`student.procedures`,
+`student.procedures.store`), `GET /dashboard/estudiante/tramites/{procedure}/adjunto`
+(`student.procedures.attachment`), `GET /dashboard/estudiante/tramites/{procedure}/documento`
+(`student.procedures.response`), `GET /administracion/panel/tramites` (`admin.procedures.index`),
+`GET /administracion/panel/tramites/{procedure}/adjunto` (`admin.procedures.attachment`),
+`GET /administracion/panel/tramites/{procedure}/documento` (`admin.procedures.response`) y
+`PATCH /administracion/panel/tramites/{procedure}` (`admin.procedures.update`).
+**Controladores:** `App\Http\Controllers\Student\StudentProcedureController`,
+`App\Http\Controllers\Admin\AdminProcedureController`
+**Páginas:** `resources/js/pages/student/procedures/index.tsx`,
+`resources/js/components/student/modules/MyProcedures.tsx`,
+`resources/js/pages/admin/procedures/index.tsx`
+
+- Tabla `procedure_requests`: `tracking_code` único (`TRA-AAAA-000001`), `student_id` y
+  `user_id` (FK a `users`, eliminación en cascada), `campus_id` y `career_id` opcionales,
+  `type`, `reason`, `status` (`pendiente` por defecto), `student_attachment_path`,
+  `response_document_path`, `admin_notes`, `reviewed_by`, `reviewed_at` y `completed_at`.
+  El modelo `App\Models\ProcedureRequest` genera el código secuencial por año con
+  `nextTrackingCode()` (derivado del código más alto del año, sin repetir aunque se borren
+  solicitudes), aplica `BelongsToCampus` y expone `typeEnum()`, `statusEnum()`,
+  `statusTone()` y `hasResponseDocument()`.
+- Catálogos `App\Enums\ProcedureRequestType` (constancia de estudios, constancia de notas,
+  solvencia administrativa, retiro de asignatura, reincorporación, cambio de especialidad,
+  cambio de núcleo, postulación a grado y otro) y `App\Enums\ProcedureRequestStatus`
+  (pendiente, en proceso, aprobado, rechazado y entregado) con etiquetas en español y
+  semáforo: ámbar para pendiente/en proceso, verde para aprobado/entregado y rojo para
+  rechazado.
+- El estudiante registra la solicitud con `StoreProcedureRequest`: tipo válido, motivo de
+  10 a 2000 caracteres y adjunto opcional PDF/JPG/PNG de máximo 5 MB. El soporte se guarda
+  con `OperationalDocumentStorage` en la carpeta `tramites/` de su expediente
+  (`App\Support\ProcedureRecordStorage`); la operación queda auditada en `system_logs` y
+  responde con un `ToastBanner` de éxito.
+- La página del estudiante lista sus trámites del más reciente al más antiguo con código,
+  tipo, estado, fechas, observaciones de Control de Estudios y botones para descargar el
+  soporte y el documento oficial. El formulario usa `ConfirmDialog` antes de enviar y
+  valida el tamaño del archivo en el navegador.
+- Las descargas del estudiante verifican la propiedad de la solicitud; las del
+  administrador exigen `admissions.manage` y el aislamiento global por sede del modelo.
+- La bandeja `/administracion/panel/tramites` se filtra automáticamente por la sede activa
+  (`ResolveCampusContext`); los usuarios matriz pueden filtrar además por sede concreta.
+  Incluye búsqueda por código `TRA`, cédula, nombre o correo, filtros por estado y tipo,
+  contadores de pendientes/en proceso/resueltos y paginación.
+- Al resolver, Control de Estudios elige `en proceso`, `aprobado`, `entregado` o
+  `rechazado` (este último exige observaciones), puede adjuntar el PDF oficial de máximo
+  5 MB y confirma con `ConfirmDialog`. El documento se guarda en
+  `estudiantes/sede/{campus}/{V|E}-{cedula}-{nombre-apellido}/constancias/`, por lo que el
+  Directorio Documental lo indexa automáticamente. Se registra la auditoría inmutable en
+  `system_logs`, se sella `reviewed_by`/`reviewed_at`/`completed_at` y se encola el correo
+  institucional `App\Mail\ProcedureRequestStatusChanged` al estudiante.
+- El módulo está en el menú administrativo dentro de **Académico**, protegido por el
+  permiso existente `admissions.manage`, sin crear permisos nuevos.
+- **Seeders:** `Database\Seeders\Procedures\ProcedureRequestSeeder` crea trámites demo
+  idempotentes para los primeros estudiantes con expediente y se invoca desde
+  `StudentsSeeder`; `CoreSeeder` no se modificó.
+- **Pruebas:** `tests/Feature/ProcedureRequestTest.php` cubre la creación con y sin
+  adjunto, la secuencia de códigos, el aislamiento entre estudiantes, la resolución
+  filtrada por sede, la emisión del PDF en `constancias/`, la auditoría, el correo y la
+  descarga segura del documento.

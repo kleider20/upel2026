@@ -43,15 +43,18 @@ y **admisiones** (`AdminAdmissionController`).
 
 ### 4. Trámites persistentes y documentos oficiales
 
-**Estado:** `Student\TramiteController` guarda las solicitudes **en sesión**; se pierden
-al cerrar sesión.
+**Estado:** parcial. Las solicitudes ya se persisten en `procedure_requests` con código de
+seguimiento `TRA-AAAA-000001`, estado, fechas, responsable y observaciones; el estudiante
+consulta su historial y descarga el soporte y el documento emitido, y Control de Estudios
+atiende la bandeja con filtros por sede, estado, tipo y búsqueda por cédula/nombre/código
+(ver [`02-modulos-actuales.md`](./02-modulos-actuales.md), sección 25). El administrador
+adjunta el PDF oficial, que queda en la carpeta `constancias/` del expediente y se notifica
+por correo al estudiante.
 **Falta:**
 
-- Tabla `tramites` con estado, fechas, responsable y observaciones.
-- Flujo administrativo: recibido → en proceso → listo → entregado.
-- Generación de PDF con firma digital y código de verificación.
-- Notificación al estudiante cuando el documento esté listo.
-- Historial descargable.
+- Generación automática del PDF oficial con firma digital y código de verificación
+  institucional (hoy el documento se adjunta manualmente).
+- Firma electrónica y verificación pública del documento emitido.
 
 ### 23. Instalador multi-sede y aislamiento por núcleo
 

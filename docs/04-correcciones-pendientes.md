@@ -3,20 +3,6 @@
 Problemas detectados que **siguen abiertos**. La severidad indica el impacto actual, no
 el esfuerzo de resolución.
 
-## Alta
-
-### P-03 · Datos simulados en el dashboard del estudiante
-
-- **Archivo:** `app/Http/Controllers/Student/DashboardController.php`
-- **Estado:** parcial. Los datos personales ya salen del expediente de admisión (cédula,
-  nacimiento, turno, período, carrera y solicitud), `MiPerfil` ya no precarga valores
-  inventados y las calificaciones ya se calculan con las notas del plan de evaluación del
-  docente (`App\Support\StudentGrades`, sin `rand()`); la actividad reciente, las próximas
-  evaluaciones y el estado del pénsum también salen de la base de datos. Sigue pendiente:
-    - `tramites` de ejemplo se mezclan con los de sesión.
-- **Solución:** persistir los trámites en base de datos y eliminar los de ejemplo (ver
-  P-07).
-
 ## Media
 
 ### P-06 · Passkeys fuera de la nueva página de login
@@ -28,13 +14,6 @@ el esfuerzo de resolución.
 - **Solución:** volver a incluir el botón de acceso con passkey respetando el nuevo
   diseño, o desactivar la función si no se usará.
 
-### P-07 · Trámites guardados en sesión
-
-- **Archivo:** `app/Http/Controllers/Student/TramiteController.php:33`
-- **Problema:** las solicitudes viven en `session('student_tramites')`; se pierden al
-  cerrar sesión y no llegan al personal administrativo.
-- **Solución:** persistirlas en base de datos (ver módulo pendiente n.º 4).
-
 ### P-09 · Módulos administrativos sin operaciones de escritura
 
 - **Archivos:** `app/Http/Controllers/AdminModuleController.php`,
@@ -45,17 +24,6 @@ el esfuerzo de resolución.
   operaciones de escritura en varios módulos administrativos.
 - **Solución:** implementar las operaciones restantes y protegerlas con los permisos ya
   definidos.
-
-### P-10 · Sin pruebas para el portal estudiantil nuevo
-
-- **Archivos:** `tests/Feature/`
-- **Estado:** parcial. `StudentPortalTest` cubre el acceso, el expediente de admisión, la
-  actualización de perfil, las nueve páginas independientes del portal, el desglose de notas
-  por corte y las condiciones aprobado/reprobado/faltan notas/cursando; `PasswordDefinitionTest`
-  cubre el primer acceso. Falta cobertura de `student.tramites.store`.
-- **Problema:** los cambios recientes de rutas tipadas en los trámites no están cubiertos.
-- **Solución:** agregar pruebas de creación de trámites cuando se persistan en base de
-  datos (ver P-07).
 
 ### P-19 · Canal de logging `database` inactivo en Laravel 13
 
@@ -89,8 +57,7 @@ el esfuerzo de resolución.
 
 - **Archivo:** `resources/js/components/student/modules/MyProfile.tsx` (antes `MiPerfil.tsx`)
 - **Problema:** el botón “Descargar constancia” solo muestra un aviso de demostración.
-- **Solución:** implementar la descarga real (ver módulo pendiente n.º 4) o retirar el
-  botón mientras no exista.
+- **Solución:** implementar la descarga real o retirar el botón mientras no exista.
 
 ### P-17 · Configuración local vs. Herd
 
@@ -110,11 +77,8 @@ el esfuerzo de resolución.
 
 | ID   | Severidad | Estado  |
 | ---- | --------- | ------- |
-| P-03 | Alta      | Parcial |
 | P-06 | Media     | Abierto |
-| P-07 | Media     | Abierto |
 | P-09 | Media     | Abierto |
-| P-10 | Media     | Parcial |
 | P-13 | Baja      | Abierto |
 | P-15 | Baja      | Abierto |
 | P-16 | Baja      | Abierto |

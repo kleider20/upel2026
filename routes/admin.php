@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminCampusController;
+use App\Http\Controllers\Admin\AdminProcedureController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DatabaseManagerController;
 use App\Http\Controllers\Admin\FileBackupController;
@@ -62,6 +63,15 @@ Route::prefix('administracion')->group(function () {
             Route::middleware('permission:enrollments.manage')->group(function () {
                 Route::post('estudiantes/{student:student_code}/inscripcion-manual', [AdminStudentSuspensionController::class, 'manualEnrollment'])
                     ->name('students.manual-enrollment');
+            });
+
+            // Control de Estudios: student procedure inbox. | Control de Estudios: bandeja de trámites estudiantiles.
+            Route::middleware('permission:admissions.manage')->group(function () {
+                // Static routes before dynamic ones. | Estáticas antes que dinámicas.
+                Route::get('tramites', [AdminProcedureController::class, 'index'])->name('procedures.index');
+                Route::get('tramites/{procedure}/adjunto', [AdminProcedureController::class, 'downloadAttachment'])->name('procedures.attachment');
+                Route::get('tramites/{procedure}/documento', [AdminProcedureController::class, 'downloadResponse'])->name('procedures.response');
+                Route::patch('tramites/{procedure}', [AdminProcedureController::class, 'update'])->name('procedures.update');
             });
 
             Route::middleware('permission:students.suspension.manage')->group(function () {

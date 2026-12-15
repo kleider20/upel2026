@@ -28,6 +28,8 @@ app/Enums/AdmissionDocumentStatus.php
 app/Enums/AdmissionDocumentType.php
 app/Enums/AdmissionStatus.php
 app/Enums/Permission.php
+app/Enums/ProcedureRequestStatus.php
+app/Enums/ProcedureRequestType.php
 app/Enums/ProgramType.php
 app/Enums/Role.php
 app/Enums/SuspensionResolution.php
@@ -35,6 +37,7 @@ app/Http/
 app/Http/Controllers/
 app/Http/Controllers/Admin/
 app/Http/Controllers/Admin/AdminCampusController.php
+app/Http/Controllers/Admin/AdminProcedureController.php
 app/Http/Controllers/Admin/BackupController.php
 app/Http/Controllers/Admin/DatabaseManagerController.php
 app/Http/Controllers/Admin/SystemSettingsController.php
@@ -81,7 +84,7 @@ app/Http/Controllers/Settings/ProfileController.php
 app/Http/Controllers/Settings/SecurityController.php
 app/Http/Controllers/Student/
 app/Http/Controllers/Student/DashboardController.php
-app/Http/Controllers/Student/ProcedureController.php
+app/Http/Controllers/Student/StudentProcedureController.php
 app/Http/Controllers/Student/StudentAvatarController.php
 app/Http/Controllers/Student/StudentDocumentController.php
 app/Http/Controllers/Student/StudentEnrollmentController.php
@@ -129,6 +132,7 @@ app/Http/Requests/Settings/TwoFactorAuthenticationRequest.php
 app/Http/Requests/StoreAdmissionDocumentRequest.php
 app/Http/Requests/StoreAdmissionRequest.php
 app/Http/Requests/StoreEvaluationPlanRequest.php
+app/Http/Requests/StoreProcedureRequest.php
 app/Http/Requests/StudentEnrollmentRequest.php
 app/Http/Requests/SubjectRequest.php
 app/Http/Requests/SwitchDatabaseRequest.php
@@ -140,6 +144,7 @@ app/Http/Requests/UpdateDatabaseConnectionRequest.php
 app/Http/Requests/UpdateEnrollmentWindowRequest.php
 app/Http/Requests/UpdateGradeRequest.php
 app/Http/Requests/UpdateOwnStudentProfileRequest.php
+app/Http/Requests/UpdateProcedureRequestRequest.php
 app/Http/Requests/UpdateProfessorProfileRequest.php
 app/Http/Requests/UpdateStudentAvatarRequest.php
 app/Http/Requests/UpdateStudentProfileRequest.php
@@ -151,6 +156,7 @@ app/Mail/AdmissionConverted.php
 app/Mail/AdmissionReceived.php
 app/Mail/AdmissionStatusChanged.php
 app/Mail/PasswordResetByAdmin.php
+app/Mail/ProcedureRequestStatusChanged.php
 app/Models/
 app/Models/AcademicPeriod.php
 app/Models/Admission.php
@@ -182,6 +188,7 @@ app/Models/NewsPostImage.php
 app/Models/Parish.php
 app/Models/Payment.php
 app/Models/ProfessorProfile.php
+app/Models/ProcedureRequest.php
 app/Models/Program.php
 app/Models/Schedule.php
 app/Models/State.php
@@ -221,6 +228,7 @@ app/Support/EvaluationPlanSheet.php
 app/Support/ProfessorAssignments.php
 app/Support/ProfessorSchedule.php
 app/Support/ProfessorWorkspace.php
+app/Support/ProcedureRecordStorage.php
 app/Support/ScheduleCalendar.php
 app/Support/ScheduleConflictDetector.php
 app/Support/StudentCodeGenerator.php
@@ -276,6 +284,7 @@ database/factories/HighSchoolFactory.php
 database/factories/NewsPostFactory.php
 database/factories/PaymentFactory.php
 database/factories/ProfessorProfileFactory.php
+database/factories/ProcedureRequestFactory.php
 database/factories/ProgramFactory.php
 database/factories/ScheduleFactory.php
 database/factories/StudentProfileFactory.php
@@ -337,6 +346,7 @@ database/migrations/2026_12_02_215114_create_admission_document_revisions_table.
 database/migrations/2026_12_02_231043_create_campus_move_operations_table.php
 database/migrations/2026_12_03_014556_add_deleted_at_to_document_tables.php
 database/migrations/2026_12_03_021001_add_trash_tracking_to_document_tables.php
+database/migrations/2026_12_15_000000_create_procedure_requests_table.php
 database/seeders/
 database/seeders/Administration/
 database/seeders/Administration/AdminSeeder.php
@@ -395,6 +405,8 @@ database/seeders/Professors/JosePenalozaSeeder.php
 database/seeders/Professors/LeonardoDiazSeeder.php
 database/seeders/Professors/MariaDeAbreuSeeder.php
 database/seeders/ProfessorsSeeder.php
+database/seeders/Procedures/
+database/seeders/Procedures/ProcedureRequestSeeder.php
 database/seeders/Schedules/
 database/seeders/Schedules/ClassroomSeeder.php
 database/seeders/States/
@@ -647,6 +659,8 @@ resources/js/pages/admin/professors/
 resources/js/pages/admin/professors/form.tsx
 resources/js/pages/admin/professors/index.tsx
 resources/js/pages/admin/professors/show.tsx
+resources/js/pages/admin/procedures/
+resources/js/pages/admin/procedures/index.tsx
 resources/js/pages/admin/resource.tsx
 resources/js/pages/admin/roles/
 resources/js/pages/admin/roles/index.tsx
@@ -866,6 +880,14 @@ docs/README.md
 - `createBackup()`
 - `syncGlobalBackup()`
 - `updateConnection()`
+
+### `Admin/AdminProcedureController.php`
+
+- `__construct()`
+- `index()`
+- `update()`
+- `downloadAttachment()`
+- `downloadResponse()`
 
 ### `Admin/SystemSettingsController.php`
 
@@ -1164,12 +1186,15 @@ docs/README.md
 - `curriculum()`
 - `schedule()`
 - `profile()`
-- `procedures()`
 - `updateProfile()`
 
-### `Student/ProcedureController.php`
+### `Student/StudentProcedureController.php`
 
+- `__construct()`
+- `index()`
 - `store()`
+- `downloadAttachment()`
+- `downloadResponse()`
 
 ### `Student/StudentAvatarController.php`
 
@@ -1241,6 +1266,7 @@ docs/README.md
 - `StoreAdmissionDocumentRequest.php`
 - `StoreAdmissionRequest.php`
 - `StoreEvaluationPlanRequest.php`
+- `StoreProcedureRequest.php`
 - `StudentEnrollmentRequest.php`
 - `SubjectRequest.php`
 - `SwitchDatabaseRequest.php`
@@ -1252,6 +1278,7 @@ docs/README.md
 - `UpdateEnrollmentWindowRequest.php`
 - `UpdateGradeRequest.php`
 - `UpdateOwnStudentProfileRequest.php`
+- `UpdateProcedureRequestRequest.php`
 - `UpdateProfessorProfileRequest.php`
 - `UpdateStudentAvatarRequest.php`
 - `UpdateStudentProfileRequest.php`
@@ -1294,6 +1321,7 @@ docs/README.md
 - `ProfessorAssignments.php`
 - `ProfessorSchedule.php`
 - `ProfessorWorkspace.php`
+- `ProcedureRecordStorage.php`
 - `ScheduleCalendar.php`
 - `ScheduleConflictDetector.php`
 - `StudentCodeGenerator.php`
@@ -1312,6 +1340,8 @@ docs/README.md
 - `AdmissionDocumentType.php`
 - `AdmissionStatus.php`
 - `Permission.php`
+- `ProcedureRequestStatus.php`
+- `ProcedureRequestType.php`
 - `ProgramType.php`
 - `Role.php`
 - `SuspensionResolution.php`
@@ -1322,6 +1352,7 @@ docs/README.md
 - `AdmissionReceived.php`
 - `AdmissionStatusChanged.php`
 - `PasswordResetByAdmin.php`
+- `ProcedureRequestStatusChanged.php`
 
 ## 9. Notifications (`app/Notifications`)
 
@@ -1503,6 +1534,10 @@ docs/README.md
 | `GET` | `administracion/panel/sedes/{campus}/editar` | `admin.campuses.edit` | `App\Http\Controllers\Admin\AdminCampusController@edit` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:nucleos.manage |
 | `GET` | `administracion/panel/suspensiones` | `admin.suspensions.index` | `App\Http\Controllers\AdminStudentSuspensionController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:students.suspension.manage |
 | `PUT` | `administracion/panel/suspensiones/{suspension}` | `admin.suspensions.update` | `App\Http\Controllers\AdminStudentSuspensionController@update` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:students.suspension.manage |
+| `GET` | `administracion/panel/tramites` | `admin.procedures.index` | `App\Http\Controllers\Admin\AdminProcedureController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:admissions.manage |
+| `GET` | `administracion/panel/tramites/{procedure}/adjunto` | `admin.procedures.attachment` | `App\Http\Controllers\Admin\AdminProcedureController@downloadAttachment` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:admissions.manage |
+| `GET` | `administracion/panel/tramites/{procedure}/documento` | `admin.procedures.response` | `App\Http\Controllers\Admin\AdminProcedureController@downloadResponse` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:admissions.manage |
+| `PATCH` | `administracion/panel/tramites/{procedure}` | `admin.procedures.update` | `App\Http\Controllers\Admin\AdminProcedureController@update` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:admissions.manage |
 | `GET` | `administracion/panel/usuarios` | `admin.users.index` | `App\Http\Controllers\AdminModuleController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:users.view |
 | `PUT` | `administracion/panel/usuarios/{user}/acceso` | `admin.roles.users.update` | `App\Http\Controllers\AdminRoleController@updateUser` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:roles.manage |
 | `GET` | `administracion/panel/usuarios/{user}/credenciales-contrasena` | `admin.users.password.credentials` | `App\Http\Controllers\AdminUserPasswordController@reveal` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:users.password.reset |
@@ -1540,8 +1575,10 @@ docs/README.md
 | `GET` | `dashboard/estudiante/seguridad` | `student.security` | `App\Http\Controllers\Student\StudentSecurityController@index` | web, auth, verified, password.defined, permission:portal.estudiante, Illuminate\Auth\Middleware\RequirePassword |
 | `POST` | `dashboard/estudiante/seguridad/solicitar-reset` | `student.security.reset` | `App\Http\Controllers\Student\StudentSecurityController@sendResetLink` | web, auth, verified, password.defined, permission:portal.estudiante, throttle:3,10 |
 | `GET` | `dashboard/estudiante/solicitud` | `student.application` | `App\Http\Controllers\Student\DashboardController@application` | web, auth, verified, password.defined, permission:portal.estudiante |
-| `GET` | `dashboard/estudiante/tramites` | `student.procedures` | `App\Http\Controllers\Student\DashboardController@procedures` | web, auth, verified, password.defined, permission:portal.estudiante |
-| `POST` | `dashboard/estudiante/tramites` | `student.procedures.store` | `App\Http\Controllers\Student\ProcedureController@store` | web, auth, verified, password.defined, permission:portal.estudiante |
+| `GET` | `dashboard/estudiante/tramites` | `student.procedures` | `App\Http\Controllers\Student\StudentProcedureController@index` | web, auth, verified, password.defined, permission:portal.estudiante |
+| `POST` | `dashboard/estudiante/tramites` | `student.procedures.store` | `App\Http\Controllers\Student\StudentProcedureController@store` | web, auth, verified, password.defined, permission:portal.estudiante |
+| `GET` | `dashboard/estudiante/tramites/{procedure}/adjunto` | `student.procedures.attachment` | `App\Http\Controllers\Student\StudentProcedureController@downloadAttachment` | web, auth, verified, password.defined, permission:portal.estudiante |
+| `GET` | `dashboard/estudiante/tramites/{procedure}/documento` | `student.procedures.response` | `App\Http\Controllers\Student\StudentProcedureController@downloadResponse` | web, auth, verified, password.defined, permission:portal.estudiante |
 | `GET` | `dashboard/graduado/programas` | `graduate.programs` | `App\Http\Controllers\DashboardController@graduatePrograms` | web, auth, verified, password.defined, permission:portal.graduado |
 | `GET\|POST\|PUT\|PATCH\|DELETE\|OPTIONS\|QUERY` | `dashboard/graduado/record` | `graduate.record.legacy` | `Illuminate\Routing\RedirectController` | web, auth, verified, password.defined, permission:portal.graduado |
 | `GET` | `dashboard/graduado/registro` | `graduate.record` | `App\Http\Controllers\DashboardController@graduateRecord` | web, auth, verified, password.defined, permission:portal.graduado |

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Procedures\ProcedureRequestSeeder;
 use Database\Seeders\Students\GeographyHistoryStudentsSeeder;
 use Database\Seeders\Students\LanguageLiteratureStudentsSeeder;
 use Database\Seeders\Students\PrimaryEducationStudentsSeeder;
@@ -19,6 +20,7 @@ class StudentsSeeder extends Seeder
             PrimaryEducationStudentsSeeder::class,
             LanguageLiteratureStudentsSeeder::class,
             GeographyHistoryStudentsSeeder::class,
+            ProcedureRequestSeeder::class,
         ]);
     }
 }

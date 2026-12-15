@@ -95,14 +95,6 @@ class DashboardController extends Controller
     }
 
     /**
-     * Página de trámites y constancias del estudiante.
-     */
-    public function procedures(Request $request): Response|RedirectResponse
-    {
-        return $this->renderPage($request, 'student/procedures/index');
-    }
-
-    /**
      * Renderiza una página del portal con los datos del estudiante autenticado.
      */
     private function renderPage(Request $request, string $page): Response|RedirectResponse
@@ -316,29 +308,6 @@ class DashboardController extends Controller
         // Curriculum duration in periods (years = periods / 2)
         // Duración del pénsum en periodos (años = periodos / 2)
         $durationPeriods = $profile?->career?->duration_periods ?: count($curriculum);
-
-        // Sample procedures for the student
-        // Trámites de ejemplo del estudiante
-        $tramites = session()->get('student_tramites', [
-            [
-                'id' => 1,
-                'type' => 'constancia_estudios',
-                'type_label' => 'Constancia de Estudios',
-                'status' => 'aprobado',
-                'status_label' => 'Aprobado',
-                'status_tone' => 'green',
-                'created_at' => now()->subDays(3)->format('d/m/Y'),
-            ],
-            [
-                'id' => 2,
-                'type' => 'constancia_notas',
-                'type_label' => 'Récord Académico / Notas',
-                'status' => 'pendiente',
-                'status_label' => 'En proceso',
-                'status_tone' => 'amber',
-                'created_at' => now()->subDay()->format('d/m/Y'),
-            ],
-        ]);
 
         // Period subjects: published-schedule subjects, cross-referenced with
         // the student's enrollment to reflect grades and status.
@@ -678,7 +647,6 @@ class DashboardController extends Controller
             'teachers' => $teachers,
             'curriculum' => $curriculum,
             'schedule' => $schedule,
-            'tramites' => $tramites,
             'active_period' => $activePeriodName,
         ];
     }
