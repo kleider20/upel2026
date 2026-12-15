@@ -62,7 +62,12 @@ export function ReviewNotifications({ requests, notificationCount }: ReviewNotif
                     <Badge
                         value={notificationCount > 99 ? '99+' : notificationCount}
                         severity="danger"
-                        className="p-badge-danger"
+                        pt={{
+                            root: {
+                                className:
+                                    'p-badge p-badge-danger inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white shadow-sm',
+                            },
+                        }}
                     />
                 ) : null}
             </OverlayBadge>

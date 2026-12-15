@@ -44,7 +44,19 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp: (app) => (
-        <PrimeReactProvider value={{ unstyled: true }}>
+        <PrimeReactProvider
+            value={{
+                unstyled: true,
+                pt: {
+                    badge: {
+                        root: {
+                            className:
+                                'p-badge p-badge-danger inline-flex min-h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white shadow-sm',
+                        },
+                    },
+                },
+            }}
+        >
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
