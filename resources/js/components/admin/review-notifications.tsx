@@ -1,15 +1,18 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, FileCheck2 } from 'lucide-react';
+import { Badge } from 'primereact/badge';
+import { OverlayBadge } from 'primereact/overlaybadge';
 import { module as adminModule } from '@/routes/admin';
 import type { AdminReviewRequestsData } from '@/types';
 
 type ReviewNotificationsProps = {
     requests: AdminReviewRequestsData;
+    notificationCount: number;
 };
 
 /** Bell with review requests that students submit from their profile. | Campana con las solicitudes de revisión que los estudiantes envían desde su perfil. */
-export function ReviewNotifications({ requests }: ReviewNotificationsProps) {
+export function ReviewNotifications({ requests, notificationCount }: ReviewNotificationsProps) {
     const [open, setOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const count = requests.pending_total;
@@ -44,21 +47,23 @@ export function ReviewNotifications({ requests }: ReviewNotificationsProps) {
 
     return (
         <div ref={containerRef} className="relative">
-            <button
-                type="button"
-                onClick={() => setOpen((isOpen) => !isOpen)}
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
-                aria-label={`Solicitudes de revisión${count > 0 ? `: ${count} pendientes` : ''}`}
-                aria-expanded={open}
-                aria-haspopup="dialog"
-            >
-                <Bell className="h-5 w-5" aria-hidden="true" />
-                {count > 0 ? (
-                    <span className="absolute -top-1.5 -right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[0.65rem] font-extrabold text-white">
-                        {count > 99 ? '99+' : count}
-                    </span>
+            <OverlayBadge>
+                <button
+                    type="button"
+                    onClick={() => setOpen((isOpen) => !isOpen)}
+                    className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                    aria-label={`Solicitudes de revisión${count > 0 ? `: ${count} pendientes` : ''}`}
+                    aria-expanded={open}
+                    aria-haspopup="dialog"
+                >
+                    <Bell className="h-5 w-5" aria-hidden="true" />
+                </button>
+                {notificationCount > 0 ? (
+                    <Badge shape="circle" severity="danger" size="small" className="p-badge-danger">
+                        {notificationCount > 99 ? '99+' : notificationCount}
+                    </Badge>
                 ) : null}
-            </button>
+            </OverlayBadge>
 
             {open ? (
                 <section

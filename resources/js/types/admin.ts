@@ -15,3 +15,10 @@ export type AdminReviewRequestsData = {
     pending_total: number;
     items: AdminReviewRequestItem[];
 };
+
+export type AdminBadges = {
+    notifications: number;
+    admissions: number;
+    procedures: number;
+    documents: number;
+};

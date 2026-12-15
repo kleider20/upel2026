@@ -111,25 +111,31 @@ export default function AdminCoursesIndex({
                 {stats.map((stat) => (
                     <article
                         key={stat.label}
-                        className={cn(
-                            'rounded-[1.5rem] border p-5 shadow-sm',
-                            toneClasses[(stat.tone as Tone)] ?? toneClasses.slate,
-                        )}
+                        className="rounded-2xl border border-border/70 bg-white p-5 shadow-sm dark:bg-card"
                     >
-                        <p className="text-xs font-semibold tracking-[0.18em] uppercase opacity-70">
+                        <p className="text-[0.66rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
                             {stat.label}
                         </p>
-                        <p className="mt-3 text-3xl font-semibold">{stat.value}</p>
+                        <p className="mt-2 font-display text-2xl leading-none font-bold text-upel-navy dark:text-foreground">
+                            {stat.value}
+                        </p>
+                        <span
+                            className={cn(
+                                'mt-3 inline-flex h-1.5 w-10 rounded-full',
+                                toneClasses[(stat.tone as Tone)] ?? toneClasses.slate,
+                            )}
+                            aria-hidden="true"
+                        />
                     </article>
                 ))}
             </section>
 
-            <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_10px_35px_-24px_rgba(15,23,42,0.35)]">
-                <div className="border-b border-slate-100 px-6 py-5">
-                    <h2 className="font-display text-2xl font-semibold text-upel-blue">
+            <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
+                <div className="border-b border-border px-5 py-4">
+                    <h2 className="font-display text-xl font-bold text-upel-navy dark:text-foreground">
                         Oferta publicada
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Solo las ofertas activas aparecen en la landing para su público objetivo.
                     </p>
                 </div>

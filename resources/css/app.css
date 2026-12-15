@@ -1,6 +1,8 @@
 @import 'tailwindcss';
-
 @import 'tw-animate-css';
+/* EN: PrimeUI Tailwind utilities (scoped tokens only, no global component styles). */
+/* ES: Utilidades PrimeUI para Tailwind (solo tokens acotados, sin estilos globales de componentes). */
+@import 'tailwindcss-primeui';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -179,6 +181,12 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.87 0 0);
+
+    /* EN: Minimal PrimeReact semantic tokens (UPEL). ES: Tokens semánticos mínimos de PrimeReact (UPEL). */
+    --p-primary-color: #0b2c5f;
+    --p-primary-contrast-color: #ffffff;
+    --p-danger-color: #dc2626;
+    --p-danger-contrast-color: #ffffff;
 }
 
 .dark {
@@ -438,4 +446,47 @@
     .evaluation-sheet-table tr {
         break-inside: avoid;
     }
+}
+
+/* EN: Minimal PrimeReact badge layout only (scoped). No global button/input/layout styles. */
+/* ES: Solo maquetación mínima de badges PrimeReact (acotada). Sin estilos globales de botones/inputs/layouts. */
+.p-overlaybadge {
+    position: relative;
+    display: inline-flex;
+}
+
+.p-overlaybadge > .p-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(50%, -50%);
+    z-index: 1;
+}
+
+.p-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 9999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    line-height: 1;
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+}
+
+.p-badge[data-p-severity='danger'],
+.p-badge.p-badge-danger {
+    background: var(--p-danger-color);
+    color: var(--p-danger-contrast-color);
+}
+
+.p-badge[data-p-size='small'] {
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.25rem;
+    font-size: 0.62rem;
 }

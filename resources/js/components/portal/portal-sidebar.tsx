@@ -163,7 +163,7 @@ export function PortalSidebar({
                                             aria-hidden="true"
                                         />
                                         <span>{section.label}</span>
-                                        {section.badge}
+                                        {!isOpen ? section.badge : null}
                                         <ChevronDown
                                             className={cn(
                                                 'ml-auto h-3.5 w-3.5 shrink-0 transition-transform',

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
+import { Badge } from 'primereact/badge';
 import { ModuleIcon } from '@/components/admin/module-icon';
 import { ReviewNotifications } from '@/components/admin/review-notifications';
 import { FlashMessages } from '@/components/flash-messages';
@@ -49,7 +50,7 @@ import {
     create as subjectsCreate,
     index as subjectsIndex,
 } from '@/routes/admin/subjects';
-import type { AdminReviewRequestsData, Auth, NavItem } from '@/types';
+import type { AdminBadges, AdminReviewRequestsData, Auth, NavItem } from '@/types';
 
 type AdminNavItem = NavItem & {
     permission: string;
@@ -289,14 +290,36 @@ const navigation: AdminNavGroup[] = [
     },
 ];
 
+function formatBadgeCount(count: number): string {
+    return count > 99 ? '99+' : String(count);
+}
+
+function CountBadge({ count, className }: { count: number; className?: string }) {
+    if (count <= 0) {
+        return null;
+    }
+
+    return (
+        <Badge
+            shape="circle"
+            severity="danger"
+            size="small"
+            className={['p-badge-danger shrink-0', className].filter(Boolean).join(' ')}
+        >
+            {formatBadgeCount(count)}
+        </Badge>
+    );
+}
+
 export default function AdminLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const { auth, adminReviewRequests } = usePage<{
+    const { auth, adminReviewRequests, adminBadges } = usePage<{
         auth: Auth;
         adminReviewRequests: AdminReviewRequestsData;
+        adminBadges: AdminBadges;
     }>().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
@@ -329,10 +352,34 @@ export default function AdminLayout({
         );
 
     const sections: PortalNavSection[] = visibleGroups.map((group) => {
-        const hasPending = group.items.some(
-            (item) => item.permission === 'students.view',
-        );
-        const pendingLabel = `${pendingStudents} estudiantes con solicitudes pendientes`;
+        const itemBadges = group.items.map((item) => {
+            const href = toUrl(item.href);
+
+            let count = 0;
+            if (item.title === 'Admisiones') {
+                count = (adminBadges?.admissions ?? 0) + (adminBadges?.documents ?? 0);
+            } else if (item.title === 'Trámites estudiantiles') {
+                count = adminBadges?.procedures ?? 0;
+            } else if (item.permission === 'students.view') {
+                count = pendingStudents;
+            }
+
+            return {
+                key: href,
+                label: item.title,
+                href,
+                icon: ({ className }: { className?: string }) => (
+                    <ModuleIcon
+                        name={item.iconName}
+                        className={className}
+                    />
+                ),
+                badge: count > 0 ? <CountBadge count={count} className="ml-auto" /> : undefined,
+                count,
+            };
+        });
+
+        const groupCount = itemBadges.reduce((sum, item) => sum + item.count, 0);
 
         return {
             label: group.label,
@@ -340,40 +387,8 @@ export default function AdminLayout({
             // para diferenciarlos de los enlaces (submenú) que contienen.
             featured: true,
             collapsible: true,
-            badge:
-                hasPending && pendingStudents > 0 ? (
-                    <span
-                        className="inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.55rem] font-extrabold text-white normal-case"
-                        aria-label={pendingLabel}
-                    >
-                        {pendingStudents > 99 ? '99+' : pendingStudents}
-                    </span>
-                ) : undefined,
-            items: group.items.map((item) => {
-                const href = toUrl(item.href);
-                const showPending =
-                    item.permission === 'students.view' && pendingStudents > 0;
-
-                return {
-                    key: href,
-                    label: item.title,
-                    href,
-                    icon: ({ className }) => (
-                        <ModuleIcon
-                            name={item.iconName}
-                            className={className}
-                        />
-                    ),
-                    badge: showPending ? (
-                        <span
-                            className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[0.62rem] font-extrabold text-white"
-                            aria-label={pendingLabel}
-                        >
-                            {pendingStudents > 99 ? '99+' : pendingStudents}
-                        </span>
-                    ) : undefined,
-                };
-            }),
+            badge: groupCount > 0 ? <CountBadge count={groupCount} className="ml-1" /> : undefined,
+            items: itemBadges.map(({ count: _count, ...item }) => item),
         };
     });
 
@@ -424,7 +439,10 @@ export default function AdminLayout({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <ReviewNotifications requests={adminReviewRequests} />
+                        <ReviewNotifications
+                            requests={adminReviewRequests}
+                            notificationCount={adminBadges?.notifications ?? 0}
+                        />
                         <div className="hidden text-right sm:block">
                             <p className="text-sm font-bold text-upel-navy dark:text-foreground">
                                 {auth.user?.name}

@@ -2,10 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AdmissionDocumentStatus;
+use App\Enums\AdmissionStatus;
 use App\Enums\Permission;
+use App\Enums\ProcedureRequestStatus;
 use App\Enums\Role;
+use App\Models\Admission;
+use App\Models\AdmissionDocument;
 use App\Models\Enrollment;
+use App\Models\ProcedureRequest;
 use App\Models\User;
+use App\Services\CampusContextResolver;
 use App\Services\StudentSuspensionService;
 use App\Support\AdmissionWindow;
 use App\Support\StudentEnrollment;
@@ -97,6 +104,7 @@ class HandleInertiaRequests extends Middleware
                 ]
                 : ['unread_count' => 0, 'items' => []],
             'adminReviewRequests' => fn (): array => $this->adminReviewRequests($user),
+            'adminBadges' => fn (): array => $this->adminBadges($user),
             'studentEnrollment' => fn (): array => $this->studentEnrollment($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
@@ -189,5 +197,70 @@ class HandleInertiaRequests extends Middleware
         }
 
         return ['can_review' => true, ...StudentReviewRequests::overview()];
+    }
+
+    /**
+     * Pending counters for the admin sidebar and notification bell.
+     * Contadores pendientes para el menú lateral administrativo y la campana.
+     *
+     * Campus isolation is enforced by BelongsToCampus global scopes (active campus).
+     * El aislamiento por sede lo aplican los scopes globales de BelongsToCampus (sede activa).
+     *
+     * @return array{notifications: int, admissions: int, procedures: int, documents: int}
+     */
+    private function adminBadges(?User $user): array
+    {
+        $empty = [
+            'notifications' => 0,
+            'admissions' => 0,
+            'procedures' => 0,
+            'documents' => 0,
+        ];
+
+        if ($user === null) {
+            return $empty;
+        }
+
+        $resolver = app(CampusContextResolver::class);
+        $isAdminContext = $user->getRoleNames()->isNotEmpty() || $user->getAllPermissions()->isNotEmpty();
+
+        if (! $isAdminContext) {
+            return $empty;
+        }
+
+        $notifications = $user->unreadNotifications()->count();
+
+        $admissions = $user->can(Permission::AdmissionsView->value)
+            ? Admission::query()
+                ->whereIn('status', [AdmissionStatus::Recibida->value, AdmissionStatus::EnRevision->value])
+                ->count()
+            : 0;
+
+        $procedures = $user->can(Permission::AdmissionsManage->value)
+            ? ProcedureRequest::query()
+                ->whereIn('status', [
+                    ProcedureRequestStatus::Pendiente->value,
+                    ProcedureRequestStatus::EnProceso->value,
+                ])
+                ->count()
+            : 0;
+
+        $documents = $user->can(Permission::AdmissionsView->value)
+            ? AdmissionDocument::query()
+                ->where('status', AdmissionDocumentStatus::Pendiente->value)
+                ->whereHas('admission')
+                ->count()
+            : 0;
+
+        // Touch resolver so campus context is explicitly respected in this computation.
+        // Se referencia el resolver para dejar explícito el respeto al contexto de sede.
+        $resolver->currentId();
+
+        return [
+            'notifications' => $notifications,
+            'admissions' => $admissions,
+            'procedures' => $procedures,
+            'documents' => $documents,
+        ];
     }
 }

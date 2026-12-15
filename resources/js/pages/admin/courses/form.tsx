@@ -285,7 +285,7 @@ export default function AdminCoursesForm({
 
                 <div className="rounded-[1.75rem] border border-slate-200/80 bg-slate-50/70 p-6 shadow-sm">
                     <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">Vista previa</p>
-                    <h2 className="mt-2 font-display text-2xl font-semibold text-upel-blue">Así se verá en la landing</h2>
+                    <h2 className="mt-2 font-display text-xl font-bold text-upel-navy dark:text-foreground">Así se verá en la landing</h2>
 
                     <article className="mt-6 overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_10px_40px_-24px_rgba(10,37,64,0.35)]">
                         <div
@@ -318,7 +318,7 @@ export default function AdminCoursesForm({
                                 <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{vicerLabel}</span>
                             </div>
                             <p className="text-xs font-semibold tracking-[0.18em] text-upel-gold uppercase">Formación UPEL</p>
-                            <h3 className="mt-2 font-display text-2xl font-semibold text-upel-blue">{form.data.name || 'Nombre de la oferta'}</h3>
+                            <h3 className="mt-2 font-display text-2xl font-bold text-upel-navy dark:text-foreground">{form.data.name || 'Nombre de la oferta'}</h3>
                             <p className="mt-3 text-sm leading-7 text-slate-600">{form.data.description || 'La descripción aparecerá aquí para orientar a los interesados.'}</p>
                             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-5 text-sm text-slate-500">
                                 <span>{form.data.duration_weeks || 0} semanas</span>
