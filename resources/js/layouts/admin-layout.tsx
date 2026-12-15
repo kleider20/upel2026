@@ -301,13 +301,10 @@ function CountBadge({ count, className }: { count: number; className?: string })
 
     return (
         <Badge
-            shape="circle"
+            value={formatBadgeCount(count)}
             severity="danger"
-            size="small"
             className={['p-badge-danger shrink-0', className].filter(Boolean).join(' ')}
-        >
-            {formatBadgeCount(count)}
-        </Badge>
+        />
     );
 }
 

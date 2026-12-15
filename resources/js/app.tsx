@@ -1,5 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { PrimeReactProvider } from 'primereact/config';
+import { PrimeReactProvider } from 'primereact/api';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -44,7 +44,7 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp: (app) => (
-        <PrimeReactProvider>
+        <PrimeReactProvider value={{ unstyled: true }}>
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
