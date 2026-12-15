@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { PrimeReactProvider } from 'primereact/config';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -43,10 +44,12 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp: (app) => (
-        <TooltipProvider delayDuration={0}>
-            {app}
-            <Toaster />
-        </TooltipProvider>
+        <PrimeReactProvider>
+            <TooltipProvider delayDuration={0}>
+                {app}
+                <Toaster />
+            </TooltipProvider>
+        </PrimeReactProvider>
     ),
     progress: {
         color: '#4B5563',
