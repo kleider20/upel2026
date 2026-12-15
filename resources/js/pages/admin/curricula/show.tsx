@@ -269,7 +269,7 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
                                                 Período {period.label}
                                             </h2>
                                             <p className="text-[0.65rem] text-muted-foreground">
-                                                {period.subjects.length}{' '}
+                                                {(period.subjects ?? []).length}{' '}
                                                 materias · {period.credits}{' '}
                                                 créditos
                                             </p>
@@ -297,7 +297,7 @@ export default function AdminCurriculumShow({ career, curriculum, can_manage }: 
                                 </header>
 
                                 <ul className="divide-y divide-border">
-                                    {period.subjects.map((subject) => (
+                                    {(period.subjects ?? []).map((subject) => (
                                         <li
                                             key={subject.id}
                                             className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
