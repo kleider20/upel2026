@@ -19,9 +19,9 @@ type StudentLayoutProps = {
      * EN: Optional fallback tab for pages outside the nav tree (e.g. the
      * confirm-password screen). By default the active tab is derived from the
      * current URL, so pages no longer need to pass it.
-     * ES: Pestaña de respaldo opcional para páginas fuera del árbol de
-     * navegación (p. ej. confirmar contraseña). Por defecto la pestaña activa
-     * se deriva de la URL actual, así que las páginas ya no necesitan pasarla.
+     * ES: PestaÃ±a de respaldo opcional para pÃ¡ginas fuera del Ã¡rbol de
+     * navegaciÃ³n (p. ej. confirmar contraseÃ±a). Por defecto la pestaÃ±a activa
+     * se deriva de la URL actual, asÃ­ que las pÃ¡ginas ya no necesitan pasarla.
      */
     activeTab?: StudentTab;
     children: React.ReactNode;
@@ -31,8 +31,8 @@ type StudentLayoutProps = {
  * EN: Student portal shell. The navigation comes from the declarative
  * `studentNav` config (see `components/student/Sidebar.tsx`); the topbar is
  * the shared `PortalTopbar` hosting the student notification bell.
- * ES: Estructura del portal estudiantil. La navegación proviene de la
- * configuración declarativa `studentNav` (ver
+ * ES: Estructura del portal estudiantil. La navegaciÃ³n proviene de la
+ * configuraciÃ³n declarativa `studentNav` (ver
  * `components/student/Sidebar.tsx`); el topbar es el `PortalTopbar` compartido
  * que aloja la campana de notificaciones del estudiante.
  */
@@ -64,7 +64,7 @@ export default function StudentLayout({
                 onCloseMobile={() => setMobileOpen(false)}
             />
 
-            <div className="lg:pl-[268px] print:pl-0">
+            <div className="lg:pl-72 print:pl-0">
                 <PortalTopbar
                     portalLabel="Portal Estudiantil"
                     title={activeTab ? studentTabTitles[activeTab] : ''}
@@ -73,7 +73,7 @@ export default function StudentLayout({
                     avatarHref={studentTabHrefs.perfil}
                     subtitle={
                         <p className="text-[0.62rem] font-semibold text-emerald-600 dark:text-emerald-400">
-                            ● Estudiante activo
+                            â— Estudiante activo
                         </p>
                     }
                 >
@@ -87,3 +87,4 @@ export default function StudentLayout({
         </div>
     );
 }
+

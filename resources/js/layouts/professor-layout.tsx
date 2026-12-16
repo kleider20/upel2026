@@ -16,10 +16,10 @@ import professorProfile from '@/routes/professor/profile';
  * `professorNav` config plus the shared account section, filtered by
  * `useNavFilter` (UI only). Multi-role users (docente + decano) would also see
  * the administrative sections their permissions grant.
- * ES: Estructura del portal docente. La navegación proviene de la
- * configuración declarativa `professorNav` más la sección de cuenta
+ * ES: Estructura del portal docente. La navegaciÃ³n proviene de la
+ * configuraciÃ³n declarativa `professorNav` mÃ¡s la secciÃ³n de cuenta
  * compartida, filtradas por `useNavFilter` (solo UI). Los usuarios multi-rol
- * (docente + decano) verían además las secciones administrativas que sus
+ * (docente + decano) verÃ­an ademÃ¡s las secciones administrativas que sus
  * permisos autoricen.
  */
 export default function ProfessorLayout({
@@ -39,7 +39,7 @@ export default function ProfessorLayout({
         .find((item) => item.key === activeKey);
     const pageTitle =
         activeItem?.label === 'Resumen' || !activeItem
-            ? 'Mi cátedra'
+            ? 'Mi cÃ¡tedra'
             : activeItem.label;
 
     return (
@@ -64,7 +64,7 @@ export default function ProfessorLayout({
                 }
             />
 
-            <div className="mx-auto lg:pl-[268px] print:pl-0">
+            <div className="mx-auto lg:pl-72 print:pl-0">
                 <PortalTopbar
                     portalLabel="Portal Docente"
                     title={pageTitle}
@@ -79,3 +79,4 @@ export default function ProfessorLayout({
         </div>
     );
 }
+

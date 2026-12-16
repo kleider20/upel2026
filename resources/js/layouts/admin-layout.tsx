@@ -86,7 +86,7 @@ export default function AdminLayout({
                 }
             />
 
-            <div className="lg:pl-[268px] print:pl-0">
+            <div className="lg:pl-72 print:pl-0">
                 <PortalTopbar
                     portalLabel="Portal administrativo"
                     title="Gestión institucional"

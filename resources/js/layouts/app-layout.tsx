@@ -28,7 +28,7 @@ import { edit as editProfile } from '@/routes/profile';
  * account pages). Sections are declarative `NavSection`s resolved by role
  * through `useAccess` and filtered by `useNavFilter` (UI only).
  * ES: Estructura compartida de los portales sin layout propio (graduados y
- * páginas de cuenta). Las secciones son `NavSection` declarativas resueltas
+ * pÃ¡ginas de cuenta). Las secciones son `NavSection` declarativas resueltas
  * por rol mediante `useAccess` y filtradas por `useNavFilter` (solo UI).
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -63,7 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             return [
                 {
                     key: 'gestion',
-                    label: 'Gestión institucional',
+                    label: 'GestiÃ³n institucional',
                     items: [
                         summaryItem(
                             adminDashboard.url(),
@@ -80,7 +80,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             return [
                 {
                     key: 'catedra',
-                    label: 'Mi cátedra',
+                    label: 'Mi cÃ¡tedra',
                     items: [
                         summaryItem(dashboard.url(), 'Resumen', LayoutDashboard),
                         summaryItem(
@@ -113,7 +113,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         summaryItem(dashboard.url(), 'Resumen', LayoutDashboard),
                         summaryItem(
                             graduateRoutes.record.url(),
-                            'Récord académico',
+                            'RÃ©cord acadÃ©mico',
                             GraduationCap,
                         ),
                         summaryItem(
@@ -145,7 +145,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
 
     const summaryTitle = isProfessor
-        ? 'Mi cátedra'
+        ? 'Mi cÃ¡tedra'
         : isGraduate
           ? 'Mi comunidad'
           : 'Mi campus';
@@ -153,7 +153,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         .flatMap((section) => section.items)
         .find((item) => item.key === activeKey);
     const portalTitle = isAdmin
-        ? 'Gestión institucional'
+        ? 'GestiÃ³n institucional'
         : activeKey === dashboard.url()
           ? summaryTitle
           : (activeItem?.label ?? summaryTitle);
@@ -180,7 +180,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 }
             />
 
-            <div className="lg:pl-[268px] print:pl-0">
+            <div className="lg:pl-72 print:pl-0">
                 <PortalTopbar
                     portalLabel={portalLabel}
                     title={portalTitle}
@@ -195,3 +195,4 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
     );
 }
+

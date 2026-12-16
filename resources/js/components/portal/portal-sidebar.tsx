@@ -74,7 +74,8 @@ function NavTreeItem({
         item.href !== undefined &&
         (item.key === activeKey || item.href === activeKey);
     const Icon = item.icon;
-    const paddingLeft = 14 + level * 14;
+    // EN: Uniform indent (no progressive nesting squeeze). / ES: Sangría uniforme (sin compresión por anidación).
+    const paddingLeft = level === 0 ? 14 : 10;
 
     if (hasChildren) {
         return (
@@ -84,10 +85,10 @@ function NavTreeItem({
                     aria-expanded={isOpen}
                     onClick={() => setManualOpen(!isOpen)}
                     className={cn(
-                        'group relative flex w-full items-center gap-3 rounded-xl py-2.5 pr-3 text-xs font-bold transition-all duration-200',
+                        'group relative flex w-full items-center gap-3 rounded-xl py-2.5 pr-3 text-xs font-medium transition-all duration-200',
                         containsActive
-                            ? 'bg-white/8 text-white'
-                            : 'text-white/80 hover:bg-white/8 hover:text-white',
+                            ? 'bg-white/8 text-white/90'
+                            : 'text-white/85 hover:bg-white/8 hover:text-white',
                     )}
                     style={{ paddingLeft }}
                 >
@@ -99,7 +100,7 @@ function NavTreeItem({
                                 : 'text-white/60 group-hover:text-white',
                         )}
                     />
-                    <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                    <span className="min-w-0 flex-1 text-left leading-snug">{item.label}</span>
                     {/* EN: Show aggregate badge when collapsed so alerts are never hidden. / ES: Muestra el badge agregado al colapsar para no ocultar alertas. */}
                     {!isOpen ? item.badge : null}
                     {isOpen ? (
@@ -110,7 +111,7 @@ function NavTreeItem({
                 </button>
 
                 {isOpen ? (
-                    <div className="space-y-1 border-l border-white/10 ml-5">
+                    <div className="space-y-1 border-l border-white/15 ml-4 pl-1">
                         {children.map((child) => (
                             <NavTreeItem
                                 key={child.key}
@@ -148,7 +149,7 @@ function NavTreeItem({
                     isActive ? 'text-upel-navy' : 'text-white/60 group-hover:text-white',
                 )}
             />
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
             {item.badge}
             {item.trailing}
         </Link>
@@ -184,7 +185,7 @@ export function PortalSidebar({
 
             <aside
                 className={cn(
-                    'fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-border bg-upel-navy text-white transition-transform duration-300 lg:translate-x-0 print:hidden',
+                    'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-upel-navy text-white transition-transform duration-300 lg:translate-x-0 print:hidden',
                     mobileOpen ? 'translate-x-0' : '-translate-x-full',
                 )}
             >
