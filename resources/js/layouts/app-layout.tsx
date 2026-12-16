@@ -16,6 +16,7 @@ import {
     PortalSidebar,
     type PortalNavSection,
 } from '@/components/portal/portal-sidebar';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useInitials } from '@/hooks/use-initials';
 import { dashboard, landing } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
@@ -225,6 +226,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div className="flex items-center gap-3">
+                        <ThemeToggle />
                         <div className="hidden text-right sm:block">
                             <p className="text-sm font-bold text-upel-navy dark:text-foreground">
                                 {auth.user?.name}

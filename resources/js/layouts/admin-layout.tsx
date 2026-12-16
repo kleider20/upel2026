@@ -8,6 +8,7 @@ import {
     PortalSidebar,
     type PortalNavSection,
 } from '@/components/portal/portal-sidebar';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { CountBadge } from '@/components/ui/count-badge';
 import { ToastBanner } from '@/components/ui/toast-banner';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -428,6 +429,7 @@ export default function AdminLayout({
                     </div>
 
                     <div className="flex items-center gap-3">
+                        <ThemeToggle />
                         <ReviewNotifications
                             requests={adminReviewRequests}
                             notificationCount={adminBadges?.notifications ?? 0}

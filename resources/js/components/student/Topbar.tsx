@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, Menu } from 'lucide-react';
 import { read } from '@/routes/student/notifications';
 import { useInitials } from '@/hooks/use-initials';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { CountBadge } from '@/components/ui/count-badge';
 import { OverlayBadge } from '@/components/ui/overlay-badge';
 import type { Auth } from '@/types';
@@ -101,6 +102,7 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
             </div>
 
             <div className="flex items-center gap-3">
+                <ThemeToggle />
                 <div ref={notificationsRef} className="relative">
                     <OverlayBadge>
                         <button
