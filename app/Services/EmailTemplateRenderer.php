@@ -49,7 +49,7 @@ class EmailTemplateRenderer
             'key' => $key,
             'subject' => $this->renderString((string) $source['subject'], $variables),
             'title' => $this->renderString((string) $source['title'], $variables),
-            'body' => $this->renderString((string) $source['body'], $variables),
+            'body' => $this->renderHtml((string) $source['body'], $variables),
             'button_text' => filled($source['button_text'])
                 ? $this->renderString((string) $source['button_text'], $variables)
                 : null,
@@ -83,6 +83,64 @@ class EmailTemplateRenderer
             },
             $escapedTemplate,
         );
+    }
+
+    /**
+     * EN: Renders a message body as safe HTML. Supports rich-editor HTML and legacy plain text.
+     * ES: Renderiza el cuerpo del mensaje como HTML seguro. Soporta HTML del editor y texto plano legado.
+     *
+     * @param  array<string, scalar|null>  $variables
+     */
+    public function renderHtml(string $template, array $variables = []): string
+    {
+        // EN: Legacy plain text: keep old escaped + line-break behavior.
+        // ES: Texto plano legado: conserva el comportamiento anterior de escape + saltos de línea.
+        if (! $this->containsHtml($template)) {
+            return nl2br($this->renderString($template, $variables));
+        }
+
+        $withEscapedVariables = (string) preg_replace_callback(
+            '/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/',
+            function (array $matches) use ($variables): string {
+                $key = $matches[1];
+
+                if (! array_key_exists($key, $variables)) {
+                    return e($matches[0]);
+                }
+
+                return e((string) ($variables[$key] ?? ''));
+            },
+            $template,
+        );
+
+        return $this->sanitizeHtml($withEscapedVariables);
+    }
+
+    /**
+     * EN: Detects whether a template contains HTML tags.
+     * ES: Detecta si una plantilla contiene etiquetas HTML.
+     */
+    private function containsHtml(string $value): bool
+    {
+        return $value !== strip_tags($value);
+    }
+
+    /**
+     * EN: Sanitizes HTML allowing only safe email formatting tags/attributes.
+     * ES: Sanitiza HTML permitiendo solo etiquetas/atributos seguros para correo.
+     */
+    private function sanitizeHtml(string $html): string
+    {
+        $allowedTags = '<p><br><strong><b><em><i><u><ul><ol><li><h1><h2><h3><blockquote><a><span><div>';
+        $clean = strip_tags($html, $allowedTags);
+
+        // EN: Remove dangerous attributes (event handlers, javascript: URLs, style expressions).
+        // ES: Elimina atributos peligrosos (manejadores de eventos, URLs javascript:, expresiones style).
+        $clean = (string) preg_replace('/\son\w+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean);
+        $clean = (string) preg_replace('/\s(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2/i', ' $1="#"', $clean);
+        $clean = (string) preg_replace('/\sstyle\s*=\s*(["\'])(.*?)\1/i', '', $clean);
+
+        return trim($clean);
     }
 
     /**

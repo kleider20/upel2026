@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import 'quill/dist/quill.snow.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -485,4 +486,41 @@
             0 20px 42px -30px rgb(0 0 0 / 0.9);
         box-shadow: var(--tw-shadow);
     }
+}
+
+/* EN: PrimeReact/Quill editor UPEL styling (light/dark). / ES: Estilo UPEL para editor PrimeReact/Quill (claro/oscuro). */
+.upel-email-editor .ql-toolbar.ql-snow {
+    border: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+    background: var(--muted);
+}
+.upel-email-editor .ql-container.ql-snow {
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background: var(--card);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 240px;
+    font-size: 0.95rem;
+}
+.upel-email-editor .ql-editor {
+    min-height: 240px;
+    line-height: 1.75;
+}
+.upel-email-editor .ql-editor.ql-blank::before {
+    color: var(--muted-foreground);
+    font-style: normal;
+}
+.dark .upel-email-editor .ql-snow .ql-stroke { stroke: #cbd5e1; }
+.dark .upel-email-editor .ql-snow .ql-fill { fill: #cbd5e1; }
+.dark .upel-email-editor .ql-snow .ql-picker { color: #cbd5e1; }
+.dark .upel-email-editor .ql-toolbar.ql-snow .ql-picker-options {
+    background: var(--card);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+.dark .upel-email-editor .ql-snow .ql-picker.ql-expanded .ql-picker-label,
+.dark .upel-email-editor .ql-snow .ql-picker.ql-expanded .ql-picker-options {
+    border-color: var(--border);
 }

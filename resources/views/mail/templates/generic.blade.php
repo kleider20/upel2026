@@ -1,7 +1,7 @@
 <x-mail::message>
 # {{ $title }}
 
-{!! nl2br($body) !!}
+{!! $body !!}
 
 @if (! empty($buttonText) && ! empty($buttonUrl))
 <x-mail::button :url="$buttonUrl">

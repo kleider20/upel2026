@@ -1,5 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, Mail, Save, Type } from 'lucide-react';
+import { Editor } from 'primereact/editor';
+import type { EditorTextChangeEvent } from 'primereact/editor';
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToastBanner } from '@/components/ui/toast-banner';
@@ -66,11 +68,37 @@ const SAMPLE_VALUES: Record<string, string> = {
 };
 
 /**
- * EN: Replaces {{variables}} with sample values for preview only.
- * ES: Reemplaza {{variables}} con valores de ejemplo solo para la vista previa.
+ * EN: Replaces {{variables}} with sample values for plain-text preview only.
+ * ES: Reemplaza {{variables}} con valores de ejemplo solo para vista previa de texto plano.
  */
 function renderPreview(template: string, values: Record<string, string>): string {
     return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => values[key] ?? `{{${key}}}`);
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+/**
+ * EN: Replaces {{variables}} in HTML body preview, escaping variable values.
+ * ES: Reemplaza {{variables}} en la vista previa HTML, escapando los valores.
+ */
+function renderHtmlPreview(template: string, values: Record<string, string>): string {
+    const rendered = template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) =>
+        escapeHtml(values[key] ?? `{{${key}}}`),
+    );
+
+    // EN: Legacy plain text support. / ES: Soporte para texto plano legado.
+    if (rendered === rendered.replace(/<[^>]+>/g, '')) {
+        return escapeHtml(rendered).replace(/\n/g, '<br />');
+    }
+
+    return rendered;
 }
 
 export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
@@ -79,6 +107,8 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     const [toast, setToast] = useState<string | null>(null);
     const [selectedId, setSelectedId] = useState<number>(templates[0]?.id ?? 0);
     const [focusedField, setFocusedField] = useState<FocusedField>('body');
+    // EN: Quill instance for cursor insertion. / ES: Instancia de Quill para insertar en el cursor.
+    const quillRef = useRef<{ getSelection: (focus?: boolean) => { index: number; length: number } | null; insertText: (index: number, text: string, source?: string) => void; setSelection: (index: number, length?: number, source?: string) => void; focus: () => void } | null>(null);
 
     const selected = useMemo(
         () => templates.find((template) => template.id === selectedId) ?? templates[0] ?? null,
@@ -117,16 +147,29 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
 
     const subjectRef = useRef<HTMLInputElement>(null);
     const titleRef = useRef<HTMLInputElement>(null);
-    const bodyRef = useRef<HTMLTextAreaElement>(null);
     const buttonRef = useRef<HTMLInputElement>(null);
 
     const insertVariable = (variable: string) => {
         const token = `{{${variable}}}`;
+
+        // EN: Insert into Quill editor when the message body is focused. / ES: Inserta en Quill cuando el mensaje está enfocado.
+        if (focusedField === 'body') {
+            if (quillRef.current) {
+                const quill = quillRef.current;
+                const selection = quill.getSelection(true);
+                const index = selection?.index ?? 0;
+                quill.insertText(index, token, 'user');
+                quill.setSelection(index + token.length, 0, 'user');
+                quill.focus();
+            }
+
+            return;
+        }
+
         const field = focusedField;
         const map = {
             subject: { ref: subjectRef, value: templateForm.data.subject },
             title: { ref: titleRef, value: templateForm.data.title },
-            body: { ref: bodyRef, value: templateForm.data.body },
             button_text: { ref: buttonRef, value: templateForm.data.button_text },
         } as const;
         const target = map[field].ref.current;
@@ -165,9 +208,27 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
 
     const previewSubject = renderPreview(templateForm.data.subject, SAMPLE_VALUES);
     const previewTitle = renderPreview(templateForm.data.title, SAMPLE_VALUES);
-    const previewBody = renderPreview(templateForm.data.body, SAMPLE_VALUES);
+    const previewBody = renderHtmlPreview(templateForm.data.body, SAMPLE_VALUES);
     const previewButton = renderPreview(templateForm.data.button_text || '', SAMPLE_VALUES);
     const previewSubtitleLines = layoutForm.data.mail_header_subtitle.split(/\r?\n/).filter(Boolean);
+
+    // EN: Clean editor toolbar. / ES: Barra de herramientas limpia del editor.
+    const editorHeader = (
+        <span className="ql-formats">
+            <button type="button" className="ql-bold" aria-label="Negrita" />
+            <button type="button" className="ql-italic" aria-label="Cursiva" />
+            <button type="button" className="ql-underline" aria-label="Subrayado" />
+            <select className="ql-header" defaultValue="" aria-label="Encabezado">
+                <option value="1">Encabezado 1</option>
+                <option value="2">Encabezado 2</option>
+                <option value="3">Encabezado 3</option>
+                <option value="">Normal</option>
+            </select>
+            <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
+            <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
+            <button type="button" className="ql-clean" aria-label="Limpiar formato" />
+        </span>
+    );
 
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -263,14 +324,20 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 </div>
                                 <div>
                                     <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Mensaje</label>
-                                    <textarea
-                                        ref={bodyRef}
-                                        value={templateForm.data.body}
-                                        onFocus={() => setFocusedField('body')}
-                                        onChange={(e) => templateForm.setData('body', e.target.value)}
-                                        rows={10}
-                                        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20"
-                                    />
+                                    <div className="upel-email-editor" onFocusCapture={() => setFocusedField('body')}>
+                                        <Editor
+                                            value={templateForm.data.body}
+                                            onTextChange={(event: EditorTextChangeEvent) =>
+                                                templateForm.setData('body', event.htmlValue ?? '')
+                                            }
+                                            onLoad={(quill) => {
+                                                quillRef.current = quill as unknown as typeof quillRef.current;
+                                            }}
+                                            headerTemplate={editorHeader}
+                                            style={{ minHeight: '260px' }}
+                                            className="w-full"
+                                        />
+                                    </div>
                                     {templateForm.errors.body && <p className="mt-1 text-xs text-red-600">{templateForm.errors.body}</p>}
                                 </div>
                                 <div>
@@ -295,10 +362,11 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                             key={key}
                                             type="button"
                                             onClick={() => insertVariable(key)}
-                                            title={label}
-                                            className="inline-flex items-center rounded-full border border-upel-blue/20 bg-upel-blue/5 px-3 py-1 text-[11px] font-semibold text-upel-blue transition-colors hover:bg-upel-blue/10 dark:text-blue-300"
+                                            title={`Insertar {{${key}}}`}
+                                            className="inline-flex items-center gap-2 rounded-full border border-upel-blue/20 bg-upel-blue/5 px-3 py-1.5 text-[11px] font-semibold text-upel-blue transition-colors hover:bg-upel-blue/10 dark:text-blue-300"
                                         >
-                                            {`{{${key}}}`}
+                                            <span>{label}</span>
+                                            <code className="rounded bg-white/70 px-1.5 py-0.5 text-[10px] text-upel-navy dark:bg-black/20 dark:text-blue-200">{`{{${key}}}`}</code>
                                         </button>
                                     ))}
                                 </div>
@@ -393,7 +461,10 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 <div className="mx-auto max-w-xl rounded-md bg-white px-8 py-8 shadow-sm ring-1 ring-slate-200">
                                     <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Asunto: {previewSubject || '—'}</p>
                                     <h3 className="mt-3 text-2xl font-extrabold text-[#0B2C5F]">{previewTitle || 'Título del correo'}</h3>
-                                    <div className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{previewBody || 'Escribe el mensaje para ver la vista previa.'}</div>
+                                    <div
+                                        className="mt-4 text-[15px] leading-7 text-slate-700 [&_a]:text-upel-blue [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_ul]:list-disc"
+                                        dangerouslySetInnerHTML={{ __html: previewBody || '<p>Escribe el mensaje para ver la vista previa.</p>' }}
+                                    />
                                     {previewButton.trim() !== '' && (
                                         <div className="mt-6">
                                             <span className="inline-flex rounded-md bg-[#0B2C5F] px-5 py-3 text-sm font-bold text-white">
