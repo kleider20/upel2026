@@ -170,7 +170,7 @@ class AdminProcedureController extends Controller
         // insignias y la línea de tiempo del estudiante en tiempo real.
         if ($previousStatus !== $status || $hasNewDocument) {
             $procedure->student->notify(
-                new ProcedureRequestStatusChangedNotification($procedure, $status),
+                new ProcedureRequestStatusChangedNotification($procedure, $status, $previousStatus),
             );
         }
 
