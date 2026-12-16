@@ -1,6 +1,6 @@
 import { createElement, useMemo } from 'react';
 import type { InertiaLinkProps } from '@inertiajs/react';
-import type { PortalNavSection } from '@/components/portal/portal-sidebar';
+import type { PortalNavItem, PortalNavSection } from '@/components/portal/portal-sidebar';
 import { CountBadge } from '@/components/ui/count-badge';
 import type { UseAccess } from '@/hooks/use-access';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -19,10 +19,10 @@ export type NavItem = {
     key: string;
     label: string;
     /**
-     * EN: Accepts plain URLs or Wayfinder route definitions.
-     * ES: Acepta URLs planas o definiciones de ruta de Wayfinder.
+     * EN: Accepts plain URLs or Wayfinder route definitions. Optional for container-only parents.
+     * ES: Acepta URLs planas o definiciones de ruta de Wayfinder. Opcional para padres solo contenedores.
      */
-    href: NonNullable<InertiaLinkProps['href']>;
+    href?: NonNullable<InertiaLinkProps['href']>;
     icon: React.ComponentType<{ className?: string }>;
     /**
      * EN: Every permission here is required (AND). Omit for always-visible items.
@@ -36,6 +36,11 @@ export type NavItem = {
     role?: string[];
     /** EN: Counter key resolved from the badges record. | ES: Clave de contador resuelta del registro de badges. */
     badgeKey?: string;
+    /**
+     * EN: Nested submenu items (supports multi-level trees).
+     * ES: Ítems de submenú anidados (soporta árboles multinivel).
+     */
+    children?: NavItem[];
 };
 
 /**
@@ -85,6 +90,11 @@ export type UseNavFilterResult = {
     totalCount: number;
 };
 
+type FilteredNavItem = PortalNavItem & {
+    count: number;
+    hrefs: string[];
+};
+
 /**
  * EN: Builds the `PortalNavSection[]` consumed by `PortalSidebar` from a
  * declarative nav config, filtering items by permissions/roles and attaching
@@ -118,45 +128,86 @@ export function useNavFilter(
             );
         };
 
+        // EN: Recursively filters and maps an item tree. / ES: Filtra y mapea recursivamente un árbol de ítems.
+        const filterItem = (item: NavItem): FilteredNavItem | null => {
+            if (!isVisible(item)) {
+                return null;
+            }
+
+            const filteredChildren = (item.children ?? [])
+                .map(filterItem)
+                .filter((child): child is FilteredNavItem => child !== null);
+
+            const href = item.href === undefined ? undefined : toUrl(item.href);
+            const ownCount = item.badgeKey ? (badges?.[item.badgeKey] ?? 0) : 0;
+            const childrenCount = filteredChildren.reduce(
+                (sum, child) => sum + child.count,
+                0,
+            );
+            const count = ownCount + childrenCount;
+            const hrefs = [
+                ...(href !== undefined ? [href] : []),
+                ...filteredChildren.flatMap((child) => child.hrefs),
+            ];
+
+            // EN: Hide container-only parents with no visible children. / ES: Oculta padres contenedores sin hijos visibles.
+            if (href === undefined && filteredChildren.length === 0) {
+                return null;
+            }
+
+            const children = filteredChildren.map(
+                ({ count: _count, hrefs: _hrefs, ...child }) => child,
+            );
+
+            return {
+                key: item.key,
+                label: item.label,
+                href,
+                icon: item.icon,
+                children: children.length > 0 ? children : undefined,
+                // EN: Badge is shown by PortalSidebar when item/branch is collapsed.
+                // ES: PortalSidebar muestra la insignia cuando el ítem/rama está colapsado.
+                badge:
+                    count > 0
+                        ? createElement(CountBadge, {
+                              count,
+                              className: 'ml-auto',
+                          })
+                        : undefined,
+                count,
+                hrefs,
+            };
+        };
+
         const sections: PortalNavSection[] = [];
         const hrefs: string[] = [];
         let totalCount = 0;
 
         for (const section of navConfig) {
-            const visibleItems = section.items.filter(isVisible);
+            const visibleItems = section.items
+                .map(filterItem)
+                .filter((item): item is FilteredNavItem => item !== null);
+
             if (visibleItems.length === 0) {
                 continue;
             }
 
-            const items = visibleItems.map((item) => {
-                const href = toUrl(item.href);
-                const count = item.badgeKey
-                    ? (badges?.[item.badgeKey] ?? 0)
-                    : 0;
-                totalCount += count;
-                hrefs.push(href);
+            const items = visibleItems.map(
+                ({ count: _count, hrefs: itemHrefs, ...item }) => {
+                    hrefs.push(...itemHrefs);
+                    return item;
+                },
+            );
 
-                return {
-                    key: item.key,
-                    label: item.label,
-                    href,
-                    icon: item.icon,
-                    badge:
-                        count > 0
-                            ? createElement(CountBadge, {
-                                  count,
-                                  className: 'ml-auto',
-                              })
-                            : undefined,
-                    count,
-                };
-            });
-
-            const sectionCount = items.reduce((sum, item) => sum + item.count, 0);
+            const sectionCount = visibleItems.reduce(
+                (sum, item) => sum + item.count,
+                0,
+            );
+            totalCount += sectionCount;
 
             sections.push({
                 label: section.label,
-                items: items.map(({ count: _count, ...item }) => item),
+                items,
                 featured: section.featured,
                 collapsible: section.collapsible,
                 // EN: Collapsible sections show their aggregate counter only

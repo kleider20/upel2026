@@ -81,6 +81,21 @@ const item = (
 });
 
 /**
+ * EN: Creates a container/group nav item (no direct link). / ES: Crea un ítem contenedor/grupo de navegación (sin enlace directo).
+ */
+const group = (
+    key: string,
+    title: string,
+    iconName: string,
+    children: NavItem[],
+): NavItem => ({
+    key,
+    label: title,
+    icon: adminIcon(iconName),
+    children,
+});
+
+/**
  * EN: Declarative navigation of the administrative portal. Filtering happens
  * in `useNavFilter` (UI only); every route keeps its own `permission:*`
  * middleware in `routes/admin.php`.
@@ -280,48 +295,68 @@ export const adminNav: NavConfig = [
         ],
     },
     {
-        key: 'sistema',
-        label: 'Sistema',
+        key: 'configuracion',
+        label: 'Configuración',
         featured: true,
         collapsible: true,
         items: [
-            item('Usuarios', usersIndex(), 'users.view', 'user-cog'),
-            item(
-                'Sedes',
-                nucleosIndex(),
-                'nucleos.view',
-                'building-2',
-            ),
-            item(
-                'Roles y permisos',
-                adminModule('roles'),
-                'roles.manage',
-                'shield-check',
-            ),
-            item(
-                'Plantillas de correo',
-                '/administracion/panel/plantillas-correo',
-                'settings.manage',
-                'mail',
-            ),
-            item(
-                'Gestión de base de datos',
-                databaseManagerIndex(),
-                'settings.manage',
-                'database',
-            ),
-            item(
-                'Gestión de archivos',
-                '/administracion/panel/gestion-archivos',
-                'backups.manage',
-                'folder-archive',
-            ),
-            item(
-                'Programar respaldos',
-                backupsIndex(),
-                'backups.manage',
-                'hard-drive',
-            ),
+            group('sistema', 'Sistema', 'settings', [
+                group('sistema-base-datos', 'Base de datos', 'database', [
+                    item(
+                        'Gestión de base de datos',
+                        databaseManagerIndex(),
+                        'settings.manage',
+                        'database',
+                    ),
+                    item(
+                        'Programar respaldos',
+                        backupsIndex(),
+                        'backups.manage',
+                        'hard-drive',
+                    ),
+                ]),
+                group('sistema-archivos', 'Archivos', 'folder-archive', [
+                    item(
+                        'Gestión de archivos',
+                        '/administracion/panel/gestion-archivos',
+                        'backups.manage',
+                        'folder-open',
+                    ),
+                    {
+                        key: '/administracion/panel/gestion-archivos#respaldo',
+                        label: 'Respaldo de archivos',
+                        href: '/administracion/panel/gestion-archivos',
+                        icon: adminIcon('hard-drive'),
+                        permission: ['backups.manage'],
+                    },
+                ]),
+                group('sistema-nucleos', 'Núcleos', 'building-2', [
+                    item(
+                        'Sedes',
+                        nucleosIndex(),
+                        'nucleos.view',
+                        'building-2',
+                    ),
+                    item(
+                        'Usuarios',
+                        usersIndex(),
+                        'users.view',
+                        'user-cog',
+                    ),
+                    item(
+                        'Roles y permisos',
+                        adminModule('roles'),
+                        'roles.manage',
+                        'shield-check',
+                    ),
+                    item(
+                        'Plantillas de correo',
+                        '/administracion/panel/plantillas-correo',
+                        'settings.manage',
+                        'mail',
+                    ),
+                ]),
+            ]),
         ],
     },
 ];

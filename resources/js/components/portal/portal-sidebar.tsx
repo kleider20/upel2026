@@ -1,31 +1,33 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { ChevronDown, LogOut, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 
 /**
- * Elemento del menú lateral. `key` identifica la página activa y `icon` puede
- * ser un icono de Lucide o cualquier componente que acepte `className`.
+ * EN: Sidebar menu item. `key` identifies the active page; `icon` can be a Lucide icon or any component accepting `className`.
+ * ES: Elemento del menú lateral. `key` identifica la página activa e `icon` puede ser un icono de Lucide o cualquier componente que acepte `className`.
  */
 export type PortalNavItem = {
     key: string;
     label: string;
-    href: string;
+    href?: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: React.ReactNode;
     trailing?: React.ReactNode;
+    /** EN: Nested submenu items. / ES: Ítems de submenú anidados. */
+    children?: PortalNavItem[];
 };
 
-/** Sección del menú lateral; las secciones administrativas son plegables. */
+/** EN: Sidebar section; admin sections can be collapsible. / ES: Sección del menú lateral; las secciones administrativas son plegables. */
 export type PortalNavSection = {
     label: string;
     items: PortalNavItem[];
     collapsible?: boolean;
     badge?: React.ReactNode;
     /**
-     * Las secciones destacadas llevan un acento dorado para diferenciar los
-     * encabezados de los menús principales de los enlaces de su submenú.
+     * EN: Featured sections use a gold accent to distinguish main section headers.
+     * ES: Las secciones destacadas llevan un acento dorado para diferenciar los encabezados principales.
      */
     featured?: boolean;
 };
@@ -40,9 +42,122 @@ type PortalSidebarProps = {
     footerNote?: string;
 };
 
+function hasActiveDescendant(item: PortalNavItem, activeKey: string | null): boolean {
+    if (activeKey === null) {
+        return false;
+    }
+
+    if (item.key === activeKey) {
+        return true;
+    }
+
+    return (item.children ?? []).some((child) => hasActiveDescendant(child, activeKey));
+}
+
+function NavTreeItem({
+    item,
+    activeKey,
+    onNavigate,
+    level = 0,
+}: {
+    item: PortalNavItem;
+    activeKey: string | null;
+    onNavigate: () => void;
+    level?: number;
+}) {
+    const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+    const children = item.children ?? [];
+    const hasChildren = children.length > 0;
+    const containsActive = hasActiveDescendant(item, activeKey);
+    const isOpen = hasChildren ? (manualOpen ?? containsActive) : false;
+    const isActive =
+        item.href !== undefined &&
+        (item.key === activeKey || item.href === activeKey);
+    const Icon = item.icon;
+    const paddingLeft = 14 + level * 14;
+
+    if (hasChildren) {
+        return (
+            <div className="space-y-1">
+                <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setManualOpen(!isOpen)}
+                    className={cn(
+                        'group relative flex w-full items-center gap-3 rounded-xl py-2.5 pr-3 text-xs font-bold transition-all duration-200',
+                        containsActive
+                            ? 'bg-white/8 text-white'
+                            : 'text-white/80 hover:bg-white/8 hover:text-white',
+                    )}
+                    style={{ paddingLeft }}
+                >
+                    <Icon
+                        className={cn(
+                            'h-4 w-4 shrink-0',
+                            containsActive
+                                ? 'text-upel-gold-light'
+                                : 'text-white/60 group-hover:text-white',
+                        )}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                    {/* EN: Show aggregate badge when collapsed so alerts are never hidden. / ES: Muestra el badge agregado al colapsar para no ocultar alertas. */}
+                    {!isOpen ? item.badge : null}
+                    {isOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/60" aria-hidden="true" />
+                    ) : (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/60" aria-hidden="true" />
+                    )}
+                </button>
+
+                {isOpen ? (
+                    <div className="space-y-1 border-l border-white/10 ml-5">
+                        {children.map((child) => (
+                            <NavTreeItem
+                                key={child.key}
+                                item={child}
+                                activeKey={activeKey}
+                                onNavigate={onNavigate}
+                                level={level + 1}
+                            />
+                        ))}
+                    </div>
+                ) : null}
+            </div>
+        );
+    }
+
+    if (item.href === undefined) {
+        return null;
+    }
+
+    return (
+        <Link
+            href={item.href}
+            onClick={onNavigate}
+            className={cn(
+                'group relative flex w-full items-center gap-3 rounded-xl py-3 pr-3 text-xs font-bold transition-all duration-200',
+                isActive
+                    ? 'bg-[linear-gradient(135deg,#c9a227_0%,#e8c15a_100%)] text-upel-navy shadow-[0_10px_25px_-10px_rgba(201,162,39,0.7)]'
+                    : 'text-white/80 hover:bg-white/8 hover:text-white',
+            )}
+            style={{ paddingLeft }}
+        >
+            <Icon
+                className={cn(
+                    'h-4 w-4 shrink-0',
+                    isActive ? 'text-upel-navy' : 'text-white/60 group-hover:text-white',
+                )}
+            />
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.badge}
+            {item.trailing}
+        </Link>
+    );
+}
+
 /**
- * Barra lateral compartida por todos los portales. La estructura y los estilos
- * son idénticos; cada rol entrega sus propias secciones, enlaces y énfasis.
+ * EN: Shared sidebar for all portals. Structure/styles are identical; each role provides its own sections.
+ * ES: Barra lateral compartida por todos los portales. La estructura y los estilos son idénticos; cada rol entrega sus propias secciones.
  */
 export function PortalSidebar({
     portalLabel,
@@ -53,9 +168,7 @@ export function PortalSidebar({
     footerExtra,
     footerNote = '2026-II · v2.7',
 }: PortalSidebarProps) {
-    const [openSections, setOpenSections] = useState<Record<string, boolean>>(
-        {},
-    );
+    const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
     const handleLogout = () => router.post(logout.url());
 
@@ -103,12 +216,11 @@ export function PortalSidebar({
 
                 <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
                     {sections.map((section) => {
-                        const hasActive = section.items.some(
-                            (item) => item.key === activeKey,
+                        const hasActive = section.items.some((item) =>
+                            hasActiveDescendant(item, activeKey),
                         );
-                        // Una sección se abre automáticamente cuando se está
-                        // en una de sus rutas (o en una ruta hija del submenú),
-                        // para que el usuario vea siempre dónde está ubicado.
+                        // EN: A section auto-opens when the current route is inside it.
+                        // ES: Una sección se abre automáticamente cuando la ruta actual está dentro.
                         const isOpen =
                             !section.collapsible ||
                             hasActive ||
@@ -146,10 +258,7 @@ export function PortalSidebar({
                                                 [section.label]: !isOpen,
                                             }))
                                         }
-                                        className={cn(
-                                            headingClass,
-                                            'hover:text-white',
-                                        )}
+                                        className={cn(headingClass, 'hover:text-white')}
                                     >
                                         <span
                                             className={cn(
@@ -192,37 +301,14 @@ export function PortalSidebar({
 
                                 {isOpen ? (
                                     <div className="space-y-1">
-                                        {section.items.map((item) => {
-                                            const isActive =
-                                                item.key === activeKey;
-                                            const Icon = item.icon;
-
-                                            return (
-                                                <Link
-                                                    key={item.key}
-                                                    href={item.href}
-                                                    onClick={onCloseMobile}
-                                                    className={cn(
-                                                        'group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-xs font-bold transition-all duration-200',
-                                                        isActive
-                                                            ? 'bg-[linear-gradient(135deg,#c9a227_0%,#e8c15a_100%)] text-upel-navy shadow-[0_10px_25px_-10px_rgba(201,162,39,0.7)]'
-                                                            : 'text-white/80 hover:bg-white/8 hover:text-white',
-                                                    )}
-                                                >
-                                                    <Icon
-                                                        className={cn(
-                                                            'h-4 w-4 shrink-0',
-                                                            isActive
-                                                                ? 'text-upel-navy'
-                                                                : 'text-white/60 group-hover:text-white',
-                                                        )}
-                                                    />
-                                                    <span>{item.label}</span>
-                                                    {item.badge}
-                                                    {item.trailing}
-                                                </Link>
-                                            );
-                                        })}
+                                        {section.items.map((item) => (
+                                            <NavTreeItem
+                                                key={item.key}
+                                                item={item}
+                                                activeKey={activeKey}
+                                                onNavigate={onCloseMobile}
+                                            />
+                                        ))}
                                     </div>
                                 ) : null}
                             </div>
@@ -244,9 +330,7 @@ export function PortalSidebar({
                         <p className="font-semibold">
                             Universidad Pedagógica Experimental Libertador
                         </p>
-                        <p className="mt-0.5 text-upel-gold-light">
-                            {footerNote}
-                        </p>
+                        <p className="mt-0.5 text-upel-gold-light">{footerNote}</p>
                     </div>
                 </div>
             </aside>
