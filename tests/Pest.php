@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SystemSetting;
 use App\Services\CampusContextResolver;
 use Database\Seeders\Campuses\CampusSeeder;
 use Database\Seeders\StatesSeeder;
@@ -31,10 +32,59 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+// EN: Give each PHP process its own fake-storage roots. `Storage::fake()` cleans
+//     its root directory on every call, so two suites running concurrently
+//     (parallel agents, IDE runners) would otherwise wipe each other's fake
+//     files mid-test and make filesystem assertions fail at random.
+//     `Storage::fake()` appends the `TEST_TOKEN` to its roots, so a per-process
+//     token keeps every process isolated (and still works under ParaTest).
+// ES: Da a cada proceso PHP sus propias raíces de almacenamiento fake.
+//     `Storage::fake()` limpia su directorio raíz en cada llamada, de modo que
+//     dos suites ejecutándose en concurrencia (agentes en paralelo, corridas
+//     del IDE) se borrarían mutuamente los archivos fake a mitad de prueba y
+//     harían fallar aserciones de filesystem de forma aleatoria.
+//     `Storage::fake()` añade el `TEST_TOKEN` a sus raíces, así que un token
+//     por proceso mantiene aislado cada proceso (y sigue funcionando con ParaTest).
+$_SERVER['TEST_TOKEN'] ??= (string) getmypid();
+
 pest()->beforeEach(function () {
-    // EN: Prevent tests from writing physical files to real storage.
-    // ES: Evita que las pruebas escriban archivos físicos en el almacenamiento real.
-    Storage::fake(config('admissions.documents.disk', 'local'));
+    // EN: Prevent tests from writing physical files to real storage: every
+    //     operational disk is faked (with a per-process root), so no test can
+    //     reach the real Backblaze B2 buckets or shared directories in storage/app.
+    //     `b2_backups` is intentionally NOT faked here: backup flows are pinned
+    //     to the local `backup` disk below, tests exercising b2 fake it
+    //     themselves, and `AdminDatabaseManagerTest` needs the real (credential-
+    //     less) disk to assert the failure error message.
+    // ES: Evita que las pruebas escriban archivos físicos en el almacenamiento
+    //     real: todos los discos operativos se fakean (con raíz por proceso),
+    //     de modo que ninguna prueba llegue a los buckets reales de Backblaze
+    //     B2 ni a los directorios compartidos de storage/app.
+    //     `b2_backups` NO se fakea aquí a propósito: los flujos de respaldos
+    //     quedan fijados al disco local `backup` más abajo, las pruebas que
+    //     ejercitan b2 lo fakean por sí mismas y `AdminDatabaseManagerTest`
+    //     necesita el disco real (sin credenciales) para afirmar el mensaje de
+    //     error ante el fallo.
+    foreach (['local', 'public', 'backup', 'b2_documents'] as $disk) {
+        Storage::fake($disk);
+    }
+
+    // EN: Pin backup storage modes to explicit local so backup disk resolution
+    //     never depends on .env values (e.g. BACKUPS_DISK=b2_backups) or on
+    //     implicit defaults; tests exercising b2 set their own settings inside
+    //     the test body. Documents and db-backup modes keep their config/legacy
+    //     fallback chain (deterministic in tests: ADMISSIONS_DOCUMENTS_DISK and
+    //     config('backup.disk') resolve per test), so they are not pinned here.
+    // ES: Fija los modos de respaldos en local explícito para que la resolución
+    //     del disco de respaldos nunca dependa de valores del .env (p. ej.
+    //     BACKUPS_DISK=b2_backups) ni de valores por defecto; las pruebas que
+    //     ejercitan b2 fijan sus propios ajustes dentro del cuerpo del test.
+    //     Los modos de documentos y respaldos de BD conservan su cadena de
+    //     fallback por config/legacy (determinista en pruebas), por lo que no
+    //     se fijan aquí.
+    SystemSetting::set('file_backups_storage_mode', 'local', 'file_backups');
+    SystemSetting::set('file_backups_storage_mode_explicit', 'true', 'file_backups');
+    SystemSetting::set('backup_disk', 'local', 'backups');
+    SystemSetting::set('backup_disk_explicit', 'true', 'backups');
 
     $this->seed(StatesSeeder::class);
     $this->seed(CampusSeeder::class);

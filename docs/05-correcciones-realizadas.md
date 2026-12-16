@@ -373,3 +373,34 @@ corrección.
 - **Corrección:** se agregó `tests/Feature/ProcedureRequestTest.php`, que cubre la creación con y sin adjunto, la secuencia de códigos, el aislamiento entre estudiantes, la resolución por Control de Estudios filtrada por sede, la emisión del PDF en `constancias/` y la descarga segura del documento.
 - **Archivos:** `tests/Feature/ProcedureRequestTest.php`
 - **Verificación:** `php artisan test --compact tests/Feature/ProcedureRequestTest.php`.
+
+### P-20 · Suite completa falla de forma intermitente en pruebas de filesystem — CORREGIDO
+
+- **Estado:** Corregido el 16/12/2026.
+- **Problema:** en la ejecución completa de la suite, pruebas que dependen del disco
+  `local` fallaban de forma intermitente y con víctimas distintas en cada corrida
+  (descarga de respaldo → 302, renombrado físico de carpeta al corregir cédula, bandera
+  `missing` de la papelera, tamaño de archivo al descargar un documento), pero los
+  mismos archivos pasaban al ejecutarlos en aislado. Causa raíz: `Storage::fake()` usa
+  raíces físicas **compartidas** (`storage/framework/testing/disks/<disco>`) y las
+  **limpia en cada llamada**; cuando dos procesos ejecutan pruebas a la vez (agentes en
+  paralelo, corridas del IDE), un proceso borra los archivos fake del otro a mitad de
+  prueba y las aserciones de filesystem fallan al azar. Además, la resolución de discos
+  de respaldos (`BACKUPS_DISK=b2_backups` en `.env`) podía dirigir flujos de prueba a
+  los buckets reales de Backblaze B2.
+- **Corrección:** en `tests/Pest.php` se asigna un `TEST_TOKEN` por proceso
+  (`getmypid()`), de modo que cada `Storage::fake()` usa raíces únicas por proceso
+  (`disks/<disco>_test_<pid>`) y dos suites concurrentes ya no se pisan; el `beforeEach`
+  global fakea además los discos operativos `local`, `public`, `backup` y
+  `b2_documents` (se preserva `b2_backups` sin fakear porque
+  `AdminDatabaseManagerTest` necesita el disco real sin credenciales para afirmar el
+  mensaje de error) y fija `backup_disk`/`file_backups_storage_mode` en `local`
+  explícito para que la resolución de discos no dependa del `.env` (los modos de
+  documentos y respaldos de BD conservan su cadena de fallback por config, que es
+  determinista en pruebas). Se limpiaron los residuos de `storage/framework/testing/disks`;
+  los archivos de `storage/app/public` (imágenes de noticias, foto de profesora) son
+  datos reales de desarrollo y no se tocaron.
+- **Archivos:** `tests/Pest.php`
+- **Verificación:** `vendor/bin/pint --dirty --format agent` sin cambios pendientes y
+  `php artisan test --compact` ejecutado **2 veces seguidas** en verde: 686/686
+  (6664 aserciones, 580 s) en ambas corridas.
