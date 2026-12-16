@@ -73,6 +73,19 @@ el esfuerzo de resolución.
 - **Solución:** instalar `fontaine` o desactivar `optimizedFallbacks` en la configuración
   de fuentes si se quiere un build limpio.
 
+### P-20 · Suite completa falla de forma intermitente en pruebas de filesystem
+
+- **Archivos:** `tests/Feature/AdminBackupTest.php`,
+  `tests/Feature/AdminDocumentDirectoryTest.php`,
+  `tests/Feature/AdminDocumentTrashTest.php`
+- **Problema:** en la ejecución completa de la suite, 3 pruebas que dependen del disco
+  `local` (descarga de respaldo → 302, renombrado físico de carpeta al corregir cédula,
+  bandera `missing` de la papelera) fallaron, pero las 45 pruebas de esos mismos
+  archivos pasan al ejecutarlos en aislado. No hay cambios de backend que lo expliquen;
+  parece interferencia de estado físico o de orden entre pruebas.
+- **Solución:** aislar la causa (probablemente `Storage::fake()` compartido, binario de
+  compresión o estado residual en `storage/framework/testing`) y estabilizar las pruebas.
+
 ## Seguimiento sugerido
 
 | ID   | Severidad | Estado  |
@@ -84,3 +97,4 @@ el esfuerzo de resolución.
 | P-16 | Baja      | Abierto |
 | P-17 | Baja      | Abierto |
 | P-18 | Baja      | Abierto |
+| P-20 | Baja      | Abierto |

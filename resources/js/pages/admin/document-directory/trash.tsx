@@ -1,8 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { History, RotateCcw } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useDirectoryTrash } from '@/hooks/use-document-directory';
 
 type FolderFileRow = {
     name: string;
@@ -71,8 +72,6 @@ const formatDate = (value: string | null): string => {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-VE');
 };
 
-const restoreUrl = (template: string, id: number): string => template.replace('__ID__', String(id));
-
 /**
  * Papelera del directorio documental.
  *
@@ -88,9 +87,7 @@ export default function AdminDocumentDirectoryTrash({
     index_url,
     restore_url,
 }: Props) {
-    const restore = (entry: PapeleraEntry) => {
-        router.post(restoreUrl(restore_url, entry.id), {}, { preserveScroll: true });
-    };
+    const { restore } = useDirectoryTrash(restore_url);
 
     return (
         <>

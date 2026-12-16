@@ -1,48 +1,24 @@
-import type { FormEvent } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
-
-type AdmissionFormData = {
-    first_name: string;
-    last_name: string;
-    nationality: string;
-    id_number: string;
-    birth_date: string;
-    gender: string;
-    marital_status: string;
-    email: string;
-    phone: string;
-    address: string;
-    career_id: number;
-    modality: string;
-    schedule: string;
-    shift: string;
-    high_school: string;
-    high_school_year: number;
-    high_school_average: number;
-};
+import {
+    useAdmissionEditForm,
+    type AdmissionCareer,
+    type AdmissionFormData,
+    type AdmissionOption,
+} from '@/hooks/use-admissions';
 
 type Admission = AdmissionFormData & {
     code: string;
     has_documents: boolean;
 };
 
-type Option = {
-    value: string;
-    label: string;
-};
-
-type Career = {
-    id: number;
-    name: string;
-    offerings: { modality: string; schedule: string; shift: string }[];
-};
+type Option = AdmissionOption;
 
 type Props = {
     admission: Admission;
-    careers: Career[];
+    careers: AdmissionCareer[];
     modalities: Option[];
     schedules: Option[];
     shifts: Option[];
@@ -140,125 +116,24 @@ export default function AdminAdmissionsEdit({
     update_url,
     show_url,
 }: Props) {
-    const form = useForm<AdmissionFormData>({
-        first_name: admission.first_name,
-        last_name: admission.last_name,
-        nationality: admission.nationality,
-        id_number: admission.id_number,
-        birth_date: admission.birth_date,
-        gender: admission.gender,
-        marital_status: admission.marital_status,
-        email: admission.email,
-        phone: admission.phone,
-        address: admission.address,
-        career_id: admission.career_id,
-        modality: admission.modality,
-        schedule: admission.schedule,
-        shift: admission.shift,
-        high_school: admission.high_school,
-        high_school_year: admission.high_school_year,
-        high_school_average: admission.high_school_average,
-    });
-
-    const submit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        form.put(update_url, { preserveScroll: true });
-    };
-
-    const selectedCareer = careers.find(
-        (career) => career.id === Number(form.data.career_id),
-    );
-    const offerings = selectedCareer?.offerings ?? [];
-    const optionLabel = (options: Option[], value: string): string =>
-        options.find((option) => option.value === value)?.label ?? value;
-    const offeringOptions = (
-        available: string[],
-        current: string,
-        options: Option[],
-    ): Option[] => {
-        const values = [...new Set([...available, current])].filter(Boolean);
-
-        return values.map((value) => ({
-            value,
-            label: optionLabel(options, value),
-        }));
-    };
-    const availableModalities = offeringOptions(
-        offerings.map((offering) => offering.modality),
-        form.data.modality,
+    const {
+        form,
+        submit,
+        careerOptions,
+        availableModalities,
+        availableSchedules,
+        availableShifts,
+        changeCareer,
+        changeModality,
+        changeSchedule,
+    } = useAdmissionEditForm(
+        admission,
+        careers,
         modalities,
-    );
-    const matchingSchedules = offerings
-        .filter((offering) => offering.modality === form.data.modality)
-        .map((offering) => offering.schedule);
-    const availableSchedules = offeringOptions(
-        matchingSchedules,
-        form.data.schedule,
         schedules,
-    );
-    const matchingShifts = offerings
-        .filter(
-            (offering) =>
-                offering.modality === form.data.modality &&
-                offering.schedule === form.data.schedule,
-        )
-        .map((offering) => offering.shift);
-    const availableShifts = offeringOptions(
-        matchingShifts,
-        form.data.shift,
         shifts,
+        update_url,
     );
-    const changeCareer = (value: string) => {
-        const careerId = Number(value);
-        const firstOffering = careers
-            .find((career) => career.id === careerId)
-            ?.offerings.at(0);
-
-        form.setData({
-            ...form.data,
-            career_id: careerId,
-            ...(firstOffering
-                ? {
-                      modality: firstOffering.modality,
-                      schedule: firstOffering.schedule,
-                      shift: firstOffering.shift,
-                  }
-                : {}),
-        });
-    };
-    const changeModality = (value: string) => {
-        const firstOffering = offerings.find(
-            (offering) => offering.modality === value,
-        );
-
-        form.setData({
-            ...form.data,
-            modality: value,
-            ...(firstOffering
-                ? {
-                      schedule: firstOffering.schedule,
-                      shift: firstOffering.shift,
-                  }
-                : {}),
-        });
-    };
-    const changeSchedule = (value: string) => {
-        const firstOffering = offerings.find(
-            (offering) =>
-                offering.modality === form.data.modality &&
-                offering.schedule === value,
-        );
-
-        form.setData({
-            ...form.data,
-            schedule: value,
-            ...(firstOffering ? { shift: firstOffering.shift } : {}),
-        });
-    };
-    const careerOptions = careers.map((career) => ({
-        value: String(career.id),
-        label: career.name,
-    }));
 
     return (
         <>

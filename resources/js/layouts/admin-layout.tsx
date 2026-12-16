@@ -10,12 +10,9 @@ import { adminNav } from '@/data/admin-nav';
 import { useAccess } from '@/hooks/use-access';
 import { useNavFilter } from '@/hooks/use-nav-filter';
 import { useRealtimeBadges } from '@/hooks/use-realtime-badges';
+import { useReviewRequests } from '@/hooks/use-review-requests';
 import { landing } from '@/routes';
-import type {
-    AdminBadges,
-    AdminReviewRequestsData,
-    Auth,
-} from '@/types';
+import type { AdminBadges, Auth } from '@/types';
 
 /**
  * EN: Administrative portal shell. The navigation comes from the declarative
@@ -30,15 +27,15 @@ export default function AdminLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { auth, adminReviewRequests, adminBadges } = usePage<{
+    const { auth, adminBadges } = usePage<{
         auth: Auth;
-        adminReviewRequests: AdminReviewRequestsData;
         adminBadges: AdminBadges;
     }>().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const { toastMessage, dismissToast } = useRealtimeBadges(
         adminBadges?.notifications ?? 0,
     );
+    const reviewRequests = useReviewRequests();
 
     // EN: Counters keyed by the stable badge keys declared in the nav config;
     // no menu label is compared against literal text anymore.
@@ -49,8 +46,8 @@ export default function AdminLayout({
         admissions:
             (adminBadges?.admissions ?? 0) + (adminBadges?.documents ?? 0),
         procedures: adminBadges?.procedures ?? 0,
-        pendingStudents: adminReviewRequests?.pending_students ?? 0,
-        notifications: adminBadges?.notifications ?? 0,
+        pendingStudents: reviewRequests.pendingStudents,
+        notifications: reviewRequests.notificationCount,
     };
 
     const access = useAccess();
@@ -95,8 +92,8 @@ export default function AdminLayout({
                     onOpenMobile={() => setSidebarOpen(true)}
                 >
                     <ReviewNotifications
-                        requests={adminReviewRequests}
-                        notificationCount={adminBadges?.notifications ?? 0}
+                        requests={reviewRequests.requests!}
+                        notificationCount={reviewRequests.notificationCount}
                     />
                 </PortalTopbar>
 

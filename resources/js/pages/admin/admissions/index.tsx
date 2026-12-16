@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
 import {
     ArrowLeft,
@@ -22,27 +20,11 @@ import {
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { dashboard as adminDashboard } from '@/routes/admin';
-import { index as admissionsIndex } from '@/routes/admin/admissions';
-
-type AdmissionRow = {
-    id: number;
-    code: string;
-    applicant: string;
-    id_number: string;
-    email: string;
-    career: string;
-    modality: string;
-    average: string;
-    status: string;
-    status_label: string;
-    status_tone: string;
-    submitted_at: string | null;
-    url: string;
-    edit_url: string;
-    delete_url: string;
-    can_edit: boolean;
-    can_delete: boolean;
-};
+import {
+    useAdmissionDelete,
+    useAdmissionFilters,
+    type AdmissionRow,
+} from '@/hooks/use-admissions';
 
 type Stat = {
     label: string;
@@ -85,52 +67,23 @@ export default function AdminAdmissionsIndex({
     statuses,
     stats,
 }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [status, setStatus] = useState(filters.status ?? '');
+    const {
+        search,
+        setSearch,
+        status,
+        setStatus,
+        hasFilters,
+        applyFilters,
+        submitSearch,
+        clearFilters,
+    } = useAdmissionFilters(filters);
 
-    const applyFilters = (nextStatus: string, nextSearch: string) => {
-        const params: Record<string, string> = {};
-
-        if (nextSearch.trim() !== '') {
-            params.search = nextSearch.trim();
-        }
-
-        if (nextStatus !== '') {
-            params.status = nextStatus;
-        }
-
-        router.get(admissionsIndex.url(), params, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
-    };
-
-    const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        applyFilters(status, search);
-    };
-
-    const clearFilters = () => {
-        setSearch('');
-        setStatus('');
-        applyFilters('', '');
-    };
-
-    const [admissionToDelete, setAdmissionToDelete] = useState<AdmissionRow | null>(null);
-    const [deleting, setDeleting] = useState(false);
-
-    const confirmDeleteAdmission = () => {
-        if (!admissionToDelete) return;
-        setDeleting(true);
-        router.delete(admissionToDelete.delete_url, {
-            preserveScroll: true,
-            onSuccess: () => setAdmissionToDelete(null),
-            onFinish: () => setDeleting(false),
-        });
-    };
-
-    const hasFilters = search.trim() !== '' || status !== '';
+    const {
+        admissionToDelete,
+        setAdmissionToDelete,
+        deleting,
+        confirmDeleteAdmission,
+    } = useAdmissionDelete();
 
     return (
         <>

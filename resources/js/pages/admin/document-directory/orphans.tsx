@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Eye, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import {
@@ -12,10 +11,12 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
-    apply as applyDocument,
-    discard as discardDocument,
     preview as previewDocument,
 } from '@/routes/admin/document-directory';
+import {
+    useOrphanFiles,
+    type DirectoryOption,
+} from '@/hooks/use-document-directory';
 
 type OrphanFile = {
     path: string;
@@ -27,7 +28,7 @@ type OrphanFile = {
 type Props = {
     files: OrphanFile[];
     admissions: { id: number; label: string }[];
-    types: { value: string; label: string }[];
+    types: DirectoryOption[];
     discard_url: string;
     apply_url: string;
     preview_url_base: string;
@@ -55,31 +56,16 @@ export default function AdminDocumentDirectoryOrphans({
     discard_url,
     apply_url,
 }: Props) {
-    const [fileToDiscard, setFileToDiscard] = useState<OrphanFile | null>(null);
-    const [discarding, setDiscarding] = useState(false);
-
-    const confirmDiscard = () => {
-        if (!fileToDiscard) return;
-        setDiscarding(true);
-        router.post(discard_url, { path: fileToDiscard.path }, {
-            preserveScroll: true,
-            onSuccess: () => setFileToDiscard(null),
-            onFinish: () => setDiscarding(false),
-        });
-    };
-    const [selected, setSelected] = useState<OrphanFile | null>(null);
-    const applyForm = useForm({ path: '', admission_id: 0, type: types[0]?.value ?? '' });
-
-    const submitApply = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        applyForm.post(apply_url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setSelected(null);
-                applyForm.reset();
-            },
-        });
-    };
+    const {
+        fileToDiscard,
+        setFileToDiscard,
+        discarding,
+        confirmDiscard,
+        selected,
+        setSelected,
+        applyForm,
+        submitApply,
+    } = useOrphanFiles(discard_url, apply_url, types);
 
     return (
         <>

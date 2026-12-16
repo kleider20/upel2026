@@ -1,28 +1,11 @@
-import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CalendarClock, Database, FolderArchive, HardDrive, RotateCcw, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useBackupTrash, type BackupTrashRow } from '@/hooks/use-backups';
 
-type TrashRow = {
-    id: number;
-    name: string;
-    type: string;
-    type_label: string;
-    disk: string;
-    disk_label: string;
-    path: string;
-    size_bytes: number;
-    created_by: string;
-    created_at: string | null;
-    deleted_by: string;
-    deleted_at: string | null;
-    purge_after: string | null;
-    days_left: number;
-    restore_url: string;
-    force_delete_url: string;
-};
+type TrashRow = BackupTrashRow;
 
 type Props = {
     retention_days: number;
@@ -40,35 +23,15 @@ function humanSize(bytes: number | null | undefined): string {
 }
 
 export default function AdminBackupTrashPage({ retention_days, backups, index_url, file_backups_url }: Props) {
-    const [restoring, setRestoring] = useState<TrashRow | null>(null);
-    const [purging, setPurging] = useState<TrashRow | null>(null);
-    const [processing, setProcessing] = useState(false);
-
-    const confirmRestore = () => {
-        if (!restoring) return;
-
-        setProcessing(true);
-        router.post(
-            restoring.restore_url,
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => setRestoring(null),
-                onFinish: () => setProcessing(false),
-            },
-        );
-    };
-
-    const confirmPurge = () => {
-        if (!purging) return;
-
-        setProcessing(true);
-        router.delete(purging.force_delete_url, {
-            preserveScroll: true,
-            onSuccess: () => setPurging(null),
-            onFinish: () => setProcessing(false),
-        });
-    };
+    const {
+        restoring,
+        setRestoring,
+        purging,
+        setPurging,
+        processing,
+        confirmRestore,
+        confirmPurge,
+    } = useBackupTrash();
 
     return (
         <>

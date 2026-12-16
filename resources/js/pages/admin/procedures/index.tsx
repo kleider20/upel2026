@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ClipboardList,
     Download,
@@ -20,7 +19,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { ToastBanner } from '@/components/ui/toast-banner';
-import { index as proceduresIndex } from '@/routes/admin/procedures';
+import {
+    useProcedureFilters,
+    useProcedureResolution,
+    type ProcedureOption,
+    type ProcedureRow,
+} from '@/hooks/use-procedures';
 
 type PaginationLink = {
     url: string | null;
@@ -28,37 +32,11 @@ type PaginationLink = {
     active: boolean;
 };
 
-type Procedure = {
-    id: number;
-    tracking_code: string;
-    type: string;
-    type_label: string;
-    reason: string;
-    status: string;
-    status_label: string;
-    status_tone: string;
-    admin_notes: string | null;
-    student_name: string | null;
-    student_email: string | null;
-    student_code: string | null;
-    identity_document: string | null;
-    career: string | null;
-    campus: string | null;
-    reviewer: string | null;
-    requested_at: string | null;
-    reviewed_at: string | null;
-    completed_at: string | null;
-    has_attachment: boolean;
-    attachment_url: string | null;
-    response_url: string | null;
-    update_url: string;
-};
-
-type Option = { value: string; label: string };
+type Option = ProcedureOption;
 
 type Props = {
     procedures: {
-        data: Procedure[];
+        data: ProcedureRow[];
         links: PaginationLink[];
         total: number;
     };
@@ -94,89 +72,30 @@ export default function AdminProceduresIndex({
     can_manage,
     stats,
 }: Props) {
-    const [status, setStatus] = useState(filters.status ?? '');
-    const [type, setType] = useState(filters.type ?? '');
-    const [campusId, setCampusId] = useState(
-        filters.campus_id ? String(filters.campus_id) : '',
-    );
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [selected, setSelected] = useState<Procedure | null>(null);
-    const [confirming, setConfirming] = useState(false);
-    const [localError, setLocalError] = useState<string | null>(null);
+    const {
+        status,
+        setStatus,
+        type,
+        setType,
+        campusId,
+        setCampusId,
+        search,
+        setSearch,
+        applyFilters,
+    } = useProcedureFilters(filters);
 
-    const form = useForm<{
-        status: string;
-        admin_notes: string;
-        document: File | null;
-    }>({
-        status: statuses[0]?.value ?? 'en_proceso',
-        admin_notes: '',
-        document: null,
-    });
-
-    const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        router.get(
-            proceduresIndex.url(),
-            {
-                ...(status !== '' ? { status } : {}),
-                ...(type !== '' ? { type } : {}),
-                ...(search.trim() !== '' ? { search: search.trim() } : {}),
-                ...(campusId !== '' ? { campus_id: campusId } : {}),
-            },
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
-    };
-
-    const openResolution = (procedure: Procedure) => {
-        form.reset();
-        form.setData('status', statuses[0]?.value ?? 'en_proceso');
-        setLocalError(null);
-        setSelected(procedure);
-    };
-
-    const prepareConfirmation = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (
-            form.data.status === 'rechazado' &&
-            form.data.admin_notes.trim().length < 5
-        ) {
-            setLocalError(
-                'Debes explicar el motivo del rechazo (mínimo 5 caracteres).',
-            );
-            return;
-        }
-
-        if (
-            form.data.document !== null &&
-            form.data.document.size > 5 * 1024 * 1024
-        ) {
-            setLocalError('El documento oficial supera el límite de 5 MB.');
-            return;
-        }
-
-        setLocalError(null);
-        setConfirming(true);
-    };
-
-    const submitResolution = () => {
-        if (!selected) {
-            return;
-        }
-
-        form.patch(selected.update_url, {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                setConfirming(false);
-                setSelected(null);
-                form.reset();
-            },
-            onFinish: () => setConfirming(false),
-        });
-    };
+    const {
+        selected,
+        confirming,
+        setConfirming,
+        localError,
+        setLocalError,
+        form,
+        openResolution,
+        closeResolution,
+        prepareConfirmation,
+        submitResolution,
+    } = useProcedureResolution(statuses);
 
     return (
         <>
@@ -526,8 +445,7 @@ export default function AdminProceduresIndex({
                 open={selected !== null}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setSelected(null);
-                        setLocalError(null);
+                        closeResolution();
                     }
                 }}
             >
@@ -639,7 +557,7 @@ export default function AdminProceduresIndex({
                         <DialogFooter className="gap-2">
                             <button
                                 type="button"
-                                onClick={() => setSelected(null)}
+                                onClick={closeResolution}
                                 className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted"
                             >
                                 Cancelar

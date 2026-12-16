@@ -1,6 +1,4 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { InitialPasswordModal } from '@/components/admin/initial-password-modal';
 import {
     AlertTriangle,
@@ -31,9 +29,9 @@ import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { index as admissionsIndex } from '@/routes/admin/admissions';
 import {
-    convert as convertAdmission,
-    status as updateAdmissionStatus,
-} from '@/routes/admin/admissions';
+    useAdmissionActions,
+    useAdmissionStatusForm,
+} from '@/hooks/use-admissions';
 
 type AdminDocument = {
     id: number;
@@ -140,46 +138,21 @@ export default function AdminAdmissionsShow({
     can_update_status,
     can_review_documents,
 }: Props) {
-    const statusForm = useForm({
-        status: transitions[0]?.value ?? '',
-        note: '',
-    });
+    const { statusForm, submitStatus } = useAdmissionStatusForm(
+        admission,
+        transitions,
+    );
 
-    const submitStatus = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        statusForm.patch(
-            updateAdmissionStatus.url({ admission: admission.code }),
-            {
-                preserveScroll: true,
-                onSuccess: () => statusForm.reset('note'),
-            },
-        );
-    };
-
-    const [confirmConvertOpen, setConfirmConvertOpen] = useState(false);
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-    const [converting, setConverting] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-
-    const handleConvert = () => {
-        setConverting(true);
-        router.post(
-            convertAdmission.url({ admission: admission.code }),
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => setConfirmConvertOpen(false),
-                onFinish: () => setConverting(false),
-            },
-        );
-    };
-
-    const handleDelete = () => {
-        setDeleting(true);
-        router.delete(admission.delete_url, {
-            onFinish: () => setDeleting(false),
-        });
-    };
+    const {
+        confirmConvertOpen,
+        setConfirmConvertOpen,
+        confirmDeleteOpen,
+        setConfirmDeleteOpen,
+        converting,
+        deleting,
+        handleConvert,
+        handleDelete,
+    } = useAdmissionActions(admission);
 
     return (
         <>

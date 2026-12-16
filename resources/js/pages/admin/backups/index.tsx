@@ -1,19 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { CalendarClock, Clock3, Database, FolderArchive, HardDrive, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToneBadge } from '@/components/portal/tone-badge';
+import { useBackupSettings, type BackupSettings } from '@/hooks/use-backups';
 
 type Props = {
-    settings: {
-        enabled: boolean;
-        frequency: 'daily' | 'weekly' | 'monthly';
-        time: string;
-        retention_count: number;
-        auto_files: 'none' | 'private' | 'public' | 'both';
-        disk: string;
-        trash_retention_days: 15 | 30;
-        disk_label: string;
-    };
+    settings: BackupSettings;
     disk_options: Array<{ value: 'local' | 'b2_backups'; label: string; description: string }>;
     b2: {
         bucket: string;
@@ -44,20 +36,7 @@ const autoFilesLabel: Record<Props['settings']['auto_files'], string> = {
 };
 
 export default function AdminBackupsSchedulePage({ settings, disk_options, b2, summary }: Props) {
-    const form = useForm({
-        enabled: settings.enabled,
-        frequency: settings.frequency,
-        time: settings.time,
-        retention_count: settings.retention_count,
-        auto_files: settings.auto_files ?? 'both',
-        disk: (settings.disk === 'backup' ? 'local' : (settings.disk === 'b2' ? 'b2_backups' : settings.disk)) as 'local' | 'b2_backups',
-        trash_retention_days: settings.trash_retention_days,
-    });
-
-    const saveSettings = (e: React.FormEvent) => {
-        e.preventDefault();
-        form.post('/administracion/panel/respaldos/configuracion', { preserveScroll: true });
-    };
+    const { form, saveSettings } = useBackupSettings(settings);
 
     return (
         <>

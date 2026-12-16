@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Fragment } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     Check,
@@ -34,108 +34,15 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { orphans as orphansIndex } from '@/routes/admin/document-directory';
-
-type SortKey = 'code' | 'applicant' | 'id_number' | 'campus' | 'documents' | 'created_at';
-
-type DocumentRow = {
-    id: number;
-    type: string;
-    type_label: string;
-    original_name: string;
-    path: string;
-    size: string;
-    status: string;
-    is_previewable: boolean;
-    preview_url: string;
-    download_url: string;
-};
-
-type FolderFileRow = {
-    id: number | null;
-    document_id: number | null;
-    name: string;
-    original_name: string;
-    path: string;
-    size: number;
-    human_size: string;
-    type: string;
-    type_label: string;
-    status: string | null;
-    status_label: string | null;
-    is_previewable: boolean;
-    view_url: string;
-    preview_url: string;
-    download_url: string;
-    can_move: boolean;
-    revision_id?: number | null;
-    notes?: string | null;
-    reviewed_at?: string | null;
-    approve_url?: string | null;
-    reject_url?: string | null;
-    retry_url?: string | null;
-};
-
-type FolderRow = {
-    name: string;
-    path: string;
-    files: FolderFileRow[];
-};
-
-type RevisionRow = {
-    id: number;
-    type: string;
-    type_label: string;
-    original_name: string;
-    path: string;
-    size: string;
-    status: string;
-    status_label: string;
-    notes: string | null;
-    reviewed_at: string | null;
-    is_previewable: boolean;
-    preview_url: string;
-    approve_url: string;
-    reject_url: string;
-    retry_url: string;
-};
-
-type AdmissionRow = {
-    id: number;
-    code: string;
-    applicant: string;
-    id_number: string;
-    formatted_id_number: string;
-    is_duplicated: boolean;
-    campus: string;
-    campus_id: number;
-    documents_count: number;
-    physical_files_count: number;
-    documents: DocumentRow[];
-    folders: FolderRow[];
-    revisions: RevisionRow[];
-    move_campus_url: string;
-    correct_url: string;
-    trash_url: string;
-};
-
-type DestinationResult = {
-    id: number;
-    code: string;
-    id_number: string;
-    formatted_id_number: string;
-    applicant: string;
-    campus_id: number;
-    campus_label: string;
-};
-
-type StorageRoot = {
-    name: string;
-    label: string;
-    kind: 'private' | 'public' | string;
-    description: string;
-    path: string;
-    exists: boolean;
-};
+import {
+    useAdmissionActions,
+    useDirectoryFilters,
+    useDirectoryTree,
+    useDocumentMove,
+    useRevisionRejection,
+    type AdmissionRow,
+    type SortKey,
+} from '@/hooks/use-document-directory';
 
 type Props = {
     admissions: {
@@ -161,7 +68,14 @@ type Props = {
     move_document_url: string;
     destinations_url: string;
     papelera_url: string;
-    storage_roots: StorageRoot[];
+    storage_roots: {
+        name: string;
+        label: string;
+        kind: 'private' | 'public' | string;
+        description: string;
+        path: string;
+        exists: boolean;
+    }[];
     orphans_url: string | null;
 };
 
@@ -190,60 +104,64 @@ export default function AdminDocumentDirectoryIndex({
     storage_roots,
     orphans_url,
 }: Props) {
-    const [search, setSearch] = useState(filters.search);
-    const [expandedRoots, setExpandedRoots] = useState<string[]>(['private']);
-    const [campusId, setCampusId] = useState(String(filters.campus_id ?? ''));
-    const [expanded, setExpanded] = useState<number[]>([]);
-    const [expandedFolders, setExpandedFolders] = useState<string[]>([]);
-    const allExpanded = admissions.data.length > 0 && admissions.data.every((admission) => expanded.includes(admission.id));
-    const [correcting, setCorrecting] = useState<AdmissionRow | null>(null);
-    const [moving, setMoving] = useState<AdmissionRow | null>(null);
-    const [movingCampus, setMovingNucleo] = useState<AdmissionRow | null>(null);
-    const [trashing, setTrashing] = useState<AdmissionRow | null>(null);
-    type MoveTarget = { id: number; type_label: string; original_name: string };
-    const [movingDocument, setMovingDocument] = useState<{ admission: AdmissionRow; document: MoveTarget } | null>(null);
-    const [destinationSearch, setDestinationSearch] = useState('');
-    const [destinationResults, setDestinationResults] = useState<DestinationResult[]>([]);
-    const [destinationLoading, setDestinationLoading] = useState(false);
-    const [destinationError, setDestinationError] = useState<string | null>(null);
-    const [selectedDestination, setSelectedDestination] = useState<DestinationResult | null>(null);
-    const [movingDocumentProcessing, setMovingDocumentProcessing] = useState(false);
-    const [rejectingRevision, setRejectingRevision] = useState<RevisionRow | null>(null);
+    const {
+        allExpanded,
+        resetExpanded,
+        isExpanded,
+        toggleRow,
+        isFolderExpanded,
+        toggleFolder,
+        toggleAll,
+    } = useDirectoryTree(admissions);
 
-    const correctForm = useForm({ id_number: '', reason: '' });
-    const moveForm = useForm({ source_id: 0, target_id: 0, target_cedula: '' });
-    const moveCampusForm = useForm({ campus_id: 0 });
-    const rejectForm = useForm({ notes: '' });
+    const {
+        search,
+        setSearch,
+        campusId,
+        setCampusId,
+        submitSearch,
+        sortBy,
+    } = useDirectoryFilters(filters, resetExpanded);
 
-    const activeFilters = (): Record<string, string | number> => ({
-        ...(search.trim() ? { search: search.trim() } : {}),
-        ...(campusId ? { campus_id: Number(campusId) } : {}),
-        ...(filters.sort !== 'created_at' ? { sort: filters.sort } : {}),
-        ...(filters.direction !== 'desc' ? { direction: filters.direction } : {}),
-    });
+    const {
+        correcting,
+        setCorrecting,
+        correctForm,
+        submitCorrection,
+        moving,
+        setMoving,
+        moveForm,
+        submitMove,
+        movingCampus,
+        setMovingCampus,
+        moveCampusForm,
+        submitMoveCampus,
+        trashing,
+        setTrashing,
+        trashAdmission,
+    } = useAdmissionActions(move_url);
 
-    const visit = (params: Record<string, string | number>) => {
-        setExpanded([]);
-        router.get('/administracion/panel/document-directory', params, {
-            preserveScroll: true,
-            replace: true,
-        });
-    };
+    const {
+        rejectingRevision,
+        setRejectingRevision,
+        rejectForm,
+        submitReject,
+    } = useRevisionRejection();
 
-    const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        visit(activeFilters());
-    };
-
-    const sortBy = (key: SortKey) => {
-        const direction = filters.sort === key && filters.direction === 'asc' ? 'desc' : 'asc';
-
-        visit({
-            ...activeFilters(),
-            sort: key,
-            direction,
-        });
-    };
+    const {
+        movingDocument,
+        closeDocumentMove,
+        openDocumentMove,
+        destinationSearch,
+        setDestinationSearch,
+        destinationResults,
+        destinationLoading,
+        destinationError,
+        selectedDestination,
+        setSelectedDestination,
+        movingDocumentProcessing,
+        submitDocumentMove,
+    } = useDocumentMove(destinations_url, move_document_url);
 
     const renderSortHeader = (label: string, key: SortKey) => {
         const active = filters.sort === key;
@@ -264,180 +182,6 @@ export default function AdminDocumentDirectoryIndex({
                 <Icon className="size-3" />
             </button>
         );
-    };
-
-    const isExpanded = (id: number) => expanded.includes(id);
-
-    const toggleRow = (id: number) => {
-        setExpanded((current) =>
-            current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-        );
-    };
-
-    /**
-     * Folder row key: admission + folder path.
-     * Clave de subcarpeta: admisión + ruta de carpeta.
-     */
-    const folderKey = (admissionId: number, folderPath: string): string => admissionId + ':' + folderPath;
-    const isFolderExpanded = (admissionId: number, folderPath: string): boolean => expandedFolders.includes(folderKey(admissionId, folderPath));
-    const toggleFolder = (admissionId: number, folderPath: string): void => {
-        const key = folderKey(admissionId, folderPath);
-        setExpandedFolders((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]));
-    };
-
-    const toggleAll = () => {
-        setExpanded(allExpanded ? [] : admissions.data.map((admission) => admission.id));
-        setExpandedFolders([]);
-    };
-    const submitCorrection = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (!correcting) {
-            return;
-        }
-
-        correctForm.post(correcting.correct_url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setCorrecting(null);
-                correctForm.reset();
-            },
-        });
-    };
-
-    const submitMove = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        moveForm.post(move_url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setMoving(null);
-                moveForm.reset();
-            },
-        });
-    };
-
-    /**
-     * Opens the move-document modal for a physical file row.
-     * Abre el modal de mover documento para una fila de archivo físico.
-     */
-    const openDocumentMove = (admission: AdmissionRow, document: { id: number | null; type_label: string; original_name: string }) => {
-        if (!document.id) {
-            return;
-        }
-
-        setSelectedDestination(null);
-        setDestinationSearch('');
-        setDestinationResults([]);
-        setDestinationError(null);
-        setDestinationLoading(false);
-        setMovingDocument({ admission, document: { id: document.id, type_label: document.type_label, original_name: document.original_name } });
-    };
-
-    useEffect(() => {
-        if (!movingDocument) {
-            return;
-        }
-
-        const query = destinationSearch.trim();
-
-        if (query.length < 2) {
-            setDestinationResults([]);
-            setDestinationLoading(false);
-
-            return;
-        }
-
-        const controller = new AbortController();
-        setDestinationLoading(true);
-        setDestinationError(null);
-
-        const timer = window.setTimeout(() => {
-            fetch(
-                `${destinations_url}?search=${encodeURIComponent(query)}&exclude_id=${movingDocument.admission.id}`,
-                {
-                    headers: { Accept: 'application/json' },
-                    signal: controller.signal,
-                },
-            )
-                .then((response) =>
-                    response.ok
-                        ? response.json()
-                        : Promise.reject(new Error('No se pudo buscar.')),
-                )
-                .then((data: { results?: DestinationResult[] }) =>
-                    setDestinationResults(data.results ?? []),
-                )
-                .catch((error: unknown) => {
-                    if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                        setDestinationError('No se pudo buscar el expediente destino.');
-                    }
-                })
-                .finally(() => setDestinationLoading(false));
-        }, 300);
-
-        return () => {
-            window.clearTimeout(timer);
-            controller.abort();
-        };
-    }, [destinationSearch, destinations_url, movingDocument]);
-
-    const submitDocumentMove = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!movingDocument || !selectedDestination) {
-            return;
-        }
-
-        setMovingDocumentProcessing(true);
-
-        router.post(
-            move_document_url,
-            {
-                document_id: movingDocument.document.id,
-                target_id: selectedDestination.id,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setMovingDocument(null);
-                    setSelectedDestination(null);
-                    setDestinationSearch('');
-                    setDestinationResults([]);
-                },
-                onFinish: () => setMovingDocumentProcessing(false),
-            },
-        );
-    };
-
-    const submitMoveCampus = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!movingCampus || moveCampusForm.data.campus_id === 0) {
-            return;
-        }
-
-        moveCampusForm.post(movingCampus.move_campus_url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setMovingNucleo(null);
-                moveCampusForm.reset();
-            },
-        });
-    };
-
-    const submitReject = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!rejectingRevision) {
-            return;
-        }
-
-        rejectForm.post(rejectingRevision.reject_url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setRejectingRevision(null);
-                rejectForm.reset();
-            },
-        });
     };
 
     return (
@@ -702,7 +446,7 @@ export default function AdminDocumentDirectoryIndex({
                                                             {can_move_campus ? (
                                                                 <Dialog
                                                                     open={movingCampus?.id === admission.id}
-                                                                    onOpenChange={(isOpen) => { if (!isOpen) setMovingNucleo(null); }}
+                                                                    onOpenChange={(isOpen) => { if (!isOpen) setMovingCampus(null); }}
                                                                 >
                                                                     <DialogTrigger asChild>
                                                                         <button
@@ -710,7 +454,7 @@ export default function AdminDocumentDirectoryIndex({
                                                                             onClick={() => {
                                                                                 moveCampusForm.reset();
                                                                                 moveCampusForm.clearErrors();
-                                                                                setMovingNucleo(admission);
+                                                                                setMovingCampus(admission);
                                                                             }}
                                                                             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[0.66rem] font-bold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
                                                                         >
@@ -744,7 +488,7 @@ export default function AdminDocumentDirectoryIndex({
                                                                                 ) : null}
                                                                             </div>
                                                                             <DialogFooter className="gap-2">
-                                                                                <button type="button" onClick={() => setMovingNucleo(null)} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
+                                                                                <button type="button" onClick={() => setMovingCampus(null)} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
                                                                                 <button type="submit" disabled={moveCampusForm.processing || moveCampusForm.data.campus_id === 0} className="rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Cambiar de núcleo</button>
                                                                             </DialogFooter>
                                                                         </form>
@@ -775,9 +519,7 @@ export default function AdminDocumentDirectoryIndex({
                                                                         <button type="button" onClick={() => setTrashing(null)} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
                                                                         <button
                                                                             type="button"
-                                                                            onClick={() => {
-                                                                                router.post(admission.trash_url, {}, { preserveScroll: true, onSuccess: () => setTrashing(null) });
-                                                                            }}
+                                                                            onClick={() => trashAdmission(admission)}
                                                                             className="rounded-xl bg-red-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-800"
                                                                         >
                                                                             Mover a papelera
@@ -890,7 +632,7 @@ export default function AdminDocumentDirectoryIndex({
 
                 <Dialog
                     open={movingDocument !== null}
-                    onOpenChange={(isOpen) => { if (!isOpen) setMovingDocument(null); }}
+                    onOpenChange={(isOpen) => { if (!isOpen) closeDocumentMove(); }}
                 >
                     <DialogContent>
                         <DialogTitle>Mover documento</DialogTitle>
@@ -952,7 +694,7 @@ export default function AdminDocumentDirectoryIndex({
                                 ) : null}
                             </div>
                             <DialogFooter className="gap-2">
-                                <button type="button" onClick={() => setMovingDocument(null)} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
+                                <button type="button" onClick={closeDocumentMove} className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold hover:bg-upel-cloud dark:hover:bg-muted">Cancelar</button>
                                 <button
                                     type="submit"
                                     disabled={!selectedDestination || movingDocumentProcessing}
