@@ -1561,3 +1561,33 @@ sus propios permisos.
   guardado con `ToastBanner`. Menú: **Sistema → Plantillas de correo** (`settings.manage`).
 - **Pruebas:** `tests/Feature/AdminEmailTemplateTest.php` cubre acceso/permiso, edición de
   plantilla y marco, escape de variables en el renderer y el caso de estado de trámite sin cambio.
+
+## 27. Arquitectura de portales: hooks de dominio y navegación unificada (16 de diciembre de 2026)
+
+**Cierre del plan de auditoría de arquitectura (Fases 1-5).** La capa de presentación de
+los tres portales quedó organizada alrededor de hooks reutilizables y configuraciones
+declarativas; el detalle técnico completo (contratos, tablas de hooks y servicios) está en
+`docs/09-arquitectura-archivos-y-controladores.md`, sección 14.
+
+- **Acceso:** `resources/js/hooks/use-access.ts` centraliza `hasPermission`, `hasRole`,
+  `canAccess` e `isSuperAdmin` sobre las props compartidas por Inertia; el filtrado de
+  menús es solo UI/UX y la autorización real sigue en el backend.
+- **Navegación:** `use-nav-filter.ts` + configs declarativas en `resources/js/data/`
+  (`admin-nav.ts`, `professor-nav.ts`, `student-nav.ts`, `account-nav.ts`) construyen el
+  menú de cada portal con badges por `badgeKey` estable (sin comparaciones por texto
+  literal). `PortalTopbar` (`components/portal/portal-topbar.tsx`) es la cabecera común
+  de los 4 layouts.
+- **Hooks de dominio:** `use-admissions`, `use-procedures`, `use-document-directory`,
+  `use-backups`, `use-review-requests` (portal administrativo), `use-enrollment-window`,
+  `use-notifications` (portal estudiantil) y `use-grades-entry` (portal docente)
+  encapsulan estado, filtros y acciones de cada módulo.
+- **Pestaña activa derivada por URL:** `use-student-tab.ts` elimina el prop drilling de
+  `activeTab` en el portal estudiantil (el prop queda como respaldo opcional).
+- **Servicios backend:** `StudentEnrollmentStatusService` (regla única de la ventana de
+  inscripción), `AdminBadgeService` y `StudentBadgeService` (badges con caché corta de
+  45 s por usuario/sede, invalidada en cada mutación).
+- **Jerarquía multi-rol:** `User::roleHierarchy()`, `User::portalRole()` y
+  `User::portalRoleLabel()` resuelven el rol principal y la etiqueta («Decano · Profesor»)
+  por rango institucional y no por orden de inserción en base de datos.
+- **Pruebas:** `UserPortalRoleTest`, `StudentEnrollmentStatusServiceTest`,
+  `AdminBadgeServiceTest` y el resto de la suite (707 pruebas) en verde.

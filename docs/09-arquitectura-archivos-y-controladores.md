@@ -514,6 +514,7 @@ resources/js/components/portal/empty-state.tsx
 resources/js/components/portal/grade-modal.tsx
 resources/js/components/portal/page-header.tsx
 resources/js/components/portal/portal-sidebar.tsx
+resources/js/components/portal/portal-topbar.tsx
 resources/js/components/portal/role-badge.tsx
 resources/js/components/portal/stat-card.tsx
 resources/js/components/portal/tone-badge.tsx
@@ -573,21 +574,39 @@ resources/js/components/ui/tooltip.tsx
 resources/js/components/user-info.tsx
 resources/js/components/user-menu-content.tsx
 resources/js/data/
+resources/js/data/account-nav.ts
+resources/js/data/admin-nav.ts
+resources/js/data/campuses.ts
 resources/js/data/careers.ts
 resources/js/data/courses.ts
 resources/js/data/news.ts
+resources/js/data/professor-nav.ts
+resources/js/data/student-nav.ts
 resources/js/data/teachers.ts
 resources/js/hooks/
+resources/js/hooks/use-access.ts
+resources/js/hooks/use-admissions.ts
 resources/js/hooks/use-appearance.tsx
+resources/js/hooks/use-backups.ts
 resources/js/hooks/use-clipboard.ts
 resources/js/hooks/use-countdown.ts
 resources/js/hooks/use-counter.ts
 resources/js/hooks/use-current-url.ts
+resources/js/hooks/use-document-directory.ts
+resources/js/hooks/use-enrollment-window.ts
 resources/js/hooks/use-flash-toast.ts
+resources/js/hooks/use-grades-entry.ts
 resources/js/hooks/use-initials.tsx
 resources/js/hooks/use-intersection-observer.ts
 resources/js/hooks/use-mobile-navigation.ts
 resources/js/hooks/use-mobile.tsx
+resources/js/hooks/use-nav-filter.ts
+resources/js/hooks/use-notifications.ts
+resources/js/hooks/use-procedures.ts
+resources/js/hooks/use-realtime-badges.ts
+resources/js/hooks/use-review-requests.ts
+resources/js/hooks/use-selected-campus.ts
+resources/js/hooks/use-student-tab.ts
 resources/js/hooks/use-two-factor-auth.ts
 resources/js/layouts/
 resources/js/layouts/admin-layout.tsx
@@ -1287,14 +1306,22 @@ docs/README.md
 
 ## 5. Services (`app/Services`)
 
+- `AdminBadgeService.php`
+- `AdmissionRecordService.php`
 - `AuditLogger.php`
 - `BackupService.php`
+- `BackupTrashService.php`
 - `CampusCodeGenerator.php`
 - `CampusContextResolver.php`
 - `CampusService.php`
+- `DatabaseBackupService.php`
 - `DatabaseManagerService.php`
 - `DocumentDirectoryService.php`
+- `EmailTemplateRenderer.php`
 - `InitialPasswordService.php`
+- `OperationalDocumentStorage.php`
+- `StudentBadgeService.php`
+- `StudentEnrollmentStatusService.php`
 - `StudentSuspensionService.php`
 
 ## 6. Support (`app/Support`)
@@ -1647,3 +1674,74 @@ docs/README.md
 | `GET` | `user/two-factor-recovery-codes` | `two-factor.recovery-codes` | `Laravel\Fortify\Http\Controllers\RecoveryCodeController@index` | web, auth:web, password.confirm |
 | `POST` | `user/two-factor-recovery-codes` | `two-factor.regenerate-recovery-codes` | `Laravel\Fortify\Http\Controllers\RecoveryCodeController@store` | web, auth:web, password.confirm |
 | `GET` | `user/two-factor-secret-key` | `two-factor.secret-key` | `Laravel\Fortify\Http\Controllers\TwoFactorSecretKeyController@show` | web, auth:web, password.confirm |
+
+## 14. Arquitectura de portales: hooks de acceso, navegación y dominio
+
+> Resultado consolidado del plan de auditoría de arquitectura (Fases 1-5, cerrado el
+> 16 de diciembre de 2026). Los hooks y configuraciones declarativas sustituyeron al
+> filtrado duplicado por layout y a los badges comparados por texto literal.
+
+### 14.1 Regla de oro: filtrado UI vs autorización backend
+
+El filtrado de menús por `useAccess()`/`useNavFilter()` es **solo UI/UX**: ocultar una
+entrada del menú no protege nada. Toda autorización real permanece en el backend
+(`permission:*` middleware, Gates/Policies, scopes de sede y validación de la ventana de
+inscripción en cada ruta). El superadministrador recibe siempre todos los permisos,
+tanto en backend como en la prop compartida `permissions`.
+
+### 14.2 Acceso y navegación (Fases 1-2)
+
+- **`resources/js/hooks/use-access.ts`** (`useAccess()`): expone `hasPermission`,
+  `hasAnyPermission`, `hasRole`, `hasAnyRole`, `canAccess`, `isSuperAdmin`, `portalRole`
+  y `portalRoleLabel` a partir de las props compartidas por `HandleInertiaRequests`
+  (`auth.roles`, `auth.permissions`, `auth.portal_role`, `auth.portal_role_label`).
+- **`resources/js/hooks/use-nav-filter.ts`** (`useNavFilter(navConfig, access, options)`):
+  construye las secciones del `PortalSidebar` filtrando ítems por permisos/roles y reglas
+  contextuales (`isItemVisible`), adjunta badges por `badgeKey` estable (nunca por texto
+  del menú) y detecta el ítem activo por URL (prefijo más largo) salvo que se pase
+  `activeKey` explícito.
+- **`resources/js/data/`**: configuraciones declarativas `admin-nav.ts`,
+  `professor-nav.ts`, `student-nav.ts` y `account-nav.ts`; cada entrada define `key`,
+  `label`, `href` (Wayfinder), `icon`, `permission[]`/`role[]` y `badgeKey`.
+- **`resources/js/components/portal/portal-topbar.tsx`** (`PortalTopbar`): cabecera
+  compartida por los 4 layouts de portal (administración, docente, estudiante y
+  autenticado genérico) con `ThemeToggle`, campana de notificaciones, badges circulares
+  de PrimeReact v10 y menú móvil intactos.
+- **`resources/js/hooks/use-student-tab.ts`** (`useStudentActiveTab`): deriva la pestaña
+  activa del portal estudiantil desde `usePage().url` (prefijo más largo de
+  `studentTabHrefs`), por lo que las páginas ya no pasan `activeTab`; el prop queda como
+  respaldo opcional para páginas fuera del árbol (p. ej. confirmar contraseña).
+
+### 14.3 Hooks de dominio (Fases 3-4)
+
+| Hook | Dominio | Vistas que lo consumen |
+| --- | --- | --- |
+| `use-admissions.ts` | Admisiones administrativas (estado, filtros, acciones) | `pages/admin/admissions/{index,show,edit}.tsx` |
+| `use-procedures.ts` | Trámites administrativos | `pages/admin/procedures/index.tsx` |
+| `use-document-directory.ts` | Directorio documental y papelera | `pages/admin/document-directory/{index,orphans,trash}.tsx` |
+| `use-backups.ts` | Respaldos del sistema | `pages/admin/backups/{index,trash}.tsx` |
+| `use-review-requests.ts` | Solicitudes de revisión + badges admin | `components/admin/review-notifications.tsx` |
+| `use-enrollment-window.ts` | Ventana de inscripción estudiantil (`isOpen`, `isSuspended`, `canEnroll`) | `components/student/Sidebar.tsx`, `components/student/modules/Home.tsx` |
+| `use-notifications.ts` | Notificaciones del estudiante (listado, no leídas, marcar) | `components/student/notification-bell.tsx` |
+| `use-grades-entry.ts` | Carga de notas docente (planilla por sección y modal de nota final) | `components/professor/{evaluation-grades-table,evaluation-plan-grades-panel}.tsx`, `components/portal/grade-modal.tsx` |
+
+### 14.4 Servicios consolidados en backend (Fases 4-5)
+
+- **`StudentEnrollmentStatusService`**: única fuente de la regla de la ventana de
+  inscripción (abierta/cerrada/suspendida, fechas y mensajes), usada por
+  `HandleInertiaRequests` (prop `studentEnrollment`),
+  `Student\StudentEnrollmentController` y `LandingController`.
+- **`AdminBadgeService` / `StudentBadgeService`**: contadores de badges
+  (`notifications`, `admissions`, `procedures`, `documents` / estudiante) con caché
+  corta de 45 s por usuario/sede (clave de generación global incrementada por `flush()`
+  en cada mutación de admisiones, trámites, documentos y notificaciones). Los shapes
+  JSON compartidos por Inertia no cambiaron.
+
+### 14.5 Jerarquía multi-rol de `User` (Fase 5)
+
+- `User::roleHierarchy()`: orden institucional `superadmin > admin > decano >
+  coordinador_academico > personal_administrativo > profesor > graduado > estudiante`.
+- `User::portalRole()`: devuelve el rol activo de mayor jerarquía (estable para
+  multi-rol, independiente del orden de asignación en BD).
+- `User::portalRoleLabel()`: etiqueta legible; para multi-rol compone
+  «Decano · Profesor» en orden jerárquico. Compartida como `auth.portal_role_label`.
