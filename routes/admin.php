@@ -251,6 +251,7 @@ Route::prefix('administracion')->group(function () {
                 // ES: Editor de plantillas de correo (en BD). Rutas est├íticas antes que din├ímicas.
                 Route::get('plantillas-correo', [EmailTemplateController::class, 'index'])->name('email-templates.index');
                 Route::put('plantillas-correo/marco', [EmailTemplateController::class, 'updateLayout'])->name('email-templates.layout.update');
+                Route::post('plantillas-correo/marco', [EmailTemplateController::class, 'updateLayout'])->name('email-templates.layout.update.post');
                 Route::put('plantillas-correo/{emailTemplate}', [EmailTemplateController::class, 'update'])->name('email-templates.update');
 
                 Route::get('gestor-base-datos', [DatabaseManagerController::class, 'index'])->name('database-manager.index');

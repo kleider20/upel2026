@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\SystemSetting;
 use App\Services\CampusContextResolver;
 use App\Services\CampusService;
 use App\Services\DatabaseManagerService;
@@ -77,8 +78,8 @@ class AppServiceProvider extends ServiceProvider
                 ]);
         });
 
-        // EN: Embed official logos as CID attachments for every outgoing HTML mail.
-        // ES: Inserta los logos oficiales como adjuntos CID en todo correo HTML saliente.
+        // EN: Embed official/custom logos as CID attachments for every outgoing HTML mail.
+        // ES: Inserta logos oficiales/personalizados como adjuntos CID en todo correo HTML saliente.
         Event::listen(MessageSending::class, static function (MessageSending $event): void {
             $html = $event->message->getHtmlBody();
 
@@ -86,17 +87,34 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
+            $leftPath = (string) SystemSetting::get('mail_logo_left_path', 'images/logos/upel-logo.png');
+            $rightPath = (string) SystemSetting::get('mail_logo_right_path', 'images/logos/impm-logo.png');
+
+            $resolve = static function (string $path, string $defaultPublicPath, string $defaultCid): array {
+                $isCustom = str_starts_with($path, 'mail-logos/');
+                $file = $isCustom ? storage_path('app/public/'.$path) : public_path($path !== '' ? $path : $defaultPublicPath);
+
+                return [
+                    'cid' => $isCustom ? 'mail-logo-'.md5($path).'@upel-impm' : $defaultCid,
+                    'path' => $file,
+                ];
+            };
+
             $logos = [
-                'upel-logo@upel-impm' => public_path('images/logos/upel-logo.png'),
-                'impm-logo@upel-impm' => public_path('images/logos/impm-logo.png'),
+                $resolve($leftPath, 'images/logos/upel-logo.png', 'upel-logo@upel-impm'),
+                $resolve($rightPath, 'images/logos/impm-logo.png', 'impm-logo@upel-impm'),
             ];
 
-            foreach ($logos as $cid => $path) {
+            foreach ($logos as $logo) {
+                $cid = $logo['cid'];
+                $path = $logo['path'];
+
                 if (! str_contains($html, 'cid:'.$cid) || ! is_file($path)) {
                     continue;
                 }
 
-                $part = (new DataPart(fopen($path, 'r'), basename($path), 'image/png'))
+                $mime = mime_content_type($path) ?: 'image/png';
+                $part = (new DataPart(fopen($path, 'r'), basename($path), $mime))
                     ->asInline()
                     ->setContentId($cid);
 

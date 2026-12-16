@@ -308,4 +308,16 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
                 'inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
         },
     },
+    // EN: PrimeReact Editor (Quill) PT. / ES: PT del editor PrimeReact (Quill).
+    editor: {
+        root: { className: 'upel-email-editor w-full' },
+        toolbar: { className: 'rounded-t-xl border border-border bg-muted' },
+        content: { className: 'rounded-b-xl border border-t-0 border-border bg-card text-foreground' },
+    },
+    // EN: PrimeReact ColorPicker PT. / ES: PT del selector de color PrimeReact.
+    colorpicker: {
+        root: { className: 'inline-flex' },
+        input: { className: 'h-10 w-10 cursor-pointer rounded-xl border border-border p-0 shadow-sm' },
+        panel: { className: 'rounded-xl border border-border bg-card shadow-xl' },
+    },
 };
