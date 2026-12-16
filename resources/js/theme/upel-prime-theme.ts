@@ -1,0 +1,311 @@
+import type { PrimeReactPTOptions } from 'primereact/api';
+import { badgeRootClassName } from '@/components/ui/count-badge';
+
+/**
+ * EN: Shared UPEL PrimeReact PassThrough theme (unstyled mode + Tailwind v4).
+ * ES: Tema PassThrough compartido de PrimeReact para UPEL (modo unstyled + Tailwind v4).
+ *
+ * EN: Centralizes institutional colors (UPEL blue #0B2C5F, gold #F59E0B) and
+ * consistent component sizing so admin screens look the same in light/dark mode.
+ * ES: Centraliza colores institucionales (azul UPEL #0B2C5F, dorado #F59E0B) y
+ * tamaños consistentes para que las pantallas admin se vean iguales en claro/oscuro.
+ */
+export const upelPrimeTheme: PrimeReactPTOptions = {
+    badge: {
+        root: (options: any) => {
+            const severity = options?.props?.severity ?? 'danger';
+            const tones: Record<string, string> = {
+                danger: 'bg-red-600 text-white',
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-upel-blue text-white',
+                secondary: 'bg-muted text-foreground ring-1 ring-inset ring-border',
+            };
+
+            return {
+                className: [
+                    badgeRootClassName,
+                    tones[severity] ?? tones.danger,
+                ].join(' '),
+            };
+        },
+    },
+    button: {
+        root: (options: any) => {
+            const props = options?.props ?? {};
+            const severity = props.severity ?? 'primary';
+            const isText = Boolean(props.text);
+            const isOutlined = Boolean(props.outlined);
+
+            const base =
+                'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-upel-blue/35 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
+
+            const variants: Record<string, string> = {
+                primary: 'bg-[#0B2C5F] text-white shadow-sm hover:bg-[#09224B]',
+                secondary:
+                    'border border-border bg-card text-foreground shadow-sm hover:bg-muted',
+                danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
+                success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
+                warning: 'bg-amber-500 text-white shadow-sm hover:bg-amber-600',
+                info: 'bg-upel-blue text-white shadow-sm hover:bg-upel-blue-dark',
+                help: 'bg-violet-600 text-white shadow-sm hover:bg-violet-700',
+            };
+
+            const variant = isText
+                ? 'bg-transparent text-foreground shadow-none hover:bg-muted'
+                : isOutlined
+                  ? 'border border-border bg-transparent text-foreground shadow-none hover:bg-muted'
+                  : (variants[severity] ?? variants.primary);
+
+            return {
+                className: [base, variant].join(' '),
+            };
+        },
+        label: {
+            className: 'font-medium',
+        },
+        icon: {
+            className: 'size-4',
+        },
+    },
+    inputtext: {
+        root: {
+            className:
+                'flex h-10 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:border-upel-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-upel-blue/25 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-background',
+        },
+    },
+    dropdown: {
+        root: {
+            className:
+                'inline-flex h-10 w-full items-center rounded-xl border border-border bg-card text-sm text-foreground shadow-sm transition-colors focus-within:border-upel-blue focus-within:ring-2 focus-within:ring-upel-blue/25 dark:bg-background',
+        },
+        input: {
+            className:
+                'h-full w-full bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none',
+        },
+        trigger: {
+            className:
+                'flex w-10 shrink-0 items-center justify-center rounded-r-xl text-muted-foreground',
+        },
+        panel: {
+            className:
+                'mt-1 overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-lg',
+        },
+        wrapper: {
+            className: 'max-h-64 overflow-auto',
+        },
+        list: {
+            className: 'p-1',
+        },
+        item: (options: any) => ({
+            className: [
+                'cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors',
+                options?.context?.selected
+                    ? 'bg-upel-blue/10 font-semibold text-upel-blue dark:text-upel-gold-300'
+                    : 'text-foreground hover:bg-muted',
+                options?.context?.focused && !options?.context?.selected ? 'bg-muted' : '',
+            ].join(' '),
+        }),
+        itemGroup: {
+            className:
+                'px-3 py-2 text-[11px] font-bold tracking-wider text-muted-foreground uppercase',
+        },
+        filterContainer: {
+            className: 'border-b border-border p-2',
+        },
+        filterInput: {
+            className:
+                'h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-upel-blue focus:ring-2 focus:ring-upel-blue/20',
+        },
+        emptyMessage: {
+            className: 'px-3 py-2 text-sm text-muted-foreground',
+        },
+    },
+    datatable: {
+        root: {
+            className:
+                'overflow-hidden rounded-2xl border border-border bg-card text-sm text-foreground shadow-sm',
+        },
+        wrapper: {
+            className: 'overflow-auto',
+        },
+        table: {
+            className: 'min-w-full border-collapse text-left',
+        },
+        thead: {
+            className: 'bg-muted/40',
+        },
+        headerRow: {
+            className: 'border-b border-border',
+        },
+        tbody: {
+            className: 'divide-y divide-border bg-card',
+        },
+        bodyRow: (options: any) => ({
+            className: [
+                'transition-colors hover:bg-muted/50',
+                options?.context?.selected ? 'bg-upel-blue/5' : '',
+            ].join(' '),
+        }),
+        footer: {
+            className:
+                'border-t border-border bg-muted/20 px-5 py-3 text-sm text-muted-foreground',
+        },
+    },
+    column: {
+        // EN: Compact uppercase headers matching the admin table standard.
+        // ES: Encabezados compactos en mayúsculas que siguen el estándar admin.
+        headerCell: {
+            className:
+                'px-5 py-3 text-[11px] font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase',
+        },
+        bodyCell: {
+            className: 'px-5 py-3.5 align-middle text-sm text-foreground',
+        },
+    },
+    paginator: {
+        root: {
+            className:
+                'flex flex-wrap items-center justify-center gap-1.5 border-t border-border px-5 py-4',
+        },
+        firstPageButton: (options: any) => ({
+            className: [
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                options?.context?.disabled
+                    ? 'text-muted-foreground/40'
+                    : 'border border-border text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+        prevPageButton: (options: any) => ({
+            className: [
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                options?.context?.disabled
+                    ? 'text-muted-foreground/40'
+                    : 'border border-border text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+        nextPageButton: (options: any) => ({
+            className: [
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                options?.context?.disabled
+                    ? 'text-muted-foreground/40'
+                    : 'border border-border text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+        lastPageButton: (options: any) => ({
+            className: [
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                options?.context?.disabled
+                    ? 'text-muted-foreground/40'
+                    : 'border border-border text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+        pageButton: (options: any) => ({
+            className: [
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                options?.context?.active
+                    ? 'bg-[#0B2C5F] text-white'
+                    : 'border border-border text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+    },
+    dialog: {
+        mask: {
+            className:
+                'bg-upel-navy/40 backdrop-blur-[2px]',
+        },
+        root: {
+            className:
+                'mx-4 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl',
+        },
+        header: {
+            className:
+                'flex items-center justify-between gap-4 border-b border-border px-6 py-4',
+        },
+        headerTitle: {
+            className: 'font-display text-lg font-bold text-foreground',
+        },
+        headerIcons: {
+            className: 'flex items-center gap-2',
+        },
+        closeButton: {
+            className:
+                'inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-upel-blue/30',
+        },
+        content: {
+            className: 'px-6 py-5 text-sm text-foreground',
+        },
+        footer: {
+            className:
+                'flex items-center justify-end gap-2 border-t border-border px-6 py-4',
+        },
+    },
+    tag: {
+        root: (options: any) => {
+            const severity = options?.props?.severity ?? 'secondary';
+            const tones: Record<string, string> = {
+                success:
+                    'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+                danger: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20',
+                warning:
+                    'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+                info: 'bg-blue-50 text-upel-blue ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/20',
+                secondary:
+                    'bg-muted text-muted-foreground ring-border',
+            };
+
+            return {
+                className: [
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-bold ring-1 ring-inset',
+                    tones[severity] ?? tones.secondary,
+                ].join(' '),
+            };
+        },
+        value: {
+            className: 'leading-none',
+        },
+        icon: {
+            className: 'size-3',
+        },
+    },
+    toast: {
+        root: {
+            className: 'z-[1100] w-full max-w-sm',
+        },
+        message: (options: any) => {
+            const severity = options?.props?.message?.severity ?? options?.state?.messages?.[0]?.severity ?? 'info';
+            const tones: Record<string, string> = {
+                success: 'border-emerald-200 bg-white dark:border-emerald-500/20 dark:bg-card',
+                info: 'border-blue-200 bg-white dark:border-blue-500/20 dark:bg-card',
+                warn: 'border-amber-200 bg-white dark:border-amber-500/20 dark:bg-card',
+                error: 'border-red-200 bg-white dark:border-red-500/20 dark:bg-card',
+            };
+
+            return {
+                className: [
+                    'my-2 overflow-hidden rounded-xl border shadow-lg',
+                    tones[severity] ?? tones.info,
+                ].join(' '),
+            };
+        },
+        content: {
+            className: 'flex items-start gap-3 p-4',
+        },
+        icon: {
+            className: 'mt-0.5 size-5 shrink-0',
+        },
+        text: {
+            className: 'flex-1 text-sm',
+        },
+        summary: {
+            className: 'block font-semibold text-foreground',
+        },
+        detail: {
+            className: 'mt-1 block text-muted-foreground',
+        },
+        closeButton: {
+            className:
+                'inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        },
+    },
+};

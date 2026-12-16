@@ -137,7 +137,7 @@ export default function AdminProfessorsIndex({
                             {can_manage ? (
                                 <Link
                                     href={professorsCreate()}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-upel-navy-800"
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B]"
                                 >
                                     <Plus className="size-3.5" />
                                     Registrar profesor
@@ -145,7 +145,7 @@ export default function AdminProfessorsIndex({
                             ) : null}
                             <Link
                                 href={adminDashboard()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy shadow-sm transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
                             >
                                 <ArrowLeft className="size-3.5" />
                                 Volver al panel
@@ -212,7 +212,7 @@ export default function AdminProfessorsIndex({
                             </div>
                             <button
                                 type="submit"
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B]"
                             >
                                 <Search className="size-3.5" />
                                 Buscar

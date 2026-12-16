@@ -1,9 +1,9 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { PrimeReactProvider } from 'primereact/api';
-import { badgeRootClassName } from '@/components/ui/count-badge';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { upelPrimeTheme } from '@/theme/upel-prime-theme';
 
 // EN: Load Echo/Reverb only when credentials exist; otherwise the realtime hook
 // falls back to polling. ES: Carga Echo/Reverb solo cuando hay credenciales;
@@ -55,13 +55,7 @@ void createInertiaApp({
         <PrimeReactProvider
             value={{
                 unstyled: true,
-                pt: {
-                    badge: {
-                        root: {
-                            className: badgeRootClassName,
-                        },
-                    },
-                },
+                pt: upelPrimeTheme,
             }}
         >
             <TooltipProvider delayDuration={0}>

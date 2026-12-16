@@ -200,7 +200,7 @@ export default function AdminSubjectsIndex({
                             {can_manage ? (
                                 <Link
                                     href={subjectsCreate()}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-upel-navy px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-upel-navy-800"
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B]"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                     Agregar materia
@@ -208,7 +208,7 @@ export default function AdminSubjectsIndex({
                             ) : null}
                             <Link
                                 href={adminDashboard()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy shadow-sm transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
+                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
                             >
                                 <ArrowLeft className="h-3.5 w-3.5" />
                                 Volver al panel
@@ -356,7 +356,7 @@ export default function AdminSubjectsIndex({
                             <div className="flex items-center gap-2">
                                 <button
                                     type="submit"
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-upel-navy px-4 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B]"
                                 >
                                     <Filter
                                         className="size-3.5"
@@ -368,7 +368,7 @@ export default function AdminSubjectsIndex({
                                     <button
                                         type="button"
                                         onClick={clearFilters}
-                                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-upel-cloud hover:text-upel-navy dark:hover:bg-muted"
+                                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                                     >
                                         <X
                                             className="size-3.5"

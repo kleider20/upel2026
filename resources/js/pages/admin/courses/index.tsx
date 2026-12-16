@@ -82,28 +82,29 @@ export default function AdminCoursesIndex({
                 onConfirm={confirmDeleteCourse}
             />
 
-            <Link
-                href={adminDashboard().url}
-                className="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-upel-blue"
-            >
-                <ArrowLeft className="size-4" />
-                Volver al panel
-            </Link>
-
             <PageHeader
                 eyebrow="Formación continua"
                 title="Cursos y talleres"
                 description="Crea y administra la oferta que se muestra en la landing. Las ofertas se ordenan por fecha de carga, de más nueva a más antigua."
                 actions={
-                    can_manage ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {can_manage ? (
+                            <Link
+                                href={coursesCreate().url}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B]"
+                            >
+                                <Plus className="size-4" />
+                                Nuevo curso
+                            </Link>
+                        ) : null}
                         <Link
-                            href={coursesCreate().url}
-                            className="inline-flex items-center gap-2 rounded-full bg-upel-blue px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-upel-blue-dark"
+                            href={adminDashboard().url}
+                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
                         >
-                            <Plus className="size-4" />
-                            Nuevo curso
+                            <ArrowLeft className="size-4" />
+                            Volver al panel
                         </Link>
-                    ) : undefined
+                    </div>
                 }
             />
 
