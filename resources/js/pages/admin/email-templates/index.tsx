@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ImagePlus, Mail, RotateCcw, Save, Type } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Mail, Palette, RotateCcw, Save, Type } from 'lucide-react';
 import { ColorPicker } from 'primereact/colorpicker';
 import { Editor } from 'primereact/editor';
 import type { EditorTextChangeEvent } from 'primereact/editor';
@@ -36,18 +36,10 @@ type MailLayout = {
     mail_logo_right_url: string;
 };
 
-type Props = {
-    templates: EmailTemplate[];
-    layout: MailLayout;
-};
-
+type Props = { templates: EmailTemplate[]; layout: MailLayout };
 type FocusedField = 'subject' | 'title' | 'body' | 'button_text';
 type DesignerMode = 'edit' | 'preview';
 
-/**
- * EN: Sample values used to render the live preview.
- * ES: Valores de ejemplo usados para renderizar la vista previa en vivo.
- */
 const SAMPLE_VALUES: Record<string, string> = {
     estudiante: 'María Pérez',
     usuario: 'María Pérez',
@@ -73,6 +65,8 @@ const SAMPLE_VALUES: Record<string, string> = {
     url_restablecer: '#',
     url_tramites: '#',
     minutos_expiracion: '60',
+    anio: String(new Date().getFullYear()),
+    year: String(new Date().getFullYear()),
 };
 
 const DEFAULT_HEADER_BG = '#0B2C5F';
@@ -82,29 +76,21 @@ const DEFAULT_BUTTON = '#0B2C5F';
 function renderPreview(template: string, values: Record<string, string>): string {
     return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => values[key] ?? `{{${key}}}`);
 }
-
 function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
-
+function resolveYearTokens(value: string): string {
+    const year = String(new Date().getFullYear());
+    return value.replace(/\{\{\s*(?:anio|year)\s*\}\}|©\s*\d{4}/g, `© ${year}`);
+}
 function renderHtmlPreview(template: string, values: Record<string, string>): string {
-    const rendered = template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) =>
-        escapeHtml(values[key] ?? `{{${key}}}`),
-    );
-
-    // EN: Legacy plain text support. / ES: Soporte para texto plano legado.
-    if (rendered === rendered.replace(/<[^>]+>/g, '')) {
-        return escapeHtml(rendered).replace(/\n/g, '<br />');
+    const rendered = template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => escapeHtml(values[key] ?? `{{${key}}}`));
+    const withYear = resolveYearTokens(rendered);
+    if (withYear === withYear.replace(/<[^>]+>/g, '')) {
+        return escapeHtml(withYear).replace(/\n/g, '<br />');
     }
-
-    return rendered;
+    return withYear;
 }
-
 function normalizeHex(value: string, fallback: string): string {
     const v = value.startsWith('#') ? value : `#${value}`;
     return /^#[0-9A-Fa-f]{6}$/.test(v) ? v.toUpperCase() : fallback;
@@ -117,13 +103,11 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     const [selectedId, setSelectedId] = useState<number>(templates[0]?.id ?? 0);
     const [focusedField, setFocusedField] = useState<FocusedField>('body');
     const [mode, setMode] = useState<DesignerMode>('edit');
-    // EN: Quill instance for cursor insertion. / ES: Instancia de Quill para insertar en el cursor.
-    const quillRef = useRef<{ getSelection: (focus?: boolean) => { index: number; length: number } | null; insertText: (index: number, text: string, source?: string) => void; setSelection: (index: number, length?: number, source?: string) => void; focus: () => void } | null>(null);
+    const quillRef = useRef<any>(null);
+    const leftLogoInputRef = useRef<HTMLInputElement>(null);
+    const rightLogoInputRef = useRef<HTMLInputElement>(null);
 
-    const selected = useMemo(
-        () => templates.find((template) => template.id === selectedId) ?? templates[0] ?? null,
-        [templates, selectedId],
-    );
+    const selected = useMemo(() => templates.find((t) => t.id === selectedId) ?? templates[0] ?? null, [templates, selectedId]);
 
     const templateForm = useForm({
         subject: selected?.subject ?? '',
@@ -152,75 +136,38 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
 
     const selectTemplate = (template: EmailTemplate) => {
         setSelectedId(template.id);
-        templateForm.setData({
-            subject: template.subject,
-            title: template.title,
-            body: template.body,
-            button_text: template.button_text ?? '',
-            is_active: template.is_active,
-        });
+        templateForm.setData({ subject: template.subject, title: template.title, body: template.body, button_text: template.button_text ?? '', is_active: template.is_active });
         templateForm.clearErrors();
     };
 
-    const subjectRef = useRef<HTMLInputElement>(null);
-    const titleRef = useRef<HTMLInputElement>(null);
-    const buttonRef = useRef<HTMLInputElement>(null);
-
     const insertVariable = (variable: string) => {
         const token = `{{${variable}}}`;
-
-        if (focusedField === 'body') {
-            if (quillRef.current) {
-                const quill = quillRef.current;
-                const selection = quill.getSelection(true);
-                const index = selection?.index ?? 0;
-                quill.insertText(index, token, 'user');
-                quill.setSelection(index + token.length, 0, 'user');
-                quill.focus();
-            }
-
+        if (focusedField === 'body' && quillRef.current) {
+            const quill = quillRef.current;
+            const selection = quill.getSelection(true);
+            const index = selection?.index ?? 0;
+            quill.insertText(index, token, 'user');
+            quill.setSelection(index + token.length, 0, 'user');
+            quill.focus();
             return;
         }
-
         const field = focusedField;
-        const map = {
-            subject: { ref: subjectRef, value: templateForm.data.subject },
-            title: { ref: titleRef, value: templateForm.data.title },
-            button_text: { ref: buttonRef, value: templateForm.data.button_text },
-        } as const;
-        const target = map[field].ref.current;
-        const current = map[field].value ?? '';
-        if (!target) {
-            templateForm.setData(field, current + token);
-            return;
-        }
-        const start = target.selectionStart ?? current.length;
-        const end = target.selectionEnd ?? current.length;
-        const next = current.slice(0, start) + token + current.slice(end);
-        templateForm.setData(field, next);
-        requestAnimationFrame(() => {
-            target.focus();
-            const pos = start + token.length;
-            target.setSelectionRange(pos, pos);
-        });
+        const current = (templateForm.data as any)[field] ?? '';
+        (templateForm as any).setData(field, current + token);
     };
 
-    const submitTemplate = (event: FormEvent) => {
+    // EN: One button saves frame + template together. / ES: Un solo botón guarda marco + plantilla juntos.
+    const submitAll = (event: FormEvent) => {
         event.preventDefault();
         if (!selected) return;
-        templateForm.put(`/administracion/panel/plantillas-correo/${selected.id}`, {
-            preserveScroll: true,
-            onSuccess: () => setToast('Plantilla de correo actualizada.'),
-        });
-    };
-
-    const submitLayout = (event: FormEvent) => {
-        event.preventDefault();
         layoutForm.post('/administracion/panel/plantillas-correo/marco', {
             preserveScroll: true,
             forceFormData: true,
             onSuccess: () => {
-                setToast('Marco institucional actualizado.');
+                templateForm.put(`/administracion/panel/plantillas-correo/${selected.id}`, {
+                    preserveScroll: true,
+                    onSuccess: () => setToast('Plantilla y marco institucional guardados.'),
+                });
                 layoutForm.setData('mail_logo_left', null);
                 layoutForm.setData('mail_logo_right', null);
                 layoutForm.setData('restore_logo_left', false);
@@ -230,67 +177,45 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     };
 
     const onLogoChange = (side: 'left' | 'right', file: File | null) => {
-        if (side === 'left') {
-            layoutForm.setData('mail_logo_left', file);
-            layoutForm.setData('restore_logo_left', false);
-            if (file) setLeftPreview(URL.createObjectURL(file));
-        } else {
-            layoutForm.setData('mail_logo_right', file);
-            layoutForm.setData('restore_logo_right', false);
-            if (file) setRightPreview(URL.createObjectURL(file));
-        }
+        if (!file) return;
+        if (side === 'left') { layoutForm.setData('mail_logo_left', file); layoutForm.setData('restore_logo_left', false); setLeftPreview(URL.createObjectURL(file)); }
+        else { layoutForm.setData('mail_logo_right', file); layoutForm.setData('restore_logo_right', false); setRightPreview(URL.createObjectURL(file)); }
     };
-
     const restoreLogo = (side: 'left' | 'right') => {
-        if (side === 'left') {
-            layoutForm.setData('mail_logo_left', null);
-            layoutForm.setData('restore_logo_left', true);
-            setLeftPreview('/images/logos/upel-logo.png');
-        } else {
-            layoutForm.setData('mail_logo_right', null);
-            layoutForm.setData('restore_logo_right', true);
-            setRightPreview('/images/logos/impm-logo.png');
-        }
+        if (side === 'left') { layoutForm.setData('mail_logo_left', null); layoutForm.setData('restore_logo_left', true); setLeftPreview('/images/logos/upel-logo.png'); }
+        else { layoutForm.setData('mail_logo_right', null); layoutForm.setData('restore_logo_right', true); setRightPreview('/images/logos/impm-logo.png'); }
     };
-
-    const resetOfficialColors = () => {
-        layoutForm.setData('mail_header_bg', DEFAULT_HEADER_BG);
-        layoutForm.setData('mail_accent_color', DEFAULT_ACCENT);
-        layoutForm.setData('mail_button_color', DEFAULT_BUTTON);
-    };
+    const resetOfficialColors = () => { layoutForm.setData('mail_header_bg', DEFAULT_HEADER_BG); layoutForm.setData('mail_accent_color', DEFAULT_ACCENT); layoutForm.setData('mail_button_color', DEFAULT_BUTTON); };
 
     const previewSubject = renderPreview(templateForm.data.subject, SAMPLE_VALUES);
     const previewTitle = renderPreview(templateForm.data.title, SAMPLE_VALUES);
     const previewBody = renderHtmlPreview(templateForm.data.body, SAMPLE_VALUES);
     const previewButton = renderPreview(templateForm.data.button_text || '', SAMPLE_VALUES);
     const previewSubtitleLines = layoutForm.data.mail_header_subtitle.split(/\r?\n/).filter(Boolean);
+    const previewFooter = resolveYearTokens(layoutForm.data.mail_footer_text);
+    const previewCopyright = resolveYearTokens(layoutForm.data.mail_footer_copyright);
 
     const editorHeader = (
         <span className="ql-formats">
+            <select className="ql-header" defaultValue="" aria-label="Encabezado">
+                <option value="1">Encabezado 1</option><option value="2">Encabezado 2</option><option value="3">Encabezado 3</option><option value="">Normal</option>
+            </select>
+            <select className="ql-font" aria-label="Fuente" />
             <button type="button" className="ql-bold" aria-label="Negrita" />
             <button type="button" className="ql-italic" aria-label="Cursiva" />
             <button type="button" className="ql-underline" aria-label="Subrayado" />
-            <select className="ql-header" defaultValue="" aria-label="Encabezado">
-                <option value="1">Encabezado 1</option>
-                <option value="2">Encabezado 2</option>
-                <option value="3">Encabezado 3</option>
-                <option value="">Normal</option>
-            </select>
+            <select className="ql-color" aria-label="Color de texto" />
+            <select className="ql-background" aria-label="Color de fondo" />
             <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
             <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
+            <select className="ql-align" aria-label="Alineación" />
+            <button type="button" className="ql-link" aria-label="Enlace" />
             <button type="button" className="ql-clean" aria-label="Limpiar formato" />
         </span>
     );
 
-    const ColorField = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
-        <div>
-            <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">{label}</label>
-            <div className="flex items-center gap-2">
-                <ColorPicker format="hex" value={value.replace('#', '')} onChange={(e) => onChange(normalizeHex(String(e.value ?? value.replace('#', '')), value))} className="shrink-0" />
-                <input value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm uppercase text-foreground focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-            </div>
-        </div>
-    );
+    const hiddenInput = "absolute inset-0 h-full w-full cursor-pointer opacity-0";
+    const inlineText = "w-full bg-transparent outline-none ring-0 placeholder:text-white/50";
 
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -300,16 +225,11 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
             <PageHeader
                 eyebrow="Configuración"
                 title="Plantillas de correo"
-                description="Diseña visualmente el marco institucional y el contenido de los correos automáticos. Los cambios se aplican a los próximos envíos."
-                actions={
-                    <Link href={adminDashboard().url} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted">
-                        <ArrowLeft className="size-4" />
-                        Volver al panel
-                    </Link>
-                }
+                description="Diseña el correo visualmente: haz clic en logos, textos y botón para editarlos en la misma maqueta."
+                actions={<Link href={adminDashboard().url} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm hover:bg-muted"><ArrowLeft className="size-4" />Volver al panel</Link>}
             />
 
-            <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+            <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
                 <aside className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
                     <p className="px-2 text-[0.66rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Plantillas</p>
                     <div className="mt-3 space-y-1">
@@ -325,140 +245,31 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                     </div>
                 </aside>
 
-                <div className="space-y-6">
-                    <form onSubmit={submitLayout} className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                                <h2 className="font-display text-xl font-bold text-upel-navy dark:text-foreground">Marco institucional</h2>
-                                <p className="mt-1 text-sm text-muted-foreground">Personaliza colores, logos y textos del encabezado/pie para todos los correos.</p>
+                <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="inline-flex rounded-xl border border-border bg-muted/30 p-1 text-xs font-semibold">
+                                <button type="button" onClick={() => setMode('edit')} className={cn('rounded-lg px-4 py-2', mode === 'edit' ? 'bg-white text-upel-navy shadow-sm dark:bg-card dark:text-foreground' : 'text-muted-foreground')}>Editor</button>
+                                <button type="button" onClick={() => setMode('preview')} className={cn('rounded-lg px-4 py-2', mode === 'preview' ? 'bg-white text-upel-navy shadow-sm dark:bg-card dark:text-foreground' : 'text-muted-foreground')}>Vista previa</button>
                             </div>
-                            <button type="button" onClick={resetOfficialColors} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-3 text-xs font-semibold text-foreground hover:bg-muted">
-                                <RotateCcw className="size-3.5" /> Restaurar colores oficiales UPEL
-                            </button>
+                            <label className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+                                <input type="checkbox" checked={templateForm.data.is_active} onChange={(e) => templateForm.setData('is_active', e.target.checked)} className="size-4 rounded border-border text-[#0B2C5F]" />
+                                Plantilla activa
+                            </label>
+                            {selected && <span className="text-xs text-muted-foreground">Editando: <strong className="text-foreground">{selected.name}</strong></span>}
                         </div>
+                        <button type="button" onClick={submitAll as any} disabled={layoutForm.processing || templateForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm hover:bg-[#09224B] disabled:opacity-60">
+                            <Save className="size-4" /> {(layoutForm.processing || templateForm.processing) ? 'Guardando...' : 'Guardar plantilla'}
+                        </button>
+                    </div>
 
-                        <div className="mt-5 grid gap-4 md:grid-cols-3">
-                            <ColorField label="Color de encabezado" value={layoutForm.data.mail_header_bg} onChange={(v) => layoutForm.setData('mail_header_bg', v)} />
-                            <ColorField label="Color de franja / acento" value={layoutForm.data.mail_accent_color} onChange={(v) => layoutForm.setData('mail_accent_color', v)} />
-                            <ColorField label="Color del botón principal" value={layoutForm.data.mail_button_color} onChange={(v) => layoutForm.setData('mail_button_color', v)} />
-                        </div>
-
-                        <div className="mt-5 grid gap-4 md:grid-cols-2">
-                            <div className="rounded-xl border border-border bg-muted/20 p-4">
-                                <p className="text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Logo izquierdo (UPEL)</p>
-                                <div className="mt-3 flex items-center gap-4">
-                                    <div className="flex size-16 items-center justify-center rounded-full bg-white p-2 ring-1 ring-border">
-                                        <img src={leftPreview} alt="Logo izquierdo" className="h-12 w-12 object-contain" />
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">
-                                            <ImagePlus className="size-3.5" /> Reemplazar
-                                            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onLogoChange('left', e.target.files?.[0] ?? null)} />
-                                        </label>
-                                        <button type="button" onClick={() => restoreLogo('left')} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">Restaurar original</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/20 p-4">
-                                <p className="text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Logo derecho (IMPM)</p>
-                                <div className="mt-3 flex items-center gap-4">
-                                    <div className="flex size-16 items-center justify-center rounded-full bg-white p-2 ring-1 ring-border">
-                                        <img src={rightPreview} alt="Logo derecho" className="h-12 w-12 object-contain" />
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">
-                                            <ImagePlus className="size-3.5" /> Reemplazar
-                                            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onLogoChange('right', e.target.files?.[0] ?? null)} />
-                                        </label>
-                                        <button type="button" onClick={() => restoreLogo('right')} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">Restaurar original</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-5 grid gap-4 md:grid-cols-2">
-                            <div>
-                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Título del encabezado</label>
-                                <input value={layoutForm.data.mail_header_title} onChange={(e) => layoutForm.setData('mail_header_title', e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                            </div>
-                            <div>
-                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Copyright</label>
-                                <input value={layoutForm.data.mail_footer_copyright} onChange={(e) => layoutForm.setData('mail_footer_copyright', e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                            </div>
-                            <div className="md:col-span-2">
-                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Subtítulo del encabezado (una línea por fila)</label>
-                                <textarea value={layoutForm.data.mail_header_subtitle} onChange={(e) => layoutForm.setData('mail_header_subtitle', e.target.value)} rows={2} className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                            </div>
-                            <div className="md:col-span-2">
-                                <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Texto del pie</label>
-                                <textarea value={layoutForm.data.mail_footer_text} onChange={(e) => layoutForm.setData('mail_footer_text', e.target.value)} rows={2} className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                            </div>
-                        </div>
-
-                        <div className="mt-6 flex justify-end">
-                            <button type="submit" disabled={layoutForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B] disabled:opacity-60">
-                                <Save className="size-4" />
-                                {layoutForm.processing ? 'Guardando...' : 'Guardar marco institucional'}
-                            </button>
-                        </div>
-                    </form>
-
-                    {selected && (
-                        <form onSubmit={submitTemplate} className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                            <div className="flex flex-wrap items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="font-display text-xl font-bold text-upel-navy dark:text-foreground">{selected.name}</h2>
-                                    <p className="mt-1 text-sm text-muted-foreground">Clave: <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{selected.key}</code></p>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="inline-flex rounded-xl border border-border bg-muted/30 p-1 text-xs font-semibold">
-                                        <button type="button" onClick={() => setMode('edit')} className={cn('rounded-lg px-3 py-1.5', mode === 'edit' ? 'bg-white text-upel-navy shadow-sm dark:bg-card' : 'text-muted-foreground')}>Editar plantilla</button>
-                                        <button type="button" onClick={() => setMode('preview')} className={cn('rounded-lg px-3 py-1.5', mode === 'preview' ? 'bg-white text-upel-navy shadow-sm dark:bg-card' : 'text-muted-foreground')}>Vista previa</button>
-                                    </div>
-                                    <label className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
-                                        <input type="checkbox" checked={templateForm.data.is_active} onChange={(e) => templateForm.setData('is_active', e.target.checked)} className="size-4 rounded border-border text-[#0B2C5F] focus:ring-[#0B2C5F]" />
-                                        Plantilla activa
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div className={cn('mt-5 grid gap-4', mode === 'preview' && 'hidden')}>
-                                <div>
-                                    <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Asunto del correo</label>
-                                    <input ref={subjectRef} value={templateForm.data.subject} onFocus={() => setFocusedField('subject')} onChange={(e) => templateForm.setData('subject', e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                                </div>
-                                <div>
-                                    <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Título principal del correo</label>
-                                    <input ref={titleRef} value={templateForm.data.title} onFocus={() => setFocusedField('title')} onChange={(e) => templateForm.setData('title', e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                                </div>
-                                <div>
-                                    <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Mensaje</label>
-                                    <div className="upel-email-editor" onFocusCapture={() => setFocusedField('body')}>
-                                        <Editor
-                                            value={templateForm.data.body}
-                                            onTextChange={(event: EditorTextChangeEvent) => templateForm.setData('body', event.htmlValue ?? '')}
-                                            onLoad={(quill) => {
-                                                quillRef.current = quill as unknown as typeof quillRef.current;
-                                            }}
-                                            headerTemplate={editorHeader}
-                                            style={{ minHeight: '260px' }}
-                                            className="w-full"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">Texto del botón (opcional)</label>
-                                    <input ref={buttonRef} value={templateForm.data.button_text} onFocus={() => setFocusedField('button_text')} onChange={(e) => templateForm.setData('button_text', e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-upel-blue focus:outline-none focus:ring-2 focus:ring-upel-blue/20" />
-                                </div>
-                            </div>
-
-                            <div className="mt-4">
-                                <p className="mb-2 flex items-center gap-2 text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase">
-                                    <Type className="size-3.5" /> Variables disponibles (clic para insertar)
-                                </p>
+                    {mode === 'edit' && selected && (
+                        <div className="space-y-4">
+                            <div className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
+                                <p className="mb-2 flex items-center gap-2 text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase"><Type className="size-3.5" /> Variables disponibles (clic para insertar en el mensaje)</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {Object.entries(selected.available_variables ?? {}).map(([key, label]) => (
-                                        <button key={key} type="button" onClick={() => insertVariable(key)} title={`Insertar {{${key}}}`} className="inline-flex items-center gap-2 rounded-full border border-upel-blue/20 bg-upel-blue/5 px-3 py-1.5 text-[11px] font-semibold text-upel-blue transition-colors hover:bg-upel-blue/10 dark:text-blue-300">
+                                    {Object.entries({ ...(selected.available_variables ?? {}), anio: 'Año actual' }).map(([key, label]) => (
+                                        <button key={key} type="button" onClick={() => insertVariable(key)} className="inline-flex items-center gap-2 rounded-full border border-upel-blue/20 bg-upel-blue/5 px-3 py-1.5 text-[11px] font-semibold text-upel-blue hover:bg-upel-blue/10 dark:text-blue-300">
                                             <span>{label}</span>
                                             <code className="rounded bg-white/70 px-1.5 py-0.5 text-[10px] text-upel-navy dark:bg-black/20 dark:text-blue-200">{`{{${key}}}`}</code>
                                         </button>
@@ -466,68 +277,106 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 </div>
                             </div>
 
-                            <div className="mt-6 flex justify-end">
-                                <button type="submit" disabled={templateForm.processing} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0B2C5F] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#09224B] disabled:opacity-60">
-                                    <Save className="size-4" />
-                                    {templateForm.processing ? 'Guardando...' : 'Guardar plantilla'}
-                                </button>
-                            </div>
-                        </form>
-                    )}
-
-                    <section className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <h2 className="font-display text-xl font-bold text-upel-navy dark:text-foreground">Vista previa en vivo</h2>
-                                <p className="mt-1 text-sm text-muted-foreground">Así se verá el correo con el marco institucional y datos de ejemplo.</p>
-                            </div>
-                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">Datos de ejemplo</span>
-                        </div>
-
-                        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb]">
-                            <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="border-b-4 px-6 py-6 text-center">
-                                <div className="mx-auto flex max-w-xl items-center justify-center gap-4">
-                                    <div className="flex size-14 items-center justify-center rounded-full bg-white p-1.5 shadow-sm">
-                                        <img src={leftPreview} alt="UPEL" className="h-10 w-10 object-contain" />
+                            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
+                                {/* EN: Editable banner / ES: Banner editable */}
+                                <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="relative border-b-4 px-6 py-6 text-center">
+                                    <div className="absolute right-3 top-3 flex flex-wrap items-center gap-2 rounded-xl bg-black/15 px-2 py-1.5 backdrop-blur-sm">
+                                        <span className="flex items-center gap-1 text-[10px] font-semibold text-white/90"><Palette className="size-3" />Fondo</span>
+                                        <ColorPicker format="hex" value={layoutForm.data.mail_header_bg.replace('#', '')} onChange={(e) => layoutForm.setData('mail_header_bg', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_header_bg))} />
+                                        <span className="ml-1 text-[10px] font-semibold text-white/90">Franja</span>
+                                        <ColorPicker format="hex" value={layoutForm.data.mail_accent_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_accent_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_accent_color))} />
+                                        <span className="ml-1 text-[10px] font-semibold text-white/90">Botón</span>
+                                        <ColorPicker format="hex" value={layoutForm.data.mail_button_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_button_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_button_color))} />
+                                        <button type="button" onClick={resetOfficialColors} title="Restaurar colores oficiales" className="ml-1 inline-flex items-center rounded-lg bg-white/15 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/25"><RotateCcw className="mr-1 size-3" />Oficiales</button>
                                     </div>
-                                    <div className="text-center">
-                                        <div className="text-2xl font-extrabold tracking-wide text-white">{layoutForm.data.mail_header_title || 'UPEL - IMPM'}</div>
-                                        <div className="mt-2 text-[10px] font-semibold uppercase leading-relaxed tracking-[0.04em] text-[#D7E4F5]">
-                                            {previewSubtitleLines.map((line, index) => (
-                                                <div key={index}>{line}</div>
-                                            ))}
+
+                                    <div className="mx-auto flex max-w-2xl items-center justify-center gap-4 pt-8 sm:pt-0">
+                                        <div className="group relative flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-1.5 shadow-sm ring-2 ring-transparent hover:ring-white/70">
+                                            <img src={leftPreview} alt="UPEL" className="h-11 w-11 object-contain" />
+                                            <input ref={leftLogoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className={hiddenInput} onChange={(e) => onLogoChange('left', e.target.files?.[0] ?? null)} title="Clic para cambiar logo UPEL" />
+                                            <span className="pointer-events-none absolute -bottom-5 whitespace-nowrap text-[9px] font-semibold text-white/70 opacity-0 group-hover:opacity-100">Cambiar logo</span>
+                                        </div>
+                                        <div className="min-w-0 text-center">
+                                            <input value={layoutForm.data.mail_header_title} onChange={(e) => layoutForm.setData('mail_header_title', e.target.value)} className={cn(inlineText, 'text-center text-2xl font-extrabold tracking-wide text-white')} placeholder="UPEL - IMPM" />
+                                            <textarea value={layoutForm.data.mail_header_subtitle} onChange={(e) => layoutForm.setData('mail_header_subtitle', e.target.value)} rows={2} className={cn(inlineText, 'mt-2 resize-none text-center text-[10px] font-semibold uppercase leading-relaxed tracking-[0.04em] text-[#D7E4F5]')} placeholder="Subtítulo institucional" />
+                                        </div>
+                                        <div className="group relative flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-1.5 shadow-sm ring-2 ring-transparent hover:ring-white/70">
+                                            <img src={rightPreview} alt="IMPM" className="h-11 w-11 object-contain" />
+                                            <input ref={rightLogoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className={hiddenInput} onChange={(e) => onLogoChange('right', e.target.files?.[0] ?? null)} title="Clic para cambiar logo IMPM" />
+                                            <span className="pointer-events-none absolute -bottom-5 whitespace-nowrap text-[9px] font-semibold text-white/70 opacity-0 group-hover:opacity-100">Cambiar logo</span>
                                         </div>
                                     </div>
-                                    <div className="flex size-14 items-center justify-center rounded-full bg-white p-1.5 shadow-sm">
-                                        <img src={rightPreview} alt="IMPM" className="h-10 w-10 object-contain" />
+                                    <div className="mt-3 flex justify-center gap-2">
+                                        <button type="button" onClick={() => restoreLogo('left')} className="text-[10px] font-semibold text-white/70 underline underline-offset-2 hover:text-white">Restaurar logo UPEL</button>
+                                        <span className="text-white/40">·</span>
+                                        <button type="button" onClick={() => restoreLogo('right')} className="text-[10px] font-semibold text-white/70 underline underline-offset-2 hover:text-white">Restaurar logo IMPM</button>
+                                    </div>
+                                </div>
+
+                                <div className="px-4 py-6 sm:px-8">
+                                    <div className="mx-auto max-w-2xl rounded-md bg-white px-8 py-8 shadow-sm ring-1 ring-slate-200">
+                                        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                                            <span className="shrink-0">Asunto:</span>
+                                            <input value={templateForm.data.subject} onFocus={() => setFocusedField('subject')} onChange={(e) => templateForm.setData('subject', e.target.value)} className="w-full bg-transparent text-[11px] font-bold uppercase tracking-wider text-muted-foreground outline-none placeholder:text-slate-300" placeholder="Asunto del correo" />
+                                        </div>
+
+                                        <input value={templateForm.data.title} onFocus={() => setFocusedField('title')} onChange={(e) => templateForm.setData('title', e.target.value)} className="mt-3 w-full bg-transparent text-2xl font-extrabold outline-none placeholder:text-slate-300" style={{ color: layoutForm.data.mail_header_bg }} placeholder="Título principal del correo" />
+
+                                        <div className="upel-email-editor mt-4" onFocusCapture={() => setFocusedField('body')}>
+                                            <Editor
+                                                value={templateForm.data.body}
+                                                onTextChange={(event: EditorTextChangeEvent) => templateForm.setData('body', event.htmlValue ?? '')}
+                                                onLoad={(quill) => { quillRef.current = quill; }}
+                                                headerTemplate={editorHeader}
+                                                style={{ minHeight: '260px' }}
+                                                className="w-full"
+                                            />
+                                        </div>
+
+                                        <div className="mt-6">
+                                            <div className="inline-flex min-w-[180px] items-center rounded-md px-4 py-3" style={{ backgroundColor: layoutForm.data.mail_button_color }}>
+                                                <input value={templateForm.data.button_text} onFocus={() => setFocusedField('button_text')} onChange={(e) => templateForm.setData('button_text', e.target.value)} className="w-full bg-transparent text-center text-sm font-bold text-white outline-none placeholder:text-white/60" placeholder="Texto del botón (opcional)" />
+                                            </div>
+                                            <p className="mt-2 text-[11px] text-muted-foreground">Haz clic en el botón para editar su etiqueta.</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="mx-auto mt-6 max-w-2xl px-4 text-center">
+                                        <textarea value={layoutForm.data.mail_footer_text} onChange={(e) => layoutForm.setData('mail_footer_text', e.target.value)} rows={2} className="w-full resize-none bg-transparent text-center text-xs leading-6 text-slate-500 outline-none" placeholder="Texto del pie" />
+                                        <input value={layoutForm.data.mail_footer_copyright} onChange={(e) => layoutForm.setData('mail_footer_copyright', e.target.value)} className="mt-1 w-full bg-transparent text-center text-xs leading-6 text-slate-500 outline-none" placeholder="© {{anio}} UPEL - IMPM. Todos los derechos reservados." />
+                                        <p className="mt-2 text-[10px] text-slate-400">Usa <code>{'{{anio}}'}</code> para que el año se actualice automáticamente.</p>
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    )}
 
+                    {mode === 'preview' && (
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
+                            <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="border-b-4 px-6 py-6 text-center">
+                                <div className="mx-auto flex max-w-xl items-center justify-center gap-4">
+                                    <div className="flex size-14 items-center justify-center rounded-full bg-white p-1.5 shadow-sm"><img src={leftPreview} alt="UPEL" className="h-10 w-10 object-contain" /></div>
+                                    <div className="text-center">
+                                        <div className="text-2xl font-extrabold tracking-wide text-white">{layoutForm.data.mail_header_title || 'UPEL - IMPM'}</div>
+                                        <div className="mt-2 text-[10px] font-semibold uppercase leading-relaxed tracking-[0.04em] text-[#D7E4F5]">{previewSubtitleLines.map((line, i) => <div key={i}>{line}</div>)}</div>
+                                    </div>
+                                    <div className="flex size-14 items-center justify-center rounded-full bg-white p-1.5 shadow-sm"><img src={rightPreview} alt="IMPM" className="h-10 w-10 object-contain" /></div>
+                                </div>
+                            </div>
                             <div className="px-4 py-6 sm:px-8">
                                 <div className="mx-auto max-w-xl rounded-md bg-white px-8 py-8 shadow-sm ring-1 ring-slate-200">
                                     <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Asunto: {previewSubject || '—'}</p>
                                     <h3 className="mt-3 text-2xl font-extrabold" style={{ color: layoutForm.data.mail_header_bg }}>{previewTitle || 'Título del correo'}</h3>
-                                    <div
-                                        className="mt-4 text-[15px] leading-7 text-slate-700 [&_a]:text-upel-blue [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_ul]:list-disc"
-                                        dangerouslySetInnerHTML={{ __html: previewBody || '<p>Escribe el mensaje para ver la vista previa.</p>' }}
-                                    />
-                                    {previewButton.trim() !== '' && (
-                                        <div className="mt-6">
-                                            <span className="inline-flex rounded-md px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: layoutForm.data.mail_button_color }}>
-                                                {previewButton}
-                                            </span>
-                                        </div>
-                                    )}
+                                    <div className="mt-4 text-[15px] leading-7 text-slate-700 [&_a]:text-upel-blue [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_ul]:list-disc" dangerouslySetInnerHTML={{ __html: previewBody || '<p>Escribe el mensaje para ver la vista previa.</p>' }} />
+                                    {previewButton.trim() !== '' && <div className="mt-6"><span className="inline-flex rounded-md px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: layoutForm.data.mail_button_color }}>{previewButton}</span></div>}
                                 </div>
-
                                 <div className="mx-auto mt-6 max-w-xl px-4 text-center">
-                                    <p className="text-xs leading-6 text-slate-500">{layoutForm.data.mail_footer_text}</p>
-                                    <p className="mt-2 text-xs leading-6 text-slate-500">{layoutForm.data.mail_footer_copyright}</p>
+                                    <p className="text-xs leading-6 text-slate-500">{previewFooter}</p>
+                                    <p className="mt-2 text-xs leading-6 text-slate-500">{previewCopyright}</p>
                                 </div>
                             </div>
                         </div>
-                    </section>
+                    )}
                 </div>
             </div>
         </div>

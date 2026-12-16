@@ -32,7 +32,7 @@ class EmailTemplateSeeder extends Seeder
             'mail_header_subtitle' => "Universidad Pedagógica Experimental Libertador\nInstituto de Mejoramiento Profesional del Magisterio",
             'mail_header_bg' => '#0B2C5F',
             'mail_footer_text' => 'Este es un mensaje automático generado por la Plataforma Académica UPEL - IMPM. Por favor, no responda directamente a este correo.',
-            'mail_footer_copyright' => '© {{year}} UPEL - IMPM. Todos los derechos reservados.',
+            'mail_footer_copyright' => '© {{anio}} UPEL - IMPM. Todos los derechos reservados.',
         ];
 
         foreach ($defaults as $key => $value) {
@@ -62,7 +62,7 @@ class EmailTemplateSeeder extends Seeder
                 'name' => 'Actualización de trámite estudiantil',
                 'subject' => 'Tu trámite {{codigo}} fue actualizado',
                 'title' => 'Actualización de tu trámite',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Control de Estudios {{accion}} tu solicitud de {{tramite}} ({{codigo}}).</p><p>{{linea_estado}}</p><p>{{detalle_extra}}</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Control de Estudios {{accion}} tu solicitud de {{tramite}} (<strong>{{codigo}}</strong>).</p><p>{{linea_estado}}</p><p>{{detalle_extra}}</p>',
                 'button_text' => 'Ver mis trámites',
                 'available_variables' => [
                     'estudiante' => 'Nombre del estudiante',
@@ -82,7 +82,7 @@ class EmailTemplateSeeder extends Seeder
                 'name' => 'Preinscripción recibida',
                 'subject' => 'Recibimos tu solicitud de preinscripción - {{codigo}}',
                 'title' => 'Solicitud recibida',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Recibimos tu solicitud de preinscripción para la carrera de {{carrera}} en la modalidad {{modalidad}}.</p><p><strong>Código de aspirante:</strong> {{codigo}}</p><p>Guarda este código como referencia de tu expediente. Para consultar el estado solo necesitas el correo y la cédula con los que te registraste.</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Recibimos tu solicitud de preinscripción para la carrera de {{carrera}} en la modalidad {{modalidad}}.</p><p><strong>Código de aspirante:</strong> <strong>{{codigo}}</strong></p><p>Guarda este código como referencia de tu expediente. Para consultar el estado solo necesitas el correo y la cédula con los que te registraste.</p>',
                 'button_text' => 'Consultar mi solicitud',
                 'available_variables' => [
                     'estudiante' => 'Nombre completo del aspirante',
@@ -95,9 +95,9 @@ class EmailTemplateSeeder extends Seeder
             [
                 'key' => 'admission_approved',
                 'name' => 'Admisión aprobada',
-                'subject' => 'Tu solicitud {{codigo}} fue aprobada',
+                'subject' => 'Tu solicitud <strong>{{codigo}}</strong> fue aprobada',
                 'title' => 'Actualización de tu solicitud',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud {{codigo}} pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p>{{observacion}}</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud <strong>{{codigo}}</strong> pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p>{{observacion}}</p>',
                 'button_text' => 'Ver mi solicitud',
                 'available_variables' => [
                     'estudiante' => 'Nombre completo del aspirante',
@@ -114,9 +114,9 @@ class EmailTemplateSeeder extends Seeder
             [
                 'key' => 'admission_rejected',
                 'name' => 'Admisión rechazada / con observaciones',
-                'subject' => 'Tu solicitud {{codigo}} tiene una actualización',
+                'subject' => 'Tu solicitud <strong>{{codigo}}</strong> tiene una actualización',
                 'title' => 'Actualización de tu solicitud',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud {{codigo}} pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p><strong>Observación del equipo de admisión:</strong><br>{{observacion}}</p><p><strong>Documentos pendientes:</strong><br>{{documentos_pendientes}}</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud <strong>{{codigo}}</strong> pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p><strong>Observación del equipo de admisión:</strong><br>{{observacion}}</p><p><strong>Documentos pendientes:</strong><br>{{documentos_pendientes}}</p>',
                 'button_text' => 'Ver mi solicitud',
                 'available_variables' => [
                     'estudiante' => 'Nombre completo del aspirante',
@@ -133,9 +133,9 @@ class EmailTemplateSeeder extends Seeder
             [
                 'key' => 'admission_status_changed',
                 'name' => 'Cambio de estado de admisión (general)',
-                'subject' => 'Tu solicitud {{codigo}} está {{estado_nuevo}}',
+                'subject' => 'Tu solicitud <strong>{{codigo}}</strong> está {{estado_nuevo}}',
                 'title' => 'Actualización de tu solicitud',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud {{codigo}} pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p>{{observacion}}</p><p><strong>Documentos pendientes:</strong><br>{{documentos_pendientes}}</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud <strong>{{codigo}}</strong> pasó de {{estado_anterior}} a {{estado_nuevo}}.</p><p>{{descripcion_estado}}</p><p>{{observacion}}</p><p><strong>Documentos pendientes:</strong><br>{{documentos_pendientes}}</p>',
                 'button_text' => 'Ver mi solicitud',
                 'available_variables' => [
                     'estudiante' => 'Nombre completo del aspirante',
@@ -154,7 +154,7 @@ class EmailTemplateSeeder extends Seeder
                 'name' => 'Cuenta de estudiante creada',
                 'subject' => '¡Bienvenido a la UPEL! Tus datos de acceso',
                 'title' => '¡Bienvenido a la UPEL!',
-                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud {{codigo}} fue aprobada y ya creamos tu cuenta de estudiante en el campus virtual.</p><p><strong>Correo de acceso:</strong> {{correo}}<br><strong>Contraseña inicial:</strong> {{contrasena}}<br><strong>Carrera:</strong> {{carrera}}<br><strong>Código de estudiante:</strong> {{codigo_estudiante}}<br><strong>Período de ingreso:</strong> {{periodo_ingreso}}</p><p>Ingresa al portal de estudiantes con tu correo y la contraseña inicial indicada. La primera vez te pediremos definir una contraseña personal.</p>',
+                'body' => '<p>Hola {{estudiante}}:</p><p>Tu solicitud <strong>{{codigo}}</strong> fue aprobada y ya creamos tu cuenta de estudiante en el campus virtual.</p><p><strong>Correo de acceso:</strong> {{correo}}<br><strong>Contraseña inicial:</strong> {{contrasena}}<br><strong>Carrera:</strong> {{carrera}}<br><strong>Código de estudiante:</strong> {{codigo_estudiante}}<br><strong>Período de ingreso:</strong> {{periodo_ingreso}}</p><p>Ingresa al portal de estudiantes con tu correo y la contraseña inicial indicada. La primera vez te pediremos definir una contraseña personal.</p>',
                 'button_text' => 'Ingresar al campus',
                 'available_variables' => [
                     'estudiante' => 'Nombre del estudiante',

@@ -1,14 +1,17 @@
 @php
     // EN: Footer text is configurable from system_settings (group "mail").
     // ES: El texto del pie es configurable desde system_settings (grupo "mail").
-    $footerText = \App\Models\SystemSetting::get(
+    $year = date('Y');
+    $resolveYear = static fn (string $value): string => (string) preg_replace('/\{\{\s*(?:anio|year)\s*\}\}|©\s*\d{4}|Â©\s*\d{4}/u', '© ' . $year, $value);
+
+    $footerText = $resolveYear((string) \App\Models\SystemSetting::get(
         'mail_footer_text',
-        'Este es un mensaje automático generado por la Plataforma Académica UPEL · IMPM. Por favor, no responda directamente a este correo.',
-    );
-    $footerCopyright = \App\Models\SystemSetting::get(
+        'Este es un mensaje automático generado por la Plataforma Académica UPEL - IMPM. Por favor, no responda directamente a este correo.',
+    ));
+    $footerCopyright = $resolveYear((string) \App\Models\SystemSetting::get(
         'mail_footer_copyright',
-        '© '.date('Y').' UPEL · IMPM. Todos los derechos reservados.',
-    );
+        '© ' . $year . ' UPEL - IMPM. Todos los derechos reservados.',
+    ));
 @endphp
 <tr>
 <td>

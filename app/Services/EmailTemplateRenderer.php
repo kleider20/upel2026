@@ -34,6 +34,12 @@ class EmailTemplateRenderer
             'button_text' => null,
         ], $defaults);
 
+        // EN: Always provide current year. / ES: Siempre provee el año actual.
+        $variables = array_merge([
+            'anio' => date('Y'),
+            'year' => date('Y'),
+        ], $variables);
+
         $template = $this->find($key);
 
         $source = ($template instanceof EmailTemplate && $template->is_active)
