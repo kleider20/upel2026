@@ -9,6 +9,7 @@ use App\Models\CareerOffering;
 use App\Models\Course;
 use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
+use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Services\StudentEnrollmentStatusService;
 use App\Support\AdmissionWindow;
@@ -16,6 +17,7 @@ use App\Support\StudentSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,6 +48,8 @@ class LandingController extends Controller
      */
     public function index(Request $request): Response
     {
+        $selectedCampusId = $this->selectedCampusId($request);
+
         return Inertia::render('landing/index', [
             ...$this->admissionWindowContext(),
             'canEnroll' => $this->enrollmentStatus->windowIsOpen(),
@@ -54,12 +58,13 @@ class LandingController extends Controller
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'masterCampus' => $this->masterCampusPayload(),
             'campuses' => $this->campusOptions(),
-            'initialCampusId' => $this->selectedCampusId($request),
+            'initialCampusId' => $selectedCampusId,
             'careers' => $this->offeredCareers(),
             'teachers' => $this->professors(),
             'heroSlides' => $this->heroSlides(),
             'newsPosts' => $this->newsPosts($request),
             'courses' => $this->courses(),
+            'institutionalStats' => $this->landingStats(),
         ]);
     }
 
@@ -104,6 +109,7 @@ class LandingController extends Controller
             'heroSlides' => $this->heroSlides(),
             'newsPosts' => $this->newsPosts($request),
             'courses' => $this->courses(),
+            'institutionalStats' => $this->landingStats(),
         ]);
     }
 
@@ -123,6 +129,69 @@ class LandingController extends Controller
             'preEnrollmentClosesAt' => $closure['closes_at'],
             'preEnrollmentStatus' => $isOpen ? 'open' : $closure['reason'],
         ];
+    }
+
+    /**
+     * EN: Real landing metrics from the database, cached for 5 minutes.
+     * ES: MǸtricas reales de la landing desde la base de datos, cacheadas por 5 minutos.
+     *
+     * @return array{global: array{graduates: int, active_students: int, professors: int, campuses: int}, by_campus: array<int, array{graduates: int, active_students: int, professors: int, campuses: int}>}
+     */
+    private function landingStats(): array
+    {
+        return Cache::remember('landing.stats.v1', now()->addMinutes(5), function (): array {
+            $activeCampuses = (int) Campus::query()
+                ->where('is_active', true)
+                ->count();
+
+            $graduatesByCampus = StudentProfile::query()
+                ->where('status', 'egresado')
+                ->whereNotNull('campus_id')
+                ->selectRaw('campus_id, count(*) as aggregate')
+                ->groupBy('campus_id')
+                ->pluck('aggregate', 'campus_id');
+
+            $activeStudentsByCampus = StudentProfile::query()
+                ->where('status', 'activo')
+                ->whereNotNull('campus_id')
+                ->selectRaw('campus_id, count(*) as aggregate')
+                ->groupBy('campus_id')
+                ->pluck('aggregate', 'campus_id');
+
+            $professorsByCampus = ProfessorProfile::query()
+                ->whereNotNull('campus_id')
+                ->selectRaw('campus_id, count(*) as aggregate')
+                ->groupBy('campus_id')
+                ->pluck('aggregate', 'campus_id');
+
+            $campusIds = Campus::query()
+                ->where('is_active', true)
+                ->where('is_master', false)
+                ->pluck('id');
+
+            $byCampus = [];
+
+            foreach ($campusIds as $campusId) {
+                $id = (int) $campusId;
+
+                $byCampus[$id] = [
+                    'graduates' => (int) ($graduatesByCampus[$id] ?? 0),
+                    'active_students' => (int) ($activeStudentsByCampus[$id] ?? 0),
+                    'professors' => (int) ($professorsByCampus[$id] ?? 0),
+                    'campuses' => $activeCampuses,
+                ];
+            }
+
+            return [
+                'global' => [
+                    'graduates' => (int) StudentProfile::query()->where('status', 'egresado')->count(),
+                    'active_students' => (int) StudentProfile::query()->where('status', 'activo')->count(),
+                    'professors' => (int) ProfessorProfile::query()->count(),
+                    'campuses' => $activeCampuses,
+                ],
+                'by_campus' => $byCampus,
+            ];
+        });
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\CareerOffering;
 use App\Models\Course;
 use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
+use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Services\CampusContextResolver;
 use Database\Seeders\Careers\AcademicSeeder;
@@ -16,6 +17,7 @@ use Database\Seeders\CurriculaSeeder;
 use Database\Seeders\News\NewsPostSeeder;
 use Database\Seeders\ProfessorsSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the landing page se renderiza con las inscripciones cerradas antes de noviembre', function () {
@@ -607,5 +609,71 @@ test('la página de una carrera incluye a La Guaira en sus sedes ofertantes', fu
             ->has('offeringCampuses.0.offerings', 2)
             ->where('offeringCampuses.0.offerings.0.modality_label', 'Presencial')
             ->where('offeringCampuses.0.offerings.1.modality_label', 'Online')
+        );
+});
+
+test('la landing muestra estadisticas institucionales reales globales y por nucleo', function (): void {
+    Cache::flush();
+
+    $campusA = Campus::query()->create([
+        'code' => 'TST-01',
+        'name' => 'Nucleo Prueba A',
+        'full_name' => 'Nucleo Prueba A',
+        'slug' => 'nucleo-prueba-a',
+        'is_active' => true,
+        'is_master' => false,
+    ]);
+    $campusB = Campus::query()->create([
+        'code' => 'TST-02',
+        'name' => 'Nucleo Prueba B',
+        'full_name' => 'Nucleo Prueba B',
+        'slug' => 'nucleo-prueba-b',
+        'is_active' => true,
+        'is_master' => false,
+    ]);
+    Campus::query()->create([
+        'code' => 'TST-03',
+        'name' => 'Nucleo Inactivo',
+        'full_name' => 'Nucleo Inactivo',
+        'slug' => 'nucleo-inactivo',
+        'is_active' => false,
+        'is_master' => false,
+    ]);
+
+    $career = Career::factory()->create(['campus_id' => $campusA->id]);
+
+    // EN: Graduates / ES: Egresados.
+    StudentProfile::factory()->count(2)->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'egresado']);
+    StudentProfile::factory()->create(['campus_id' => $campusB->id, 'career_id' => $career->id, 'status' => 'egresado']);
+
+    // EN: Active students / ES: Estudiantes activos.
+    StudentProfile::factory()->count(3)->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'activo']);
+    StudentProfile::factory()->create(['campus_id' => $campusB->id, 'career_id' => $career->id, 'status' => 'activo']);
+
+    // EN: Non-active student should not be counted as active. / ES: Un estudiante no activo no debe contarse como activo.
+    StudentProfile::factory()->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'suspendido']);
+
+    // EN: Professors / ES: Profesores.
+    ProfessorProfile::factory()->count(4)->create(['campus_id' => $campusA->id]);
+    ProfessorProfile::factory()->count(2)->create(['campus_id' => $campusB->id]);
+
+    $activeCampuses = Campus::query()->where('is_active', true)->count();
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/index')
+            ->where('institutionalStats.global.graduates', 3)
+            ->where('institutionalStats.global.active_students', 4)
+            ->where('institutionalStats.global.professors', 6)
+            ->where('institutionalStats.global.campuses', $activeCampuses)
+            ->where("institutionalStats.by_campus.{$campusA->id}.graduates", 2)
+            ->where("institutionalStats.by_campus.{$campusA->id}.active_students", 3)
+            ->where("institutionalStats.by_campus.{$campusA->id}.professors", 4)
+            ->where("institutionalStats.by_campus.{$campusA->id}.campuses", $activeCampuses)
+            ->where("institutionalStats.by_campus.{$campusB->id}.graduates", 1)
+            ->where("institutionalStats.by_campus.{$campusB->id}.active_students", 1)
+            ->where("institutionalStats.by_campus.{$campusB->id}.professors", 2)
+            ->where("institutionalStats.by_campus.{$campusB->id}.campuses", $activeCampuses)
         );
 });

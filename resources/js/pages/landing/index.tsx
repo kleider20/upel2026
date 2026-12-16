@@ -12,7 +12,7 @@ import { LandingErrorBoundary } from '@/components/landing/landing-error-boundar
 import { Navbar } from '@/components/landing/navbar';
 import { News } from '@/components/landing/news';
 import { OnlineMode } from '@/components/landing/online-mode';
-import { StatsBand } from '@/components/landing/stats-band';
+import { StatsBand, type InstitutionalStats } from '@/components/landing/stats-band';
 import { Teachers } from '@/components/landing/teachers';
 import type { LandingCareer } from '@/data/careers';
 import {
@@ -26,6 +26,11 @@ import type { NewsItem } from '@/data/news';
 import { useSelectedCampus } from '@/hooks/use-selected-campus';
 import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import type { LandingTeacher } from '@/data/teachers';
+
+type LandingStatsPayload = {
+    global: InstitutionalStats;
+    by_campus: Record<string, InstitutionalStats>;
+};
 
 type LandingProps = {
     canRegister: boolean;
@@ -43,6 +48,7 @@ type LandingProps = {
     heroSlides: HeroSlide[];
     newsPosts: NewsItem[];
     courses: Course[];
+    institutionalStats?: LandingStatsPayload | null;
 };
 
 /**
@@ -63,6 +69,7 @@ export default function LandingIndex({
     heroSlides,
     newsPosts,
     courses,
+    institutionalStats = null,
 }: LandingProps) {
     const navigate = (url: string) => router.visit(url);
     const { selectedCampusId, selectedCampus, selectCampus } =
@@ -71,6 +78,23 @@ export default function LandingIndex({
 
     const contactCampus: CampusContact | undefined =
         selectedCampus ?? masterCampus ?? undefined;
+
+    // EN: Pick real stats for the selected campus, or global when none is selected.
+    // ES: Usa estadísticas reales de la sede seleccionada, o globales si no hay sede.
+    const visibleStats = useMemo(() => {
+        if (institutionalStats === null) {
+            return null;
+        }
+
+        if (selectedCampusId !== null) {
+            return (
+                institutionalStats.by_campus[String(selectedCampusId)] ??
+                institutionalStats.global
+            );
+        }
+
+        return institutionalStats.global;
+    }, [institutionalStats, selectedCampusId]);
 
     const visibleCareers = useMemo(
         () =>
@@ -153,7 +177,7 @@ export default function LandingIndex({
                 <LandingErrorBoundary>
                     <main id="contenido">
                         <HeroSlider slides={heroSlides} />
-                        <StatsBand />
+                        <StatsBand stats={visibleStats} />
                         <About />
                         <Careers
                             careers={visibleCareers}
