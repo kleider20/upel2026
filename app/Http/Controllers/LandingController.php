@@ -143,19 +143,24 @@ class LandingController extends Controller
             return [
                 // EN: Total graduates across the whole institution. / ES: Total de egresados en toda la institución.
                 'graduates' => (int) StudentProfile::query()
+                    ->withoutGlobalScopes()
                     ->whereIn('status', ['egresado', 'graduado'])
                     ->count(),
 
                 // EN: Total active students across the whole institution. / ES: Total de estudiantes activos en toda la institución.
                 'active_students' => (int) StudentProfile::query()
+                    ->withoutGlobalScopes()
                     ->whereIn('status', ['is_active', 'activo'])
                     ->count(),
 
                 // EN: Total professors across the whole institution. / ES: Total de profesores en toda la institución.
-                'professors' => (int) ProfessorProfile::query()->count(),
+                'professors' => (int) ProfessorProfile::query()
+                    ->withoutGlobalScopes()
+                    ->count(),
 
                 // EN: Total active campuses across the whole institution. / ES: Total de institutos y núcleos activos en toda la institución.
                 'campuses' => (int) Campus::query()
+                    ->withoutGlobalScopes()
                     ->where('is_active', true)
                     ->count(),
             ];
