@@ -6,8 +6,11 @@ use App\Enums\Role;
 use App\Services\CampusContextResolver;
 use App\Services\CampusService;
 use App\Services\DatabaseManagerService;
+use App\Services\EmailTemplateRenderer;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -37,6 +40,42 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // EN: Render password reset mail from the editable DB template while keeping
+        // Laravel's default ResetPassword notification class (tests/flow compatible).
+        // ES: Renderiza el correo de restablecimiento desde la plantilla editable en BD
+        // manteniendo la clase ResetPassword por defecto de Laravel (compatible con tests/flujo).
+        ResetPassword::toMailUsing(function (object $notifiable, string $token): MailMessage {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            $expire = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+            $variables = [
+                'usuario' => (string) ($notifiable->name ?? 'Usuario'),
+                'correo' => (string) $notifiable->getEmailForPasswordReset(),
+                'url_restablecer' => $url,
+                'minutos_expiracion' => (string) $expire,
+            ];
+
+            $resolved = app(EmailTemplateRenderer::class)->resolve('password_reset', $variables, [
+                'subject' => 'Restablecimiento de contraseña - '.config('app.name'),
+                'title' => 'Restablecer contraseña',
+                'body' => "Hola {{usuario}}:\n\nRecibimos una solicitud para restablecer la contraseña de tu cuenta en la Plataforma Académica UPEL.\n\nEste enlace vence en {{minutos_expiracion}} minutos. Si no solicitaste este cambio, puedes ignorar este mensaje.",
+                'button_text' => 'Restablecer contraseña',
+            ]);
+
+            return (new MailMessage)
+                ->subject($resolved['subject'])
+                ->markdown('mail.templates.generic', [
+                    'title' => $resolved['title'],
+                    'body' => $resolved['body'],
+                    'buttonText' => $resolved['button_text'],
+                    'buttonUrl' => $url,
+                    'subcopy' => 'Si tienes problemas con el botón, copia y pega este enlace en tu navegador: '.$url,
+                ]);
+        });
 
         // EN: Embed official logos as CID attachments for every outgoing HTML mail.
         // ES: Inserta los logos oficiales como adjuntos CID en todo correo HTML saliente.

@@ -27,6 +27,7 @@ class CoreSeeder extends Seeder
             StatesSeeder::class,
             CampusesSeeder::class,
             PregradoSeeder::class,
+            EmailTemplateSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

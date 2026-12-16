@@ -305,6 +305,12 @@ export const adminNav: NavConfig = [
                 'settings',
             ),
             item(
+                'Plantillas de correo',
+                '/administracion/panel/plantillas-correo',
+                'settings.manage',
+                'mail',
+            ),
+            item(
                 'Gestión de base de datos',
                 databaseManagerIndex(),
                 'settings.manage',

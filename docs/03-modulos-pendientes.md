@@ -170,11 +170,13 @@ ambos portales se refrescan cada 12 s mientras la pestaña está visible
 (`use-realtime-badges.ts`). El portal administrativo ya tiene una campana, badges en el menú y en el
 listado de estudiantes y un panel en el dashboard para las solicitudes de revisión que los
 estudiantes envían desde su perfil (documentos recargados), sin persistir un historial de
-avisos leídos.
+avisos leídos. Las plantillas de correo y el marco institucional (encabezado/pie) ya son
+configurables desde BD con editor y vista previa (`/administracion/panel/plantillas-correo`);
+ver módulo 16 en `02-modulos-actuales.md`.
 **Falta:**
 
-- Plantillas institucionales para el resto de eventos (bienvenida, notas publicadas, pago
-  recibido, trámite listo).
+- Plantillas/eventos adicionales para notas publicadas y pagos recibidos (el editor ya permite
+  crear/ajustar plantillas existentes).
 - Ampliar el centro de avisos a otros eventos (notas y pagos, además de trámites y horario).
 - Preferencias de notificación por usuario.
 - Cola de trabajos dedicada para envíos masivos.

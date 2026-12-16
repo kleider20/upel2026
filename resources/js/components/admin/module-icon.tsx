@@ -17,6 +17,7 @@ import {
     Newspaper,
     LayoutGrid,
     Library,
+    Mail,
     PlusCircle,
     ShieldAlert,
     ShieldCheck,
@@ -48,6 +49,7 @@ const icons: Record<string, LucideIcon> = {
     'hard-drive': HardDrive,
     'folder-archive': FolderArchive,
     'folder-open': FolderOpen,
+    mail: Mail,
     settings: Settings,
 };
 

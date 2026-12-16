@@ -261,7 +261,7 @@ test('resolving a procedure notifies the student in the database and clears the 
 
     expect($notification->data['title'])->toBe('Trámite estudiantil atendido')
         ->and($notification->data['message'])
-        ->toBe('Control de Estudios aprobó tu solicitud Constancia de estudios ('.$procedure->tracking_code.').')
+        ->toBe('Control de Estudios aprobó tu solicitud Constancia de estudios ('.$procedure->tracking_code.'). Tu solicitud pasó de Pendiente a Aprobado.')
         ->and($notification->data['destination'])->toBe('tramites');
 
     $this->actingAs($student)

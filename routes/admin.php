@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminCampusController;
 use App\Http\Controllers\Admin\AdminProcedureController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DatabaseManagerController;
+use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\FileBackupController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\AdminAdmissionController;
@@ -240,6 +241,13 @@ Route::prefix('administracion')->group(function () {
             Route::middleware('permission:settings.manage')->group(function () {
                 Route::get('configuracion-sistema', [SystemSettingsController::class, 'index'])->name('system-settings.index');
                 Route::put('configuracion-sistema/sede', [SystemSettingsController::class, 'updateCampus'])->name('system-settings.campus.update');
+
+                // EN: Email templates editor (DB-backed). Static routes before dynamic.
+                // ES: Editor de plantillas de correo (en BD). Rutas estáticas antes que dinámicas.
+                Route::get('plantillas-correo', [EmailTemplateController::class, 'index'])->name('email-templates.index');
+                Route::put('plantillas-correo/marco', [EmailTemplateController::class, 'updateLayout'])->name('email-templates.layout.update');
+                Route::put('plantillas-correo/{emailTemplate}', [EmailTemplateController::class, 'update'])->name('email-templates.update');
+
                 Route::get('gestor-base-datos', [DatabaseManagerController::class, 'index'])->name('database-manager.index');
                 Route::put('gestor-base-datos/cambiar', [DatabaseManagerController::class, 'switchDatabase'])->name('database-manager.switch');
                 Route::post('gestor-base-datos/verificar-salud', [DatabaseManagerController::class, 'checkHealth'])->name('database-manager.check-health');

@@ -45,6 +45,7 @@ class DatabaseSeeder extends Seeder
             ProfessorsSeeder::class,
             HighSchoolsSeeder::class,
             AdmissionSeeder::class,
+            EmailTemplateSeeder::class,
         ]);
     }
 }

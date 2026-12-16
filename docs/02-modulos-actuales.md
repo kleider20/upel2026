@@ -1528,3 +1528,36 @@ sus propios permisos.
   adjunto, la secuencia de códigos, el aislamiento entre estudiantes, la resolución
   filtrada por sede, la emisión del PDF en `constancias/`, la auditoría, el correo y la
   descarga segura del documento.
+
+## 26. Plantillas de correo configurables y marco institucional (16 de diciembre de 2026)
+
+**Ruta:** `GET /administracion/panel/plantillas-correo` (`admin.email-templates.index`),
+`PUT /administracion/panel/plantillas-correo/marco` (`admin.email-templates.layout.update`),
+`PUT /administracion/panel/plantillas-correo/{emailTemplate}` (`admin.email-templates.update`).
+**Controlador:** `App\Http\Controllers\Admin\EmailTemplateController`
+**Página:** `resources/js/pages/admin/email-templates/index.tsx`
+**Servicio:** `App\Services\EmailTemplateRenderer`
+
+- Tabla `email_templates` (`key` único, `name`, `subject`, `title`, `body`, `button_text`,
+  `available_variables` JSON, `is_active`) persistente en BD; modelo `App\Models\EmailTemplate`
+  con caché corta invalidada al guardar.
+- El marco institucional del correo se configura en `system_settings` (grupo `mail`):
+  `mail_header_title`, `mail_header_subtitle`, `mail_header_bg`, `mail_footer_text`,
+  `mail_footer_copyright`. Los logos oficiales UPEL/IMPM se mantienen fijos por CID inline en
+  `resources/views/vendor/mail/html/header.blade.php` y `footer.blade.php`.
+- `EmailTemplateRenderer` resuelve la plantilla por `key`, aplica fallback seguro a valores por
+  defecto y reemplaza variables `{{variable}}` escapando el contenido del usuario.
+- Plantillas iniciales (seeder idempotente `Database\Seeders\EmailTemplateSeeder`, invocado desde
+  `CoreSeeder` y `DatabaseSeeder`): `procedure_status_changed`, `admission_received`,
+  `admission_approved`, `admission_rejected`, `admission_status_changed`,
+  `student_account_created`, `password_reset`.
+- Conectadas a correo real: `App\Mail\AdmissionReceived`, `App\Mail\AdmissionStatusChanged`,
+  `App\Mail\AdmissionConverted`, `App\Mail\ProcedureRequestStatusChanged` y
+  `App\Notifications\ResetPasswordNotification` (Usuario `sendPasswordResetNotification`).
+  La notificación de trámite evita mostrar "pasó de Aprobado a Aprobado" cuando el estado no
+  cambia (solo se adjunta/actualiza constancia oficial).
+- Editor administrativo con chips de variables clicables e inserción en el campo activo, vista
+  previa en vivo (encabezado azul UPEL con logos, contenedor blanco y pie institucional) y
+  guardado con `ToastBanner`. Menú: **Sistema → Plantillas de correo** (`settings.manage`).
+- **Pruebas:** `tests/Feature/AdminEmailTemplateTest.php` cubre acceso/permiso, edición de
+  plantilla y marco, escape de variables en el renderer y el caso de estado de trámite sin cambio.
