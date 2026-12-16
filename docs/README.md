@@ -17,6 +17,14 @@ Universidad Pedagógica Experimental Libertador (UPEL).
 | [`08-esquema-bd-y-seeders.md`](./08-esquema-bd-y-seeders.md) | Esquema real completo de BD (tablas/columnas/índices/FKs), modelos/relaciones, seeders, factories y traits. |
 | [`09-arquitectura-archivos-y-controladores.md`](./09-arquitectura-archivos-y-controladores.md) | Árbol completo de archivos, controladores/métodos, requests/services/middleware/support/enums/mail/commands y mapa completo de rutas. |
 
+### Carpeta `auditoria/` — estudio de arquitectura frontend (solo análisis)
+
+| Archivo | Contenido |
+| --- | --- |
+| [`auditoria/01-diagnostico-y-viabilidad-hooks.md`](./auditoria/01-diagnostico-y-viabilidad-hooks.md) | Estado actual de hooks, layouts, sidebars y permisos compartidos; duplicaciones y evaluación de viabilidad (stack real: Laravel 13, Inertia v3, React 19, Spatie Permission 8). |
+| [`auditoria/02-arquitectura-access-y-sidebar-unificada.md`](./auditoria/02-arquitectura-access-y-sidebar-unificada.md) | Diseño técnico de `useAccess()` y `useNavFilter(navConfig)`: contratos, convivencia de portales y badges dinámicos. |
+| [`auditoria/03-catalogo-hooks-dominio-y-plan-fases.md`](./auditoria/03-catalogo-hooks-dominio-y-plan-fases.md) | Catálogo de hooks de dominio propuestos, consolidación backend opcional y plan por fases (sin ejecutar código hasta aprobación). |
+
 ## Convenciones vigentes (verificadas)
 
 - Identificadores internos en **inglés** (clases, métodos, rutas internas `->name()`, columnas/tablas de sede/geografía, seeders).
