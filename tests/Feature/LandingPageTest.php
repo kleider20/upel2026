@@ -647,8 +647,8 @@ test('la landing muestra estadisticas institucionales globales reales de toda la
     StudentProfile::factory()->create(['campus_id' => $campusB->id, 'career_id' => $career->id, 'status' => 'egresado']);
 
     // EN: Active students / ES: Estudiantes activos.
-    StudentProfile::factory()->count(3)->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'activo']);
-    StudentProfile::factory()->create(['campus_id' => $campusB->id, 'career_id' => $career->id, 'status' => 'activo']);
+    StudentProfile::factory()->count(3)->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'is_active']);
+    StudentProfile::factory()->create(['campus_id' => $campusB->id, 'career_id' => $career->id, 'status' => 'is_active']);
 
     // EN: Non-active student should not be counted as active. / ES: Un estudiante no activo no debe contarse como activo.
     StudentProfile::factory()->create(['campus_id' => $campusA->id, 'career_id' => $career->id, 'status' => 'suspendido']);

@@ -142,16 +142,22 @@ class LandingController extends Controller
         return Cache::remember('landing.institutional_stats', now()->addMinutes(5), function (): array {
             return [
                 // EN: Total graduates across the whole institution. / ES: Total de egresados en toda la institución.
-                'graduates' => (int) StudentProfile::query()->where('status', 'egresado')->count(),
+                'graduates' => (int) StudentProfile::query()
+                    ->whereIn('status', ['egresado', 'graduado'])
+                    ->count(),
 
                 // EN: Total active students across the whole institution. / ES: Total de estudiantes activos en toda la institución.
-                'active_students' => (int) StudentProfile::query()->where('status', 'activo')->count(),
+                'active_students' => (int) StudentProfile::query()
+                    ->whereIn('status', ['is_active', 'activo'])
+                    ->count(),
 
-                // EN: Total active professors across the whole institution. / ES: Total de profesores activos en toda la institución.
+                // EN: Total professors across the whole institution. / ES: Total de profesores en toda la institución.
                 'professors' => (int) ProfessorProfile::query()->count(),
 
                 // EN: Total active campuses across the whole institution. / ES: Total de institutos y núcleos activos en toda la institución.
-                'campuses' => (int) Campus::query()->where('is_active', true)->count(),
+                'campuses' => (int) Campus::query()
+                    ->where('is_active', true)
+                    ->count(),
             ];
         });
     }
