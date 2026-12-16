@@ -130,7 +130,7 @@ class AdminCurriculumController extends Controller
                 'subjects_count' => $career->subjects->count(),
                 'credits_total' => $career->subjects->sum('credits'),
             ],
-            'curricula' => $this->curriculum($career->subjects),
+            'curriculum' => $this->curriculum($career->subjects),
             'can_manage' => $request->user()?->can(Permission::SubjectsManage->value) ?? false,
         ]);
     }

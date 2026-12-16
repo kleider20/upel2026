@@ -113,15 +113,15 @@ test('academic managers can open a career curriculum grouped by period', functio
             ->where('career.subjects_count', 3)
             ->where('career.credits_total', 12)
             ->where('can_manage', true)
-            ->has('curricula', 2)
-            ->where('curricula.0.period', 1)
-            ->where('curricula.0.label', 'I')
-            ->where('curricula.0.credits', 7)
-            ->has('curricula.0.subjects', 2)
-            ->where('curricula.0.subjects.0.component', 'CFPE')
-            ->where('curricula.1.period', 2)
-            ->where('curricula.1.subjects.0.is_active', false)
-            ->where('curricula.1.subjects.0.edit_url', route('admin.subjects.edit', [
+            ->has('curriculum', 2)
+            ->where('curriculum.0.period', 1)
+            ->where('curriculum.0.label', 'I')
+            ->where('curriculum.0.credits', 7)
+            ->has('curriculum.0.subjects', 2)
+            ->where('curriculum.0.subjects.0.component', 'CFPE')
+            ->where('curriculum.1.period', 2)
+            ->where('curriculum.1.subjects.0.is_active', false)
+            ->where('curriculum.1.subjects.0.edit_url', route('admin.subjects.edit', [
                 'subject' => Subject::query()->where('code', 'CUR-201')->firstOrFail(),
                 'return_to' => 'curriculum',
             ]))
@@ -167,10 +167,10 @@ test('el pensum base incluye los bloques de libre elección y excluye las oferta
             ->component('admin/curricula/show')
             ->where('career.subjects_count', 2)
             ->where('career.credits_total', 6)
-            ->has('curricula.0.subjects', 2)
-            ->where('curricula.0.subjects.1.code', 'EDPRI-UNCLE-101')
-            ->where('curricula.0.subjects.1.name', 'Uncle Del Componente De Formación Contextualizada')
-            ->where('curricula.0.subjects.1.is_elective_slot', true)
+            ->has('curriculum.0.subjects', 2)
+            ->where('curriculum.0.subjects.1.code', 'EDPRI-UNCLE-101')
+            ->where('curriculum.0.subjects.1.name', 'Uncle Del Componente De Formación Contextualizada')
+            ->where('curriculum.0.subjects.1.is_elective_slot', true)
         );
 });
 
