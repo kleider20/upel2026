@@ -8,7 +8,7 @@ export default function StudentGrades(props: StudentDashboardProps) {
         <>
             <Head title="Mis Calificaciones · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="calificaciones">
+            <StudentLayout>
                 <MyGrades {...props} />
             </StudentLayout>
         </>

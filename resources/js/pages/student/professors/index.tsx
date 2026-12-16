@@ -8,7 +8,7 @@ export default function StudentProfessors(props: StudentDashboardProps) {
         <>
             <Head title="Mis Profesores · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="profesores">
+            <StudentLayout>
                 <MyProfessors {...props} />
             </StudentLayout>
         </>

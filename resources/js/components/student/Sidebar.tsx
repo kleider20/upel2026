@@ -19,6 +19,7 @@ import {
     useNavFilter,
     type NavSection,
 } from '@/hooks/use-nav-filter';
+import { useStudentActiveTab } from '@/hooks/use-student-tab';
 import { dashboard } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import graduateRoutes from '@/routes/graduate';
@@ -28,7 +29,13 @@ import { edit as editProfile } from '@/routes/profile';
 import type { StudentBadges } from '@/types/student';
 
 type SidebarProps = {
-    activeTab: StudentTab;
+    /**
+     * EN: Optional fallback tab for pages outside the nav tree; when omitted
+     * the active entry is derived from the current URL.
+     * ES: Pestaña de respaldo opcional para páginas fuera del árbol de
+     * navegación; si se omite, la entrada activa se deriva de la URL actual.
+     */
+    activeTab?: StudentTab | null;
     mobileOpen: boolean;
     onCloseMobile: () => void;
 };
@@ -45,7 +52,7 @@ type SidebarProps = {
  * en cada ruta.
  */
 export function Sidebar({
-    activeTab,
+    activeTab: explicitTab,
     mobileOpen,
     onCloseMobile,
 }: SidebarProps) {
@@ -56,6 +63,7 @@ export function Sidebar({
     const enrollmentVisible = enrollment.canEnroll;
 
     const access = useAccess();
+    const activeTab = useStudentActiveTab(explicitTab);
     const { sections } = useNavFilter(studentNav, access, {
         badges: { procedures: studentBadges?.procedures ?? 0 },
         activeKey: activeTab,

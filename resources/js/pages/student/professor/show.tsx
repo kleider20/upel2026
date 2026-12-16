@@ -24,7 +24,7 @@ export default function StudentProfessorShow({
         <>
             <Head title={`${professor.name} · UPEL`} />
 
-            <StudentLayout activeTab="profesores">
+            <StudentLayout>
                 <div className="space-y-6">
                     <Link
                         href={subjects_url}

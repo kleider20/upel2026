@@ -12,7 +12,7 @@ export default function StudentEnrollments({
         <>
             <Head title="Inscripción de Materias · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="inscripciones">
+            <StudentLayout>
                 <MyEnrollments enrollment={enrollment} />
             </StudentLayout>
         </>

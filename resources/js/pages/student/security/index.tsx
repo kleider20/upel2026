@@ -15,7 +15,7 @@ export default function StudentSecurity(props: Props) {
         <>
             <Head title="Seguridad de la Cuenta · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="seguridad">
+            <StudentLayout>
                 <MySecurity {...props} />
             </StudentLayout>
         </>

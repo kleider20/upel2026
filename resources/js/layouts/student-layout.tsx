@@ -11,10 +11,19 @@ import {
     type StudentTab,
 } from '@/data/student-nav';
 import { useRealtimeBadges } from '@/hooks/use-realtime-badges';
+import { useStudentActiveTab } from '@/hooks/use-student-tab';
 import type { StudentBadges } from '@/types/student';
 
 type StudentLayoutProps = {
-    activeTab: StudentTab;
+    /**
+     * EN: Optional fallback tab for pages outside the nav tree (e.g. the
+     * confirm-password screen). By default the active tab is derived from the
+     * current URL, so pages no longer need to pass it.
+     * ES: Pestaña de respaldo opcional para páginas fuera del árbol de
+     * navegación (p. ej. confirmar contraseña). Por defecto la pestaña activa
+     * se deriva de la URL actual, así que las páginas ya no necesitan pasarla.
+     */
+    activeTab?: StudentTab;
     children: React.ReactNode;
 };
 
@@ -28,10 +37,11 @@ type StudentLayoutProps = {
  * que aloja la campana de notificaciones del estudiante.
  */
 export default function StudentLayout({
-    activeTab,
+    activeTab: explicitTab,
     children,
 }: StudentLayoutProps) {
     const [mobileOpen, setMobileOpen] = useState(false);
+    const activeTab = useStudentActiveTab(explicitTab);
     const { studentBadges, photo_url } = usePage<{
         studentBadges: StudentBadges;
         photo_url?: string | null;
@@ -57,7 +67,7 @@ export default function StudentLayout({
             <div className="lg:pl-[268px] print:pl-0">
                 <PortalTopbar
                     portalLabel="Portal Estudiantil"
-                    title={studentTabTitles[activeTab]}
+                    title={activeTab ? studentTabTitles[activeTab] : ''}
                     onOpenMobile={() => setMobileOpen(true)}
                     photoUrl={photo_url ?? null}
                     avatarHref={studentTabHrefs.perfil}

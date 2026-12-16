@@ -36,6 +36,9 @@ hooks «por simetría».
 > **Ninguna fase se ejecuta sin aprobación explícita.** Cada fase es independiente, termina en
 > verde (`npm run types:check`, `php artisan test --compact`, `vendor/bin/pint --dirty --format
 > agent`, `npm run build`) y puede detenerse ahí sin dejar el sistema a medias.
+>
+> **Estado: plan completado.** Las cinco fases fueron ejecutadas con aprobación del usuario
+> (ver «Estado de ejecución» al final de este documento).
 
 ### Fase 1 · Fundación de acceso y navegación (impacto: alto, riesgo: bajo)
 
@@ -114,7 +117,18 @@ hooks «por simetría».
   Notas: el timeline del dashboard estudiantil sigue usando la prop `recent_activity` (distinta
   de las notificaciones) y `student/enrollments/index.tsx` consume el payload propio del
   controlador (`enrollment.window`); ambos se dejaron como están.
-- **Fase 5 — Pendiente de aprobación.** Mejoras opcionales sin ejecutar.
+- **Fase 5 — Completada (2026-12-16).** `App\Models\User::portalRole()` resuelve ahora el rol
+  principal por jerarquía institucional explícita (`superadmin` → `admin` → `decano` →
+  `coordinador_academico` → `personal_administrativo` → `profesor` → `graduado` → `estudiante`)
+  en lugar del primer rol insertado en base de datos, y el nuevo `User::portalRoleLabel()`
+  compone etiquetas multi-rol ("Decano · Profesor"); `HandleInertiaRequests` comparte esa
+  etiqueta en `portal_role_label`. En el portal estudiantil, el nuevo hook
+  `use-student-tab.ts` deriva la pestaña activa (`useStudentActiveTab`) del prefijo de URL más
+  largo, por lo que las páginas ya no pasan `activeTab` a `StudentLayout`/`Sidebar` (el prop
+  queda como respaldo opcional para páginas fuera del árbol de navegación, como confirmar
+  contraseña). Pruebas: `tests/Feature/UserPortalRoleTest.php` (jerarquía, etiqueta compuesta,
+  un solo rol, sin roles y prioridad del superadministrador). Con esto queda cerrado el plan
+  de auditoría completo (Fases 1–5).
 
 ---
 

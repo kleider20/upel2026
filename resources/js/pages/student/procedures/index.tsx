@@ -8,7 +8,7 @@ export default function StudentProcedures(props: StudentProceduresPageProps) {
         <>
             <Head title="Mis Trámites y Constancias · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="tramites">
+            <StudentLayout>
                 <MyProcedures {...props} />
             </StudentLayout>
         </>

@@ -20,6 +20,11 @@ export default function StudentConfirmPassword() {
         <>
             <Head title="Confirmar contraseña · Portal Estudiantil UPEL" />
 
+            {/* EN: Explicit tab fallback: the confirm-password URL lives
+                outside the student nav tree, so URL derivation cannot resolve
+                it. ES: Pestaña explícita de respaldo: la URL de confirmar
+                contraseña vive fuera del árbol de navegación estudiantil, así
+                que la derivación por URL no puede resolverla. */}
             <StudentLayout activeTab="seguridad">
                 <div className="mx-auto w-full max-w-2xl space-y-6">
                     <PageHeader

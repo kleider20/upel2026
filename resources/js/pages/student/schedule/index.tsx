@@ -8,7 +8,7 @@ export default function StudentSchedule(props: StudentDashboardProps) {
         <>
             <Head title="Mi Horario · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="schedule">
+            <StudentLayout>
                 {props.schedule ? (
                     <ScheduleTable schedule={props.schedule} subjects={props.schedule.subjects} />
                 ) : null}

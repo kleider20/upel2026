@@ -12,7 +12,7 @@ export default function StudentDashboard(props: StudentDashboardProps) {
         <>
             <Head title="Resumen Personal · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="inicio">
+            <StudentLayout>
                 <Home {...props} userName={userName} />
             </StudentLayout>
         </>

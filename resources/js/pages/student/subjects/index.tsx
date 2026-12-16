@@ -8,7 +8,7 @@ export default function StudentSubjects(props: StudentDashboardProps) {
         <>
             <Head title="Mis Materias · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="materias">
+            <StudentLayout>
                 <MySubjects {...props} />
             </StudentLayout>
         </>

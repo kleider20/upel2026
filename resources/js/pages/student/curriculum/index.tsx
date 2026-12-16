@@ -8,7 +8,7 @@ export default function StudentCurriculum(props: StudentDashboardProps) {
         <>
             <Head title="Mi Carrera y Pénsum · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="curriculum">
+            <StudentLayout>
                 <MyCareerCurriculum {...props} />
             </StudentLayout>
         </>

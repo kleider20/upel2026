@@ -8,7 +8,7 @@ export default function StudentApplication(props: StudentDashboardProps) {
         <>
             <Head title="Mi Solicitud de Admisión · Portal Estudiantil UPEL" />
 
-            <StudentLayout activeTab="solicitud">
+            <StudentLayout>
                 <MyApplication {...props} />
             </StudentLayout>
         </>

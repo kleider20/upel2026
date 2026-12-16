@@ -151,13 +151,67 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Rol principal del usuario en el sistema.
+     * Institutional hierarchy of roles, highest rank first. Portal resolution
+     * and label composition always follow this order, never the database
+     * insertion order of Spatie's role assignments.
+     * Jerarquía institucional de roles, del rango más alto al más bajo. La
+     * resolución del portal y la composición de la etiqueta siguen siempre
+     * este orden, nunca el orden de inserción de los roles en base de datos.
+     *
+     * @return array<int, Role>
+     */
+    public static function roleHierarchy(): array
+    {
+        return [
+            Role::SuperAdmin,
+            Role::Admin,
+            Role::Decano,
+            Role::CoordinadorAcademico,
+            Role::PersonalAdministrativo,
+            Role::Profesor,
+            Role::Graduado,
+            Role::Estudiante,
+        ];
+    }
+
+    /**
+     * Principal role of the user: the highest-ranked active role according to
+     * the institutional hierarchy. Stable for multi-role users (e.g. dean +
+     * professor always resolves to dean) regardless of assignment order.
+     * Rol principal del usuario: el rol activo de mayor rango según la
+     * jerarquía institucional. Estable para usuarios multi-rol (p. ej. decano
+     * + profesor resuelve siempre a decano) sin importar el orden de asignación.
      */
     public function portalRole(): ?Role
     {
-        $role = $this->getRoleNames()->first();
+        foreach (self::roleHierarchy() as $rank) {
+            if ($this->hasRole($rank->value)) {
+                return $rank;
+            }
+        }
 
-        return $role !== null ? Role::tryFrom($role) : null;
+        return null;
+    }
+
+    /**
+     * Human-readable label of the user's portal roles, ordered by the
+     * institutional hierarchy. Multi-role users get a composed label
+     * (e.g. "Decano · Profesor"); single-role users get the plain label.
+     * Etiqueta legible de los roles del portal del usuario, ordenada por la
+     * jerarquía institucional. Los usuarios multi-rol reciben una etiqueta
+     * compuesta (p. ej. "Decano · Profesor"); los de un solo rol, la simple.
+     */
+    public function portalRoleLabel(): ?string
+    {
+        $labels = [];
+
+        foreach (self::roleHierarchy() as $rank) {
+            if ($this->hasRole($rank->value)) {
+                $labels[] = $rank->label();
+            }
+        }
+
+        return $labels === [] ? null : implode(' · ', $labels);
     }
 
     /**
