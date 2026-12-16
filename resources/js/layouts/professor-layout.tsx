@@ -1,128 +1,46 @@
 import { useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
-import {
-    BookOpen,
-    CalendarDays,
-    ClipboardCheck,
-    ClipboardList,
-    LayoutDashboard,
-    Menu,
-    UserRound,
-    Users,
-} from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { BookOpen } from 'lucide-react';
 import { FlashMessages } from '@/components/flash-messages';
-import {
-    PortalSidebar,
-    type PortalNavSection,
-} from '@/components/portal/portal-sidebar';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { useInitials } from '@/hooks/use-initials';
-import { dashboard, landing } from '@/routes';
-import professorRoutes from '@/routes/professor';
-import plans from '@/routes/professor/plans';
-import profile from '@/routes/professor/profile';
-import type { Auth } from '@/types';
-
-type NavItem = {
-    label: string;
-    icon: typeof LayoutDashboard;
-    href: string;
-    matches: (url: string) => boolean;
-};
-
-const catedraMenuItems: NavItem[] = [
-    {
-        label: 'Resumen',
-        icon: LayoutDashboard,
-        href: dashboard.url(),
-        matches: (url) => url === '/dashboard' || url.startsWith('/dashboard?'),
-    },
-    {
-        label: 'Estudiantes',
-        icon: Users,
-        href: professorRoutes.students.url(),
-        matches: (url) => url.startsWith('/dashboard/profesor/estudiantes'),
-    },
-    {
-        label: 'Cargar notas',
-        icon: ClipboardList,
-        href: professorRoutes.grades.index.url(),
-        matches: (url) => url.startsWith('/dashboard/profesor/cargar-notas'),
-    },
-    {
-        label: 'Mis carreras',
-        icon: BookOpen,
-        href: professorRoutes.careers.url(),
-        matches: (url) => url.startsWith('/dashboard/profesor/mis-carreras'),
-    },
-    {
-        label: 'Mi horario',
-        icon: CalendarDays,
-        href: professorRoutes.schedule.url(),
-        matches: (url) => url.startsWith('/dashboard/profesor/horario'),
-    },
-    {
-        label: 'Planes de evaluación',
-        icon: ClipboardCheck,
-        href: plans.index.url(),
-        matches: (url) =>
-            url.startsWith('/dashboard/profesor/planes-evaluacion'),
-    },
-];
-
-const accountMenuItems: NavItem[] = [
-    {
-        label: 'Mi perfil',
-        icon: UserRound,
-        href: profile.edit.url(),
-        matches: (url) => url.startsWith('/dashboard/profesor/perfil'),
-    },
-];
-
-/** Título de la cabecera según la página abierta. */
-const pageTitle = (url: string): string => {
-    const item = [...catedraMenuItems, ...accountMenuItems].find((menuItem) =>
-        menuItem.matches(url),
-    );
-
-    return item?.label === 'Resumen'
-        ? 'Mi cátedra'
-        : (item?.label ?? 'Mi cátedra');
-};
+import { PortalSidebar } from '@/components/portal/portal-sidebar';
+import { PortalTopbar } from '@/components/portal/portal-topbar';
+import { accountSection } from '@/data/account-nav';
+import { professorNav } from '@/data/professor-nav';
+import { useAccess } from '@/hooks/use-access';
+import { useNavFilter } from '@/hooks/use-nav-filter';
+import { landing } from '@/routes';
+import professorProfile from '@/routes/professor/profile';
 
 /**
- * Estructura visual del portal docente: misma barra lateral que el resto de los
- * portales, con los enlaces propios del rol. Cada elemento abre su propia página.
+ * EN: Professor portal shell. The navigation comes from the declarative
+ * `professorNav` config plus the shared account section, filtered by
+ * `useNavFilter` (UI only). Multi-role users (docente + decano) would also see
+ * the administrative sections their permissions grant.
+ * ES: Estructura del portal docente. La navegación proviene de la
+ * configuración declarativa `professorNav` más la sección de cuenta
+ * compartida, filtradas por `useNavFilter` (solo UI). Los usuarios multi-rol
+ * (docente + decano) verían además las secciones administrativas que sus
+ * permisos autoricen.
  */
 export default function ProfessorLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const page = usePage<{ auth: Auth }>();
-    const { auth } = page.props;
-    const getInitials = useInitials();
     const [mobileOpen, setMobileOpen] = useState(false);
-
-    const user = auth.user;
-    const activeItem = [...catedraMenuItems, ...accountMenuItems].find((item) =>
-        item.matches(page.url),
+    const access = useAccess();
+    const { sections, activeKey } = useNavFilter(
+        [...professorNav, accountSection(professorProfile.edit.url())],
+        access,
     );
 
-    const toSection = (label: string, items: NavItem[]): PortalNavSection => ({
-        label,
-        items: items.map((item) => ({
-            key: item.href,
-            label: item.label,
-            href: item.href,
-            icon: item.icon,
-        })),
-    });
-
-    const sections: PortalNavSection[] = [
-        toSection('Mi cátedra', catedraMenuItems),
-        toSection('Cuenta', accountMenuItems),
-    ];
+    const activeItem = sections
+        .flatMap((section) => section.items)
+        .find((item) => item.key === activeKey);
+    const pageTitle =
+        activeItem?.label === 'Resumen' || !activeItem
+            ? 'Mi cátedra'
+            : activeItem.label;
 
     return (
         <div className="min-h-screen bg-upel-cloud dark:bg-background print:bg-white">
@@ -131,7 +49,7 @@ export default function ProfessorLayout({
             <PortalSidebar
                 portalLabel="Portal Docente"
                 sections={sections}
-                activeKey={activeItem?.href ?? null}
+                activeKey={activeKey}
                 mobileOpen={mobileOpen}
                 onCloseMobile={() => setMobileOpen(false)}
                 footerExtra={
@@ -147,49 +65,12 @@ export default function ProfessorLayout({
             />
 
             <div className="mx-auto lg:pl-[268px] print:pl-0">
-                <header className="sticky top-0 z-30 flex h-[74px] items-center justify-between gap-4 border-b border-border/80 bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8 dark:bg-card/90 print:hidden">
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => setMobileOpen(true)}
-                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-upel-navy hover:bg-upel-cloud lg:hidden dark:text-foreground dark:hover:bg-muted"
-                            aria-label="Abrir menú"
-                        >
-                            <Menu className="h-5 w-5" />
-                        </button>
-                        <div>
-                            <span className="text-[0.62rem] font-bold tracking-[0.14em] text-upel-blue uppercase">
-                                Portal Docente
-                            </span>
-                            <h2 className="font-display text-lg font-bold text-upel-navy sm:text-xl dark:text-foreground">
-                                {pageTitle(page.url)}
-                            </h2>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <ThemeToggle />
-                        <div className="hidden text-right sm:block">
-                            <p className="text-sm font-bold text-upel-navy dark:text-foreground">
-                                {user?.name ?? 'Profesor UPEL'}
-                            </p>
-                            <p className="text-[0.65rem] font-semibold text-muted-foreground">
-                                {user?.portal_role_label ?? 'Profesor'}
-                            </p>
-                        </div>
-                        {user?.avatar_url ? (
-                            <img
-                                src={user.avatar_url}
-                                alt={`Fotografía de ${user.name}`}
-                                className="h-10 w-10 rounded-xl object-cover shadow-sm ring-1 ring-border"
-                            />
-                        ) : (
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-upel-navy text-xs font-extrabold text-upel-gold shadow-sm">
-                                {getInitials(user?.name ?? 'UP')}
-                            </span>
-                        )}
-                    </div>
-                </header>
+                <PortalTopbar
+                    portalLabel="Portal Docente"
+                    title={pageTitle}
+                    onOpenMobile={() => setMobileOpen(true)}
+                    photoUrl={access.user?.avatar_url ?? null}
+                />
 
                 <main className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8 print:max-w-none print:p-0">
                     {children}

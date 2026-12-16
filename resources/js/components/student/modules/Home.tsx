@@ -19,7 +19,7 @@ import type {
     StudentDashboardProps,
     StudentEnrollmentNotice,
 } from '@/types/student';
-import { studentTabHrefs } from '../Sidebar';
+import { studentTabHrefs } from '@/data/student-nav';
 
 type InicioProps = StudentDashboardProps & {
     userName: string;
