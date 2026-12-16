@@ -56,7 +56,7 @@ test('a role without the permission cannot open a module route', function () {
         ->assertForbidden();
 
     $this->actingAs($user)
-        ->get(route('admin.system-settings.index'))
+        ->get(route('admin.email-templates.index'))
         ->assertForbidden();
 });
 

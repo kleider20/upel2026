@@ -15,7 +15,7 @@ import { index as inscripcionesIndex } from '@/routes/admin/enrollments';
 import { index as preinscripcionesIndex } from '@/routes/admin/applications';
 import { index as professorsIndex } from '@/routes/admin/professors';
 import { index as classroomsIndex } from '@/routes/admin/classrooms';
-import { index as systemSettingsIndex } from '@/routes/admin/system-settings';
+
 import { index as nucleosIndex } from '@/routes/admin/campuses';
 import { index as databaseManagerIndex } from '@/routes/admin/database-manager';
 import { index as backupsIndex } from '@/routes/admin/backups';
@@ -297,12 +297,6 @@ export const adminNav: NavConfig = [
                 adminModule('roles'),
                 'roles.manage',
                 'shield-check',
-            ),
-            item(
-                'Configuración',
-                systemSettingsIndex(),
-                'settings.manage',
-                'settings',
             ),
             item(
                 'Plantillas de correo',

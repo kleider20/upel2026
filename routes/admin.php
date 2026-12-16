@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DatabaseManagerController;
 use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\FileBackupController;
-use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\AdminAdmissionController;
 use App\Http\Controllers\AdminAdmissionWindowController;
 use App\Http\Controllers\AdminBannerController;
@@ -239,9 +238,6 @@ Route::prefix('administracion')->group(function () {
             });
 
             Route::middleware('permission:settings.manage')->group(function () {
-                Route::get('configuracion-sistema', [SystemSettingsController::class, 'index'])->name('system-settings.index');
-                Route::put('configuracion-sistema/sede', [SystemSettingsController::class, 'updateCampus'])->name('system-settings.campus.update');
-
                 // EN: Email templates editor (DB-backed). Static routes before dynamic.
                 // ES: Editor de plantillas de correo (en BD). Rutas estáticas antes que dinámicas.
                 Route::get('plantillas-correo', [EmailTemplateController::class, 'index'])->name('email-templates.index');

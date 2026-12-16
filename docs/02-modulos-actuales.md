@@ -1200,8 +1200,7 @@ más `store`, `update` y `destroy`
 
 ## 18. Plataforma multi-núcleo (28 de noviembre de 2026)
 
-**Rutas:** `/nucleos`, `/nucleos/{slug}`, `/admin/dashboard/system-settings`,
-`/admin/dashboard/database-manager`
+**Rutas:** `/nucleos`, `/nucleos/{slug}`, `/admin/dashboard/database-manager`
 **Servicios:** `NucleoService`, `NucleoContextResolver`, `DatabaseManagerService`,
 `CoreSeeder`
 **Trait:** `BelongsToNucleo` aplicado a 15 modelos
@@ -1210,7 +1209,8 @@ más `store`, `update` y `destroy`
   sesión del usuario o bandera `sees_all_nucleos` del admin matriz.
 - La landing matriz muestra todos los núcleos y el menú **Núcleos** abre el directorio
   por ciudad/estado; cada landing de núcleo filtra carreras, profesores y noticias.
-- El administrador cambia el núcleo activo desde **Sistema → Configuración**, sin `.env`.
+- El núcleo activo se resuelve dinámicamente por contexto (selector de la landing / núcleo
+  asignado al usuario administrativo vía `ResolveCampusContext`), sin configuración manual.
 - Sin asistente `/setup`: `php artisan migrate` + `php artisan db:seed --class=CoreSeeder`
   + `php artisan superadmin:create`. `nucleos.estado_id`, `nucleos.municipio_id` y
   `nucleos.parroquia_id` guardan la ubicación (estado → municipio → parroquia); el catálogo

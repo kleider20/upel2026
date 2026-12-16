@@ -40,7 +40,7 @@ app/Http/Controllers/Admin/AdminCampusController.php
 app/Http/Controllers/Admin/AdminProcedureController.php
 app/Http/Controllers/Admin/BackupController.php
 app/Http/Controllers/Admin/DatabaseManagerController.php
-app/Http/Controllers/Admin/SystemSettingsController.php
+app/Http/Controllers/Admin/EmailTemplateController.php
 app/Http/Controllers/AdminAdmissionController.php
 app/Http/Controllers/AdminAdmissionWindowController.php
 app/Http/Controllers/AdminBannerController.php
@@ -641,8 +641,6 @@ resources/js/pages/admin/curricula/show.tsx
 resources/js/pages/admin/dashboard/
 resources/js/pages/admin/dashboard/database-manager/
 resources/js/pages/admin/dashboard/database-manager/index.tsx
-resources/js/pages/admin/dashboard/system-settings/
-resources/js/pages/admin/dashboard/system-settings/index.tsx
 resources/js/pages/admin/dashboard.tsx
 resources/js/pages/admin/document-directory/
 resources/js/pages/admin/document-directory/index.tsx
@@ -888,12 +886,6 @@ docs/README.md
 - `update()`
 - `downloadAttachment()`
 - `downloadResponse()`
-
-### `Admin/SystemSettingsController.php`
-
-- `__construct()`
-- `index()`
-- `updateCampus()`
 
 ### `AdminAdmissionController.php`
 
@@ -1436,8 +1428,6 @@ docs/README.md
 | `PUT` | `administracion/panel/carreras/{career}` | `admin.careers.update` | `App\Http\Controllers\AdminCareerController@update` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:careers.view |
 | `DELETE` | `administracion/panel/carreras/{career}` | `admin.careers.destroy` | `App\Http\Controllers\AdminCareerController@destroy` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:careers.view |
 | `GET` | `administracion/panel/carreras/{career}/editar` | `admin.careers.edit` | `App\Http\Controllers\AdminCareerController@edit` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:careers.view |
-| `GET` | `administracion/panel/configuracion-sistema` | `admin.system-settings.index` | `App\Http\Controllers\Admin\SystemSettingsController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:settings.manage |
-| `PUT` | `administracion/panel/configuracion-sistema/sede` | `admin.system-settings.campus.update` | `App\Http\Controllers\Admin\SystemSettingsController@updateCampus` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:settings.manage |
 | `GET` | `administracion/panel/cuadro-de-honor` | `admin.honor-roll.index` | `App\Http\Controllers\AdminHonorRollController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:grades.view |
 | `GET` | `administracion/panel/cursos` | `admin.courses.index` | `App\Http\Controllers\AdminCourseController@index` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:courses.view |
 | `POST` | `administracion/panel/cursos` | `admin.courses.store` | `App\Http\Controllers\AdminCourseController@store` | web, auth, verified, password.defined, App\Http\Middleware\EnsureAdminPortal, permission:courses.view |

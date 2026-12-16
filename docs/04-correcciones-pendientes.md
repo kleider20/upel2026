@@ -30,8 +30,8 @@ el esfuerzo de resolución.
 - **Archivo:** `config/logging.php`
 - **Problema:** el canal `database` declara el driver `database`, que Laravel 13 ya no
   incluye; `Log::channel('database')` cae silenciosamente en un `StreamHandler`, así que
-  los eventos de `DatabaseManagerService`, `SetupController` y `SystemSettingsController`
-  no llegan a `system_logs`. (`SetupController` fue eliminado; `SetupStatusService` también.)
+  los eventos de `DatabaseManagerService` no llegan a `system_logs` por ese canal.
+  (`SetupController`, `SetupStatusService` y `SystemSettingsController` ya fueron eliminados.)
 - **Solución:** migrar esos llamados a `App\Services\AuditLogger` (que ya escribe en
   `system_logs`) o convertir el canal en uno `custom` con un handler propio.
 - **Nota:** los flujos nuevos de reseteo ya usan `AuditLogger` y no dependen del canal.

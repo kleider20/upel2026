@@ -65,7 +65,7 @@ superadministrador queda fuera de ese límite y fuera del panel para rescates.
 | 1 | Esquema: núcleos, jerarquía, `nucleo_id`, settings, traslados, seeders y aplanado de migraciones | ✅ Listo · `migrate:fresh --seed` y 488 pruebas aprobadas |
 | 2 | Modelos, trait `BelongsToNucleo` y servicios de contexto | ✅ Listo · trait en 15 modelos, 4 servicios singletons y 488 pruebas aprobadas |
 | 3 | Middleware: contexto, configuración y health check; comandos | ✅ Listo · 4 middlewares, 4 comandos, scheduler y 488 pruebas aprobadas |
-| 4 | Controladores, requests y rutas admin | ✅ Listo · system-settings, database-manager, wizard y rutas bajo `/admin/dashboard` |
+| 4 | Controladores, requests y rutas admin | ✅ Listo · database-manager y rutas bajo `/admin/dashboard` (la pantalla `system-settings` fue eliminada luego por obsoleta) |
 | 5 | UI React: setup wizard, hub/nodos, panel de núcleos y respaldos | ✅ Listo · 3 pasos, `/nucleos`, menú Núcleos y panel Sistema |
 | 6 | Documentos: entidad académica y código de verificación | ✅ Listo · planilla y PDF de horario con núcleo activo |
 | 7 | Pruebas Pest y verificación final | ✅ Listo · 492 pruebas aprobadas, types:check, Pint, build y Larastan |
