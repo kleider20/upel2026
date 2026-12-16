@@ -46,8 +46,8 @@ class AdminProcedureController extends Controller
     public function index(Request $request, CampusContextResolver $campusContext): Response
     {
         $user = $request->user();
-        $campus = $campusContext->current();
         $campusId = $campusContext->currentId();
+        $campus = $campusId !== null ? Campus::query()->find($campusId) : null;
         $canManage = $user?->can(Permission::AdmissionsManage->value) ?? false;
         $canSign = $this->canSign($user);
 
@@ -122,7 +122,7 @@ class AdminProcedureController extends Controller
      */
     public function downloadAttachment(ProcedureRequest $procedure): StreamedResponse
     {
-        $this->authorize('view', $procedure);
+        $this->authorizeProcedureView($procedure);
 
         abort_if($procedure->student_attachment_path === null, 404, 'El trámite no tiene un archivo adjunto.');
 
@@ -135,7 +135,7 @@ class AdminProcedureController extends Controller
      */
     public function downloadPaymentReceipt(ProcedureRequest $procedure): StreamedResponse
     {
-        $this->authorize('view', $procedure);
+        $this->authorizeProcedureView($procedure);
 
         abort_if(! $procedure->hasPaymentReceipt(), 404, 'El trámite no tiene comprobante de pago.');
 
@@ -148,7 +148,7 @@ class AdminProcedureController extends Controller
      */
     public function downloadResponse(ProcedureRequest $procedure): StreamedResponse
     {
-        $this->authorize('view', $procedure);
+        $this->authorizeProcedureView($procedure);
 
         abort_if($procedure->response_document_path === null, 404, 'El trámite no tiene un documento oficial.');
 
@@ -327,7 +327,7 @@ class AdminProcedureController extends Controller
     private function campusOptions(?User $user, ?Campus $currentCampus): array
     {
         $isSuperAdmin = $user?->hasRole(Role::SuperAdmin->value) ?? false;
-        $seesAll = $user?->seesAllCampuses() ?? false;
+        $seesAll = (bool) ($user?->sees_all_campuses ?? false);
 
         $query = Campus::query()->orderBy('name');
 
