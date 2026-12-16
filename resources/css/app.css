@@ -180,39 +180,49 @@
     --sidebar-ring: oklch(0.87 0 0);
 }
 
+/*
+ * EN: Dark palette built as a layered slate-blue scale aligned with the UPEL
+ * institutional navy. Each surface jumps one visible step so the canvas, the
+ * cards and the borders never blend together:
+ *   0.17 background -> 0.22 card/popover -> 0.27 muted/accent -> 0.35 border.
+ * ES: Paleta oscura construida como una escala de azul pizarra alineada con el
+ * azul institucional UPEL. Cada superficie sube un escalón visible para que el
+ * lienzo, las tarjetas y los bordes nunca se mezclen:
+ *   0.17 fondo -> 0.22 tarjetas/modales -> 0.27 neutros/hover -> 0.35 bordes.
+ */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
+    --background: oklch(0.17 0.025 255);
+    --foreground: oklch(0.96 0.01 255);
+    --card: oklch(0.22 0.03 255);
+    --card-foreground: oklch(0.97 0.008 255);
+    --popover: oklch(0.22 0.03 255);
+    --popover-foreground: oklch(0.97 0.008 255);
     --primary: oklch(0.985 0 0);
     --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.27 0.035 255);
+    --secondary-foreground: oklch(0.96 0.01 255);
+    --muted: oklch(0.27 0.035 255);
+    --muted-foreground: oklch(0.75 0.025 255);
+    --accent: oklch(0.27 0.035 255);
+    --accent-foreground: oklch(0.96 0.01 255);
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --border: oklch(0.35 0.04 255);
+    --input: oklch(0.35 0.04 255);
+    --ring: oklch(0.55 0.06 255);
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar: oklch(0.2 0.03 255);
+    --sidebar-foreground: oklch(0.96 0.01 255);
     --sidebar-primary: oklch(0.985 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar-accent: oklch(0.3 0.04 255);
+    --sidebar-accent-foreground: oklch(0.96 0.01 255);
+    --sidebar-border: oklch(0.35 0.04 255);
+    --sidebar-ring: oklch(0.55 0.06 255);
 }
 
 @layer base {
@@ -457,4 +467,22 @@
     right: 0;
     transform: translate(50%, -50%);
     z-index: 1;
+}
+
+@layer utilities {
+    /* EN: Dark-mode elevation. Card surfaces keep their `shadow-sm` utility but
+       receive a deeper, softer shadow plus a 1px inner highlight, so each one
+       reads as elevated over the slate canvas. Interactive shadow utilities
+       (for example `hover:shadow-md`) still win thanks to their extra
+       specificity. ES: Elevación en modo oscuro. Las superficies de tarjeta
+       conservan su utilidad `shadow-sm` pero reciben una sombra más profunda y
+       suave más un realce interior de 1px, para que cada una se lea elevada
+       sobre el lienzo pizarra. Las utilidades de sombra interactivas (por
+       ejemplo `hover:shadow-md`) siguen ganando por su mayor especificidad. */
+    :where(.dark) .shadow-sm {
+        --tw-shadow:
+            0 1px 0 0 rgb(255 255 255 / 0.04) inset,
+            0 20px 42px -30px rgb(0 0 0 / 0.9);
+        box-shadow: var(--tw-shadow);
+    }
 }
