@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProcedureRequest;
 use App\Models\ProcedureRequest;
 use App\Models\User;
+use App\Services\AdminBadgeService;
 use App\Services\AuditLogger;
 use App\Services\OperationalDocumentStorage;
+use App\Services\StudentBadgeService;
 use App\Support\ProcedureRecordStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +43,10 @@ class StudentProcedureController extends Controller
             ->where('student_id', $student?->id)
             ->whereNull('student_seen_at')
             ->update(['student_seen_at' => now()]);
+
+        // EN: Seen resolutions changed the badge source data; refresh the cache.
+        // ES: Las resoluciones marcadas como vistas cambiaron los datos de la insignia; refresca la caché.
+        StudentBadgeService::flush();
 
         $procedures = ProcedureRequest::query()
             ->where('student_id', $student?->id)
@@ -117,6 +123,10 @@ class StudentProcedureController extends Controller
         // EN: Real-time push so campus admins see the new procedure badge.
         // ES: Empuje en tiempo real para que los admins de la sede vean la
         // insignia del nuevo trámite.
+        // EN: New pending procedure; refresh the cached badges on both portals.
+        // ES: Nuevo trámite pendiente; refresca las insignias cacheadas en ambos portales.
+        AdminBadgeService::flush();
+        StudentBadgeService::flush();
         if ($procedure->campus_id !== null) {
             CampusPortalRealtimeUpdated::dispatch((int) $procedure->campus_id);
         }

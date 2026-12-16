@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAdmissionDocumentRequest;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
+use App\Services\AdminBadgeService;
 use App\Services\AuditLogger;
 use App\Services\OperationalDocumentStorage;
 use App\Support\AdmissionRecordStorage;
@@ -116,6 +117,9 @@ class StudentDocumentController extends Controller
         // EN: Real-time push so campus admins see the new pending document badge.
         // ES: Empuje en tiempo real para que los admins de la sede vean la
         // insignia del nuevo documento pendiente.
+        // EN: New pending document; refresh the cached admin badges.
+        // ES: Nuevo documento pendiente; refresca las insignias administrativas cacheadas.
+        AdminBadgeService::flush();
         if ($admission->campus_id !== null) {
             CampusPortalRealtimeUpdated::dispatch((int) $admission->campus_id);
         }

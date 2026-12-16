@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     Award,
     BookOpen,
@@ -14,11 +14,9 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import { useEnrollmentWindow } from '@/hooks/use-enrollment-window';
 import { formatRelativeTime } from '@/lib/relative-time';
-import type {
-    StudentDashboardProps,
-    StudentEnrollmentNotice,
-} from '@/types/student';
+import type { StudentDashboardProps } from '@/types/student';
 import { studentTabHrefs } from '@/data/student-nav';
 
 type InicioProps = StudentDashboardProps & {
@@ -49,9 +47,7 @@ export function Home({
     const activeEnrollments = enrollments.filter(
         (enrollment) => enrollment.status !== 'retirado',
     );
-    const { studentEnrollment } = usePage<{
-        studentEnrollment: StudentEnrollmentNotice;
-    }>().props;
+    const enrollment = useEnrollmentWindow();
 
     // EN: Keeps relative times fresh without another network round trip.
     // ES: Mantiene los tiempos relativos al día sin otra llamada de red.
@@ -115,7 +111,7 @@ export function Home({
                 </div>
             </div>
 
-            {studentEnrollment.is_suspended ? (
+            {enrollment.isSuspended ? (
                 <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 dark:border-red-500/25 dark:bg-red-500/10">
                     <div className="flex items-start gap-3">
                         <ShieldAlert
@@ -127,12 +123,12 @@ export function Home({
                                 Inscripciones suspendidas
                             </p>
                             <p className="mt-1 text-xs font-semibold text-red-700 dark:text-red-200">
-                                {studentEnrollment.suspension_message ??
+                                {enrollment.suspensionMessage ??
                                     'Has reprobado una materia por tercera vez. Debes dirigirte a control de estudios.'}
                             </p>
-                            {studentEnrollment.suspension_resolution ? (
+                            {enrollment.suspensionResolution ? (
                                 <p className="mt-1 text-[0.68rem] font-semibold text-red-600/90 dark:text-red-300">
-                                    Estado: {studentEnrollment.suspension_resolution}
+                                    Estado: {enrollment.suspensionResolution}
                                 </p>
                             ) : null}
                         </div>
@@ -141,8 +137,8 @@ export function Home({
             ) : null}
 
             {/* Ventana de inscripción de materias */}
-            {!studentEnrollment.is_suspended &&
-            (studentEnrollment.is_open || studentEnrollment.submitted) ? (
+            {!enrollment.isSuspended &&
+            (enrollment.isOpen || enrollment.submitted) ? (
                 <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[linear-gradient(120deg,#0a2540_0%,#164b7d_100%)] p-5 text-white shadow-sm">
                     <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-upel-gold-light">
@@ -156,12 +152,12 @@ export function Home({
                                 Inscripción de materias
                             </p>
                             <p className="mt-0.5 font-display text-sm font-bold">
-                                {studentEnrollment.is_open
-                                    ? `La ventana está abierta hasta el ${studentEnrollment.closes_at}`
+                                {enrollment.isOpen
+                                    ? `La ventana está abierta hasta el ${enrollment.endsAt}`
                                     : 'Tu inscripción ya fue registrada'}
                             </p>
                             <p className="mt-0.5 text-[0.68rem] font-semibold text-white/70">
-                                {studentEnrollment.is_open
+                                {enrollment.isOpen
                                     ? 'Selecciona las materias de tu siguiente período según tus unidades de crédito.'
                                     : 'Consulta la planilla con las materias inscritas en tu período.'}
                             </p>
@@ -176,7 +172,7 @@ export function Home({
                             className="h-4 w-4"
                             aria-hidden="true"
                         />
-                        {studentEnrollment.is_open
+                        {enrollment.isOpen
                             ? 'Inscribir materias'
                             : 'Ver mi planilla'}
                     </Link>

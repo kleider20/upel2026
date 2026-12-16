@@ -13,7 +13,7 @@ import {
     type GradedRow,
     type GradeItem,
     type GradeRow,
-} from '@/components/professor/use-evaluation-grades';
+} from '@/hooks/use-grades-entry';
 import { cn, countLabel } from '@/lib/utils';
 
 type Props<TRow extends GradeRow> = {

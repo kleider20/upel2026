@@ -1,7 +1,7 @@
 import type {
     GradeItem,
     GradeRow,
-} from '@/components/professor/use-evaluation-grades';
+} from '@/hooks/use-grades-entry';
 
 /**
  * Resumen del plan de evaluación de una materia.

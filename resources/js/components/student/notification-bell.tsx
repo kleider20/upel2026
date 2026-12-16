@@ -1,11 +1,10 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { CountBadge } from '@/components/ui/count-badge';
 import { OverlayBadge } from '@/components/ui/overlay-badge';
 import { studentTabHrefs, type StudentTab } from '@/data/student-nav';
-import { read } from '@/routes/student/notifications';
-import type { StudentNotificationsData } from '@/types/student';
+import { useNotifications } from '@/hooks/use-notifications';
 
 /**
  * EN: Notification bell of the student portal, extracted from the old student
@@ -15,12 +14,14 @@ import type { StudentNotificationsData } from '@/types/student';
  * control adicional.
  */
 export function StudentNotificationBell() {
-    const { studentNotifications } = usePage<{
-        studentNotifications: StudentNotificationsData;
-    }>().props;
+    const {
+        items: notifications,
+        unreadCount,
+        markAsRead,
+        markAllAsRead,
+    } = useNotifications();
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const notificationsRef = useRef<HTMLDivElement>(null);
-    const unreadCount = studentNotifications.unread_count;
 
     useEffect(() => {
         if (!notificationsOpen) {
@@ -46,23 +47,16 @@ export function StudentNotificationBell() {
         notificationId: string,
         destination?: string | null,
     ) => {
-        router.patch(
-            read.url(notificationId),
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setNotificationsOpen(false);
-                    const tab =
-                        destination !== null &&
-                        destination !== undefined &&
-                        destination in studentTabHrefs
-                            ? (destination as StudentTab)
-                            : 'schedule';
-                    router.visit(studentTabHrefs[tab]);
-                },
-            },
-        );
+        markAsRead(notificationId, () => {
+            setNotificationsOpen(false);
+            const tab =
+                destination !== null &&
+                destination !== undefined &&
+                destination in studentTabHrefs
+                    ? (destination as StudentTab)
+                    : 'schedule';
+            router.visit(studentTabHrefs[tab]);
+        });
     };
 
     return (
@@ -89,19 +83,28 @@ export function StudentNotificationBell() {
                     role="dialog"
                     aria-label="Notificaciones"
                 >
-                    <div className="border-b border-border px-4 py-3">
+                    <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                         <h3 className="text-sm font-bold text-upel-navy dark:text-foreground">
                             Notificaciones
                         </h3>
+                        {unreadCount > 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => markAllAsRead()}
+                                className="text-[0.65rem] font-bold text-upel-blue transition-colors hover:text-upel-navy dark:hover:text-foreground"
+                            >
+                                Marcar todas como leídas
+                            </button>
+                        ) : null}
                     </div>
 
-                    {studentNotifications.items.length === 0 ? (
+                    {notifications.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-muted-foreground">
                             No tienes notificaciones.
                         </p>
                     ) : (
                         <ul className="max-h-80 divide-y divide-border overflow-y-auto">
-                            {studentNotifications.items.map(
+                            {notifications.map(
                                 (notification) => (
                                     <li key={notification.id}>
                                         <button

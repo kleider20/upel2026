@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\SystemSetting;
+use App\Services\AdminBadgeService;
 use App\Services\CampusContextResolver;
+use App\Services\StudentBadgeService;
 use Database\Seeders\Campuses\CampusSeeder;
 use Database\Seeders\StatesSeeder;
 use Database\Seeders\System\SystemSettingSeeder;
@@ -85,6 +87,18 @@ pest()->beforeEach(function () {
     SystemSetting::set('file_backups_storage_mode_explicit', 'true', 'file_backups');
     SystemSetting::set('backup_disk', 'local', 'backups');
     SystemSetting::set('backup_disk_explicit', 'true', 'backups');
+
+    // EN: Badge payloads are cached per user with a short TTL; bumping the
+    // generation counters here guarantees every test computes its badges from
+    // fresh data instead of a value cached by a previous test in the same
+    // process (the array cache store survives between tests).
+    // ES: Los payloads de insignias se cachean por usuario con un TTL corto;
+    // incrementar aquí los contadores de generación garantiza que cada prueba
+    // calcule sus insignias con datos frescos en lugar de un valor cacheado
+    // por una prueba anterior del mismo proceso (el store de caché array
+    // sobrevive entre pruebas).
+    AdminBadgeService::flush();
+    StudentBadgeService::flush();
 
     $this->seed(StatesSeeder::class);
     $this->seed(CampusSeeder::class);

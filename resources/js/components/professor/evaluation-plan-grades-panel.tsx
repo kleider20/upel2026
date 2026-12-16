@@ -1,6 +1,6 @@
 import { EvaluationGradesTable } from '@/components/professor/evaluation-grades-table';
-import { useEvaluationGrades } from '@/components/professor/use-evaluation-grades';
 import type { PlanGradeData } from '@/components/professor/workspace-types';
+import { useGradesEntry } from '@/hooks/use-grades-entry';
 import type { GradingLimits } from '@/lib/evaluation-plan';
 
 type Props = {
@@ -18,7 +18,7 @@ export function EvaluationPlanGradesPanel({
     limits,
     highlightStudentId = null,
 }: Props) {
-    const grades = useEvaluationGrades({
+    const grades = useGradesEntry({
         planId: plan.id,
         items: plan.items,
         students: plan.students,

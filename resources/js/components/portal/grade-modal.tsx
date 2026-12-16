@@ -1,5 +1,4 @@
 import type { FormEvent } from 'react';
-import { useForm } from '@inertiajs/react';
 import { Loader2, Save, X } from 'lucide-react';
 import {
     Dialog,
@@ -9,18 +8,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { update } from '@/routes/professor/grades';
-
-type GradeTarget = {
-    enrollment_id: number;
-    student_name: string | null;
-    student_code: string | null;
-    subject_name: string;
-    grade: number | null;
-};
+import { useFinalGradeEntry } from '@/hooks/use-grades-entry';
 
 /**
  * Modal para que el profesor registre la nota final de un estudiante.
+ * La lógica de borrador, validación y guardado vive en `useFinalGradeEntry`.
  */
 export function GradeModal({
     open,
@@ -29,29 +21,14 @@ export function GradeModal({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    target: GradeTarget | null;
+    target: Parameters<typeof useFinalGradeEntry>[0];
 }) {
-    const { data, setData, put, processing, errors, reset } = useForm({
-        final_grade:
-            target?.grade !== null && target?.grade !== undefined
-                ? String(target.grade)
-                : '',
-    });
+    const { data, setData, processing, errors, save } =
+        useFinalGradeEntry(target);
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-
-        if (!target) {
-            return;
-        }
-
-        put(update.url(target.enrollment_id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                onOpenChange(false);
-                reset('final_grade');
-            },
-        });
+        save(() => onOpenChange(false));
     };
 
     return (

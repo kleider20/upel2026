@@ -18,6 +18,7 @@ use App\Models\HighSchool;
 use App\Models\Municipality;
 use App\Models\Parish;
 use App\Models\State;
+use App\Services\AdminBadgeService;
 use App\Services\AdmissionRecordService;
 use App\Services\AuditLogger;
 use App\Services\OperationalDocumentStorage;
@@ -223,6 +224,9 @@ class AdmissionController extends Controller
         // EN: Real-time push so the campus admin portal refreshes admission badges.
         // ES: Empuje en tiempo real para que el portal admin de la sede refresque
         // las insignias de admisiones.
+        // EN: New pending admission; refresh the cached admin badges.
+        // ES: Nueva admisión pendiente; refresca las insignias administrativas cacheadas.
+        AdminBadgeService::flush();
         if ($admission->campus_id !== null) {
             CampusPortalRealtimeUpdated::dispatch((int) $admission->campus_id);
         }
@@ -344,6 +348,10 @@ class AdmissionController extends Controller
         if ($existing !== null && $existing->path !== $path) {
             $this->documents->delete($existing->path);
         }
+
+        // EN: New pending document; refresh the cached admin badges.
+        // ES: Nuevo documento pendiente; refresca las insignias administrativas cacheadas.
+        AdminBadgeService::flush();
 
         return back()->with('success', 'Documento cargado correctamente. Queda pendiente de revisión.');
     }

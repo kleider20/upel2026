@@ -10,6 +10,7 @@ use App\Models\Course;
 use App\Models\NewsPost;
 use App\Models\ProfessorProfile;
 use App\Models\Subject;
+use App\Services\StudentEnrollmentStatusService;
 use App\Support\AdmissionWindow;
 use App\Support\StudentSchedule;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ use Inertia\Response;
 
 class LandingController extends Controller
 {
-    public function __construct(private AdmissionWindow $window) {}
+    public function __construct(
+        private AdmissionWindow $window,
+        private readonly StudentEnrollmentStatusService $enrollmentStatus,
+    ) {}
 
     /**
      * Show the public UPEL landing page.
@@ -44,9 +48,9 @@ class LandingController extends Controller
     {
         return Inertia::render('landing/index', [
             ...$this->admissionWindowContext(),
-            'canEnroll' => $this->window->isEnrollmentOpen(),
+            'canEnroll' => $this->enrollmentStatus->windowIsOpen(),
             'admissionWindow' => $this->window->bannerWindow(),
-            'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
+            'enrollmentOpensAt' => $this->enrollmentStatus->windowOpensAtIso(),
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'masterCampus' => $this->masterCampusPayload(),
             'campuses' => $this->campusOptions(),
@@ -88,9 +92,9 @@ class LandingController extends Controller
                 'name' => $campus->name,
                 'full_name' => $campus->full_name,
             ],
-            'canEnroll' => $this->window->isEnrollmentOpen(),
+            'canEnroll' => $this->enrollmentStatus->windowIsOpen(),
             'admissionWindow' => $this->window->bannerWindow(),
-            'enrollmentOpensAt' => $this->window->enrollmentOpensAt()->toIso8601String(),
+            'enrollmentOpensAt' => $this->enrollmentStatus->windowOpensAtIso(),
             'graduationDate' => $this->window->graduationAt()->toIso8601String(),
             'masterCampus' => $this->masterCampusPayload(),
             'campuses' => $this->campusOptions(),

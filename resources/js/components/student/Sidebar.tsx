@@ -14,6 +14,7 @@ import {
     type StudentTab,
 } from '@/data/student-nav';
 import { useAccess } from '@/hooks/use-access';
+import { useEnrollmentWindow } from '@/hooks/use-enrollment-window';
 import {
     useNavFilter,
     type NavSection,
@@ -24,7 +25,7 @@ import graduateRoutes from '@/routes/graduate';
 import professorRoutes from '@/routes/professor';
 import professorProfile from '@/routes/professor/profile';
 import { edit as editProfile } from '@/routes/profile';
-import type { StudentBadges, StudentEnrollmentNotice } from '@/types/student';
+import type { StudentBadges } from '@/types/student';
 
 type SidebarProps = {
     activeTab: StudentTab;
@@ -48,12 +49,11 @@ export function Sidebar({
     mobileOpen,
     onCloseMobile,
 }: SidebarProps) {
-    const { studentEnrollment, studentBadges } = usePage<{
-        studentEnrollment: StudentEnrollmentNotice;
+    const { studentBadges } = usePage<{
         studentBadges: StudentBadges;
     }>().props;
-    const enrollmentVisible =
-        studentEnrollment.is_open && !studentEnrollment.is_suspended;
+    const enrollment = useEnrollmentWindow();
+    const enrollmentVisible = enrollment.canEnroll;
 
     const access = useAccess();
     const { sections } = useNavFilter(studentNav, access, {
@@ -68,7 +68,7 @@ export function Sidebar({
     const sectionsWithTrailing = sections.map((section) => ({
         ...section,
         items: section.items.map((item) =>
-            item.key === 'inscripciones' && studentEnrollment.is_open
+            item.key === 'inscripciones' && enrollment.isOpen
                 ? {
                       ...item,
                       trailing: (

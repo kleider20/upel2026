@@ -12,9 +12,11 @@ use App\Mail\ProcedureRequestStatusChanged;
 use App\Models\Campus;
 use App\Models\ProcedureRequest;
 use App\Notifications\ProcedureRequestStatusChangedNotification;
+use App\Services\AdminBadgeService;
 use App\Services\AuditLogger;
 use App\Services\CampusContextResolver;
 use App\Services\OperationalDocumentStorage;
+use App\Services\StudentBadgeService;
 use App\Support\ProcedureRecordStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -175,6 +177,10 @@ class AdminProcedureController extends Controller
         // EN: Real-time push so the student's badges/timeline refresh instantly.
         // ES: Empuje en tiempo real para que insignias/línea de tiempo del
         // estudiante se refresquen al instante.
+        // EN: Cached badges must reflect the new status right away on both portals.
+        // ES: Las insignias cacheadas deben reflejar el nuevo estado de inmediato en ambos portales.
+        AdminBadgeService::flush();
+        StudentBadgeService::flush();
         StudentPortalRealtimeUpdated::dispatch((int) $procedure->student_id);
 
         return back()->with(

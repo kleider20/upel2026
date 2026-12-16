@@ -19,6 +19,7 @@ use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\AdminBadgeService;
 use App\Services\AdmissionRecordService;
 use App\Services\AuditLogger;
 use App\Services\InitialPasswordService;
@@ -271,6 +272,10 @@ class AdminAdmissionController extends Controller
         $validated = $request->validated();
         $admission->update($validated);
 
+        // EN: Admission data changed; refresh the cached admin badges.
+        // ES: Cambiaron datos de la solicitud; refresca las insignias administrativas cacheadas.
+        AdminBadgeService::flush();
+
         return redirect()
             ->route('admin.admissions.show', ['admission' => $admission->code])
             ->with('success', 'Los datos de la solicitud fueron actualizados correctamente.');
@@ -309,6 +314,10 @@ class AdminAdmissionController extends Controller
         $this->documents->deleteDirectory($admissionDir);
 
         $admission->forceDelete();
+
+        // EN: Pending counters changed; refresh the cached admin badges.
+        // ES: Los contadores pendientes cambiaron; refresca las insignias administrativas cacheadas.
+        AdminBadgeService::flush();
 
         return redirect()
             ->route('admin.admissions.index')
@@ -358,6 +367,10 @@ class AdminAdmissionController extends Controller
         Mail::to($admission->email)->queue(
             new AdmissionStatusChanged($admission->refresh(), $previous, $note !== '' ? $note : null),
         );
+
+        // EN: The pending-admissions counter changed; refresh the cached badges.
+        // ES: El contador de admisiones pendientes cambió; refresca las insignias cacheadas.
+        AdminBadgeService::flush();
 
         return back()->with('success', 'La solicitud pasó a "'.$target->label().'".');
     }
@@ -568,6 +581,9 @@ class AdminAdmissionController extends Controller
         // EN: Real-time push so the student portal refreshes badges/timeline.
         // ES: Empuje en tiempo real para que el portal del estudiante
         // refresque insignias/línea de tiempo.
+        // EN: The pending-documents counter changed; refresh the cached badges.
+        // ES: El contador de documentos pendientes cambió; refresca las insignias cacheadas.
+        AdminBadgeService::flush();
         if ($admission->converted_user_id !== null) {
             StudentPortalRealtimeUpdated::dispatch((int) $admission->converted_user_id);
         }

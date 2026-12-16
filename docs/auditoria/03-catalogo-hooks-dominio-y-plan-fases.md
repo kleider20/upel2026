@@ -91,6 +91,31 @@ hooks «por simetría».
 | 4 | Hooks estudiante/docente + services backend | Medio | Medio | Fase 1; backend de badges independiente |
 | 5 | Mejoras opcionales | Bajo | Bajo | Fases previas |
 
+### Estado de ejecución (cierre 2026-12-16)
+
+- **Fase 1 — Completada.** `resources/js/hooks/use-access.ts` y `use-nav-filter.ts` más las
+  configs declarativas en `resources/js/data/` (`admin-nav.ts`, `professor-nav.ts`,
+  `student-nav.ts`, `account-nav.ts`) con badges por `badgeKey` estable.
+- **Fase 2 — Completada.** `resources/js/components/portal/portal-topbar.tsx` compartida por
+  los layouts; `ThemeToggle`, campana de notificaciones y badges circulares de PrimeReact v10
+  intactos.
+- **Fase 3 — Completada.** `use-admissions.ts`, `use-procedures.ts`, `use-document-directory.ts`,
+  `use-backups.ts` y `use-review-requests.ts`; vistas de admisiones, trámites, directorio
+  documental y respaldos consumen los hooks.
+- **Fase 4 — Completada.** Frontend: `use-enrollment-window.ts`, `use-notifications.ts` y
+  `use-grades-entry.ts` (incluye `useFinalGradeEntry` para el modal de nota final), consumidos
+  por la Sidebar estudiantil, el dashboard, las campanas de notificaciones y la carga de notas
+  docente. Backend: `App\Services\StudentEnrollmentStatusService` (única fuente de la ventana
+  de inscripción, usada por `HandleInertiaRequests`, `Student\StudentEnrollmentController` y
+  `LandingController`), `App\Services\AdminBadgeService` y `App\Services\StudentBadgeService`
+  con caché corta (45 s) por usuario/sede invalidada en cada mutación; shapes de Inertia
+  intactos. Añadido `PATCH notificaciones/leer-todas` con su ruta Wayfinder y pruebas de
+  `tests/Feature/StudentEnrollmentStatusServiceTest.php` y `tests/Feature/AdminBadgeServiceTest.php`.
+  Notas: el timeline del dashboard estudiantil sigue usando la prop `recent_activity` (distinta
+  de las notificaciones) y `student/enrollments/index.tsx` consume el payload propio del
+  controlador (`enrollment.window`); ambos se dejaron como están.
+- **Fase 5 — Pendiente de aprobación.** Mejoras opcionales sin ejecutar.
+
 ---
 
 ## 3. Reglas de trabajo cuando se apruebe

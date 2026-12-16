@@ -91,10 +91,7 @@ export default function AdminLayout({
                     title="Gestión institucional"
                     onOpenMobile={() => setSidebarOpen(true)}
                 >
-                    <ReviewNotifications
-                        requests={reviewRequests.requests!}
-                        notificationCount={reviewRequests.notificationCount}
-                    />
+                    <ReviewNotifications />
                 </PortalTopbar>
 
                 <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8 print:max-w-none print:p-0">

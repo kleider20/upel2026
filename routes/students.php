@@ -45,6 +45,10 @@ Route::middleware('permission:portal.estudiante')
         Route::post('tramites', [StudentProcedureController::class, 'store'])->name('procedures.store');
         Route::get('tramites/{procedure}/adjunto', [StudentProcedureController::class, 'downloadAttachment'])->name('procedures.attachment');
         Route::get('tramites/{procedure}/documento', [StudentProcedureController::class, 'downloadResponse'])->name('procedures.response');
+        // EN: Static path declared before the dynamic notification route.
+        // ES: Ruta estática declarada antes de la ruta dinámica de notificaciones.
+        Route::patch('notificaciones/leer-todas', [StudentNotificationController::class, 'readAll'])
+            ->name('notifications.readAll');
         Route::patch('notificaciones/{notification}/leer', StudentNotificationController::class)
             ->name('notifications.read');
         Route::get('profesores/{professor}', [StudentProfessorController::class, 'show'])->name('professors.show');

@@ -3,23 +3,33 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, FileCheck2 } from 'lucide-react';
 import { OverlayBadge } from '@/components/ui/overlay-badge';
 import { CountBadge } from '@/components/ui/count-badge';
+import { useReviewRequests } from '@/hooks/use-review-requests';
 import { module as adminModule } from '@/routes/admin';
-import type { AdminReviewRequestsData } from '@/types';
 
-type ReviewNotificationsProps = {
-    requests: AdminReviewRequestsData;
-    notificationCount: number;
-};
-
-/** Bell with review requests that students submit from their profile. | Campana con las solicitudes de revisión que los estudiantes envían desde su perfil. */
-export function ReviewNotifications({ requests, notificationCount }: ReviewNotificationsProps) {
+/**
+ * Bell with review requests that students submit from their profile. It
+ * consumes the shared `useReviewRequests` hook so the layout no longer drills
+ * the props down. UI only: `canReview` mirrors the backend-computed flag.
+ * Campana con las solicitudes de revisión que los estudiantes envían desde su
+ * perfil. Consume el hook compartido `useReviewRequests` para que el layout
+ * ya no tenga que pasar las props. Solo UI: `canReview` refleja la bandera
+ * calculada en backend.
+ */
+export function ReviewNotifications() {
+    const {
+        requests,
+        pendingTotal: count,
+        pendingStudents,
+        notificationCount,
+        canReview,
+    } = useReviewRequests();
+    const items = requests?.items ?? [];
     const [open, setOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const count = requests.pending_total;
     const studentLabel =
-        requests.pending_students === 1
+        pendingStudents === 1
             ? '1 estudiante'
-            : `${requests.pending_students} estudiantes`;
+            : `${pendingStudents} estudiantes`;
 
     useEffect(() => {
         if (!open) {
@@ -41,7 +51,7 @@ export function ReviewNotifications({ requests, notificationCount }: ReviewNotif
             document.removeEventListener('pointerdown', closeOnOutsideClick);
     }, [open]);
 
-    if (!requests.can_review) {
+    if (!canReview) {
         return null;
     }
 
@@ -80,13 +90,13 @@ export function ReviewNotifications({ requests, notificationCount }: ReviewNotif
                         ) : null}
                     </div>
 
-                    {requests.items.length === 0 ? (
+                    {items.length === 0 ? (
                         <p className="px-4 py-6 text-center text-xs text-muted-foreground">
                             No hay solicitudes pendientes.
                         </p>
                     ) : (
                         <ul className="max-h-80 divide-y divide-border overflow-y-auto">
-                            {requests.items.map((item) => (
+                            {items.map((item) => (
                                 <li key={item.id}>
                                     <Link
                                         href={
@@ -124,7 +134,7 @@ export function ReviewNotifications({ requests, notificationCount }: ReviewNotif
                             className="flex items-center justify-between gap-2 text-[0.68rem] font-bold text-upel-blue hover:text-upel-navy dark:hover:text-foreground"
                         >
                             <span>
-                                {requests.pending_students > 0
+                                {pendingStudents > 0
                                     ? `${studentLabel} con solicitudes pendientes`
                                     : 'Ir al módulo de estudiantes'}
                             </span>

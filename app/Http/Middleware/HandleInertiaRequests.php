@@ -2,29 +2,24 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\AdmissionDocumentStatus;
-use App\Enums\AdmissionStatus;
 use App\Enums\Permission;
-use App\Enums\ProcedureRequestStatus;
 use App\Enums\Role;
-use App\Models\Admission;
-use App\Models\AdmissionDocument;
-use App\Models\Enrollment;
-use App\Models\ProcedureRequest;
 use App\Models\User;
-use App\Services\CampusContextResolver;
-use App\Services\StudentSuspensionService;
-use App\Support\AdmissionWindow;
-use App\Support\StudentEnrollment;
+use App\Services\AdminBadgeService;
+use App\Services\StudentBadgeService;
+use App\Services\StudentEnrollmentStatusService;
 use App\Support\StudentReviewRequests;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    public function __construct(private readonly StudentSuspensionService $suspensions) {}
+    public function __construct(
+        private readonly StudentEnrollmentStatusService $enrollmentStatus,
+        private readonly AdminBadgeService $adminBadges,
+        private readonly StudentBadgeService $studentBadges,
+    ) {}
 
     /**
      * The root template that's loaded on the first page visit.
@@ -107,9 +102,9 @@ class HandleInertiaRequests extends Middleware
                 ]
                 : ['unread_count' => 0, 'items' => []],
             'adminReviewRequests' => fn (): array => $this->adminReviewRequests($user),
-            'studentBadges' => fn (): array => $this->studentBadges($user),
-            'adminBadges' => fn (): array => $this->adminBadges($user),
-            'studentEnrollment' => fn (): array => $this->studentEnrollment($user),
+            'studentBadges' => fn (): array => $this->studentBadges->badges($user),
+            'adminBadges' => fn (): array => $this->adminBadges->badges($user),
+            'studentEnrollment' => fn (): array => $this->enrollmentStatus->status($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
@@ -131,51 +126,6 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $names->unique()->values()->all();
-    }
-
-    /**
-     * Ventana de inscripción que ven los estudiantes en su portal.
-     *
-     * @return array{is_open: bool, submitted: bool, is_suspended: bool, suspension_message: string|null, suspension_resolution: string|null, url: string, opens_at: string, closes_at: string, reason: string}
-     */
-    private function studentEnrollment(?User $user): array
-    {
-        $empty = [
-            'is_open' => false,
-            'submitted' => false,
-            'is_suspended' => false,
-            'suspension_message' => null,
-            'url' => '',
-            'opens_at' => '',
-            'closes_at' => '',
-            'reason' => '',
-        ];
-
-        if ($user === null || ! $user->isStudent()) {
-            return $empty;
-        }
-
-        $window = new AdmissionWindow;
-        $enrollment = StudentEnrollment::for($user);
-        $suspended = $enrollment->suspendedSubjects();
-        $suspension = $this->suspensions->sync($user);
-
-        return [
-            'is_open' => $window->isEnrollmentOpen() && $suspended->isEmpty(),
-            'submitted' => Enrollment::query()
-                ->where('student_id', $user->id)
-                ->whereHas('academicPeriod', static fn ($query) => $query->where('ends_at', '>=', now()))
-                ->exists(),
-            'is_suspended' => $suspended->isNotEmpty(),
-            'suspension_message' => $suspended->isNotEmpty()
-                ? 'Has reprobado una materia por tercera vez. Debes dirigirte a control de estudios.'
-                : null,
-            'suspension_resolution' => $suspension?->resolution->label(),
-            'url' => route('student.enrollment.index', absolute: false),
-            'opens_at' => $window->enrollmentOpensAt()->format('d/m/Y'),
-            'closes_at' => $window->enrollmentClosesAt()->format('d/m/Y'),
-            'reason' => $window->enrollmentClosureContext()['reason'],
-        ];
     }
 
     /**
@@ -201,117 +151,5 @@ class HandleInertiaRequests extends Middleware
         }
 
         return ['can_review' => true, ...StudentReviewRequests::overview()];
-    }
-
-    /**
-     * Counters for the student sidebar badges and notification bell.
-     * Contadores para las insignias del menú y la campana del estudiante.
-     *
-     * EN: `notifications` counts unread database notifications; `procedures`
-     * counts resolutions the student has not opened yet plus requests still in
-     * process, so the badge disappears after visiting "Mis Trámites".
-     * ES: `notifications` cuenta las notificaciones no leídas; `procedures`
-     * cuenta las resoluciones aún no abiertas más los trámites en proceso, así
-     * la insignia desaparece después de visitar «Mis Trámites».
-     *
-     * @return array{notifications: int, procedures: int}
-     */
-    private function studentBadges(?User $user): array
-    {
-        $empty = [
-            'notifications' => 0,
-            'procedures' => 0,
-        ];
-
-        if ($user === null || ! $user->isStudent()) {
-            return $empty;
-        }
-
-        $unseenResolutions = ProcedureRequest::query()
-            ->where('student_id', $user->id)
-            ->whereIn('status', [
-                ProcedureRequestStatus::Aprobado->value,
-                ProcedureRequestStatus::Rechazado->value,
-                ProcedureRequestStatus::Entregado->value,
-            ])
-            ->where(static function (Builder $query): void {
-                $query->whereNull('student_seen_at')
-                    ->orWhereColumn('student_seen_at', '<', 'reviewed_at');
-            })
-            ->count();
-
-        $inProcess = ProcedureRequest::query()
-            ->where('student_id', $user->id)
-            ->where('status', ProcedureRequestStatus::EnProceso->value)
-            ->count();
-
-        return [
-            'notifications' => $user->unreadNotifications()->count(),
-            'procedures' => $unseenResolutions + $inProcess,
-        ];
-    }
-
-    /**
-     * Pending counters for the admin sidebar and notification bell.
-     * Contadores pendientes para el menú lateral administrativo y la campana.
-     * Campus isolation is enforced by BelongsToCampus global scopes (active campus).
-     * El aislamiento por sede lo aplican los scopes globales de BelongsToCampus (sede activa).
-     *
-     * @return array{notifications: int, admissions: int, procedures: int, documents: int}
-     */
-    private function adminBadges(?User $user): array
-    {
-        $empty = [
-            'notifications' => 0,
-            'admissions' => 0,
-            'procedures' => 0,
-            'documents' => 0,
-        ];
-
-        if ($user === null) {
-            return $empty;
-        }
-
-        $resolver = app(CampusContextResolver::class);
-        $isAdminContext = $user->getRoleNames()->isNotEmpty() || $user->getAllPermissions()->isNotEmpty();
-
-        if (! $isAdminContext) {
-            return $empty;
-        }
-
-        $notifications = $user->unreadNotifications()->count();
-
-        $admissions = $user->can(Permission::AdmissionsView->value)
-            ? Admission::query()
-                ->whereIn('status', [AdmissionStatus::Recibida->value, AdmissionStatus::EnRevision->value])
-                ->count()
-            : 0;
-
-        $procedures = $user->can(Permission::AdmissionsManage->value)
-            ? ProcedureRequest::query()
-                ->whereIn('status', [
-                    ProcedureRequestStatus::Pendiente->value,
-                    ProcedureRequestStatus::EnProceso->value,
-                ])
-                ->count()
-            : 0;
-
-        $documents = $user->can(Permission::AdmissionsView->value)
-            ? AdmissionDocument::query()
-                ->where('status', AdmissionDocumentStatus::Pendiente->value)
-                ->whereHas('admission')
-                ->count()
-            : 0;
-
-        // Touch resolver so campus context is explicitly respected in this computation.
-        // Se referencia el resolver para dejar explícito el respeto al contexto de sede.
-        $resolver->currentId();
-
-        return [
-            'notifications' => $notifications,
-            'admissions' => $admissions,
-            'procedures' => $procedures,
-            'documents' => $documents,
-        ];
     }
 }

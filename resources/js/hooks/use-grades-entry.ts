@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import {
     accumulatedTen,
@@ -9,9 +9,11 @@ import {
     type GradingLimits,
 } from '@/lib/evaluation-plan';
 import planRoutes from '@/routes/professor/plans';
+import { update as gradeUpdate } from '@/routes/professor/grades';
 
 /**
- * Evaluación del plan con lo necesario para pintar la planilla de notas.
+ * EN: Evaluation item of the plan, enough to render the grades sheet.
+ * ES: Evaluación del plan con lo necesario para pintar la planilla de notas.
  */
 export type GradeItem = {
     id: number;
@@ -22,7 +24,8 @@ export type GradeItem = {
 };
 
 /**
- * Estudiante del roster del plan con las notas ya guardadas.
+ * EN: Student of the plan roster with the already-saved scores.
+ * ES: Estudiante del roster del plan con las notas ya guardadas.
  */
 export type GradeRow = {
     student_id: number;
@@ -39,7 +42,8 @@ export type GradeRow = {
 };
 
 /**
- * Fila de la planilla con la definitiva acumulada en vivo.
+ * EN: Sheet row with the live accumulated definitive grade.
+ * ES: Fila de la planilla con la definitiva acumulada en vivo.
  */
 export type GradedRow<TRow extends GradeRow = GradeRow> = TRow & {
     scoresByItem: Record<number, number | null>;
@@ -49,7 +53,8 @@ export type GradedRow<TRow extends GradeRow = GradeRow> = TRow & {
 };
 
 /**
- * Clave del borrador de una celda: estudiante y evaluación.
+ * EN: Draft key of a cell: student and evaluation.
+ * ES: Clave del borrador de una celda: estudiante y evaluación.
  */
 export const cellKey = (studentId: number, itemId: number): string =>
     `${studentId}-${itemId}`;
@@ -62,10 +67,21 @@ type EvaluationGradesOptions<TRow extends GradeRow> = {
 };
 
 /**
- * Estado de la planilla de notas: borradores por celda, definitivas en vivo y
- * guardado contra el plan de evaluación.
+ * EN: Domain hook for the professor's grades entry. Keeps the per-cell drafts
+ * of the evaluation-plan sheet, computes the live weighted definitive score
+ * (scale validated against the plan limits: max per item, passing grade and
+ * total weight) and saves the whole section with a single PUT to the plan
+ * scores endpoint. UI only: the backend re-validates every score range and
+ * the section ownership on save.
+ * ES: Hook de dominio para la carga de notas del docente. Mantiene los
+ * borradores por celda de la planilla del plan de evaluación, calcula la
+ * definitiva ponderada en vivo (escala validada contra los límites del plan:
+ * máximo por evaluación, nota aprobatoria y ponderación total) y guarda la
+ * sección completa con un solo PUT al endpoint de notas del plan. Solo UI: el
+ * backend revalida cada rango de notas y la titularidad de la sección al
+ * guardar.
  */
-export function useEvaluationGrades<TRow extends GradeRow>({
+export function useGradesEntry<TRow extends GradeRow>({
     planId,
     items,
     students,
@@ -179,6 +195,8 @@ export function useEvaluationGrades<TRow extends GradeRow>({
         );
 
         if (clamped) {
+            // EN: Input above the plan limit is clamped and announced.
+            // ES: La entrada por encima del límite del plan se reajusta y se avisa.
             toast.warning(
                 `La nota máxima por evaluación es ${limits.max_item_score}. La nota se reajustó a ${limits.max_item_score}.`,
                 { id: 'evaluation-score-max' },
@@ -222,5 +240,58 @@ export function useEvaluationGrades<TRow extends GradeRow>({
         saving,
         setCell,
         saveScores,
+    };
+}
+
+/**
+ * EN: Target of the final-grade modal for one student enrollment.
+ * ES: Objetivo del modal de nota final de una inscripción de estudiante.
+ */
+export type FinalGradeTarget = {
+    enrollment_id: number;
+    student_name: string | null;
+    student_code: string | null;
+    subject_name: string;
+    grade: number | null;
+};
+
+/**
+ * EN: Domain hook for the final-grade modal: holds the draft of the final
+ * score (0–10 scale, one decimal), validates the range and saves it for the
+ * student's enrollment. UI only: the backend re-validates the range and the
+ * enrollment ownership.
+ * ES: Hook de dominio para el modal de nota final: mantiene el borrador de la
+ * nota definitiva (escala 0–10, un decimal), valida el rango y la guarda para
+ * la inscripción del estudiante. Solo UI: el backend revalida el rango y la
+ * titularidad de la inscripción.
+ */
+export function useFinalGradeEntry(target: FinalGradeTarget | null) {
+    const { data, setData, put, processing, errors, reset } = useForm({
+        final_grade:
+            target?.grade !== null && target?.grade !== undefined
+                ? String(target.grade)
+                : '',
+    });
+
+    const save = (onSaved?: () => void) => {
+        if (!target) {
+            return;
+        }
+
+        put(gradeUpdate.url(target.enrollment_id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                onSaved?.();
+                reset('final_grade');
+            },
+        });
+    };
+
+    return {
+        data,
+        setData,
+        processing,
+        errors,
+        save,
     };
 }

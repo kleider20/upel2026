@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentEnrollmentRequest;
 use App\Models\User;
+use App\Services\StudentEnrollmentStatusService;
 use App\Services\StudentSuspensionService;
-use App\Support\AdmissionWindow;
 use App\Support\StudentEnrollment;
 use App\Support\StudentEnrollmentSheetPdf;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +18,10 @@ use Inertia\Response as InertiaResponse;
 
 class StudentEnrollmentController extends Controller
 {
-    public function __construct(private readonly StudentSuspensionService $suspensions) {}
+    public function __construct(
+        private readonly StudentEnrollmentStatusService $enrollmentStatus,
+        private readonly StudentSuspensionService $suspensions,
+    ) {}
 
     /**
      * Página de inscripción de materias del siguiente período.
@@ -31,12 +34,10 @@ class StudentEnrollmentController extends Controller
             return redirect()->route('login');
         }
 
-        $window = new AdmissionWindow;
-
-        if (! $window->isEnrollmentOpen()) {
+        if (! $this->enrollmentStatus->windowIsOpen()) {
             return redirect()->route('dashboard')->with(
                 'error',
-                'La inscripción de materias está cerrada. Solo podrás realizarla entre el '.$window->enrollmentOpensAt()->format('d/m/Y').' y el '.$window->enrollmentClosesAt()->format('d/m/Y').'.',
+                $this->enrollmentStatus->closedWindowMessage(),
             );
         }
 
@@ -60,9 +61,9 @@ class StudentEnrollmentController extends Controller
 
         abort_unless($user instanceof User && $user->isStudent(), 403);
         abort_unless(
-            (new AdmissionWindow)->isEnrollmentOpen(),
+            $this->enrollmentStatus->windowIsOpen(),
             403,
-            'La ventana de inscripciones está cerrada.',
+            $this->enrollmentStatus->closedSaveMessage(),
         );
 
         StudentEnrollment::for($user)->save($request->subjectIds());
@@ -79,12 +80,10 @@ class StudentEnrollmentController extends Controller
 
         abort_unless($user instanceof User && $user->isStudent(), 403);
 
-        $window = new AdmissionWindow;
-
-        if (! $window->isEnrollmentOpen()) {
+        if (! $this->enrollmentStatus->windowIsOpen()) {
             return redirect()->route('dashboard')->with(
                 'error',
-                'La planilla de inscripción no está disponible porque la ventana de inscripción está cerrada.',
+                $this->enrollmentStatus->closedSheetMessage(),
             );
         }
 
