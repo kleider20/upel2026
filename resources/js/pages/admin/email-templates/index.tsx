@@ -38,7 +38,6 @@ type MailLayout = {
 
 type Props = { templates: EmailTemplate[]; layout: MailLayout };
 type FocusedField = 'subject' | 'title' | 'body' | 'button_text';
-type DesignerMode = 'edit' | 'preview';
 
 const SAMPLE_VALUES: Record<string, string> = {
     estudiante: 'María Pérez',
@@ -102,7 +101,6 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     const [toast, setToast] = useState<string | null>(null);
     const [selectedId, setSelectedId] = useState<number>(templates[0]?.id ?? 0);
     const [focusedField, setFocusedField] = useState<FocusedField>('body');
-    const [mode, setMode] = useState<DesignerMode>('edit');
     const quillRef = useRef<any>(null);
     const leftLogoInputRef = useRef<HTMLInputElement>(null);
     const rightLogoInputRef = useRef<HTMLInputElement>(null);
@@ -248,10 +246,6 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
                         <div className="flex flex-wrap items-center gap-3">
-                            <div className="inline-flex rounded-xl border border-border bg-muted/30 p-1 text-xs font-semibold">
-                                <button type="button" onClick={() => setMode('edit')} className={cn('rounded-lg px-4 py-2', mode === 'edit' ? 'bg-white text-upel-navy shadow-sm dark:bg-card dark:text-foreground' : 'text-muted-foreground')}>Editor</button>
-                                <button type="button" onClick={() => setMode('preview')} className={cn('rounded-lg px-4 py-2', mode === 'preview' ? 'bg-white text-upel-navy shadow-sm dark:bg-card dark:text-foreground' : 'text-muted-foreground')}>Vista previa</button>
-                            </div>
                             <label className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
                                 <input type="checkbox" checked={templateForm.data.is_active} onChange={(e) => templateForm.setData('is_active', e.target.checked)} className="size-4 rounded border-border text-[#0B2C5F]" />
                                 Plantilla activa
@@ -263,7 +257,7 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                         </button>
                     </div>
 
-                    {mode === 'edit' && selected && (
+                    {selected && (
                         <div className="space-y-4">
                             <div className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
                                 <p className="mb-2 flex items-center gap-2 text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase"><Type className="size-3.5" /> Variables disponibles (clic para insertar en el mensaje)</p>
@@ -351,8 +345,15 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                         </div>
                     )}
 
-                    {mode === 'preview' && (
-                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
+                    <section className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm dark:bg-card">
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 className="font-display text-xl font-bold text-upel-navy dark:text-foreground">Vista previa en vivo</h2>
+                                <p className="mt-1 text-sm text-muted-foreground">Se actualiza al instante con los datos de ejemplo mientras editas arriba.</p>
+                            </div>
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">Datos de ejemplo</span>
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb]">
                             <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="border-b-4 px-6 py-6 text-center">
                                 <div className="mx-auto flex max-w-xl items-center justify-center gap-4">
                                     <div className="flex size-14 items-center justify-center rounded-full bg-white p-1.5 shadow-sm"><img src={leftPreview} alt="UPEL" className="h-10 w-10 object-contain" /></div>
@@ -376,7 +377,7 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 </div>
                             </div>
                         </div>
-                    )}
+                    </section>
                 </div>
             </div>
         </div>
