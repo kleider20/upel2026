@@ -48,10 +48,18 @@ use Illuminate\Support\Carbon;
     'reason',
     'status',
     'student_attachment_path',
+    'payment_receipt_path',
+    'payment_verified_by',
+    'payment_verified_at',
     'response_document_path',
     'admin_notes',
     'reviewed_by',
     'reviewed_at',
+    'signed_by',
+    'signed_at',
+    'verification_code',
+    'document_hash',
+    'issued_at',
     'completed_at',
     'student_seen_at',
 ])]
@@ -71,6 +79,9 @@ class ProcedureRequest extends Model
             'reviewed_at' => 'datetime',
             'completed_at' => 'datetime',
             'student_seen_at' => 'datetime',
+            'payment_verified_at' => 'datetime',
+            'signed_at' => 'datetime',
+            'issued_at' => 'datetime',
         ];
     }
 
@@ -116,6 +127,28 @@ class ProcedureRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * EN: Control de Estudios user who verified the payment.
+     * ES: Usuario de Control de Estudios que verificó el pago.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function paymentVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_verified_by');
+    }
+
+    /**
+     * EN: Dean/authority user who signed the official certificate.
+     * ES: Decano/autoridad que firmó la constancia oficial.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function signer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'signed_by');
     }
 
     /**
@@ -170,6 +203,24 @@ class ProcedureRequest extends Model
     public function hasResponseDocument(): bool
     {
         return $this->response_document_path !== null && $this->response_document_path !== '';
+    }
+
+    /**
+     * EN: Whether the student uploaded a payment receipt.
+     * ES: Indica si el estudiante cargó un comprobante de pago.
+     */
+    public function hasPaymentReceipt(): bool
+    {
+        return $this->payment_receipt_path !== null && $this->payment_receipt_path !== '';
+    }
+
+    /**
+     * EN: Only signed/approved certificates can be downloaded by the student.
+     * ES: Solo las constancias firmadas/aprobadas pueden descargarlas los estudiantes.
+     */
+    public function isDownloadableByStudent(): bool
+    {
+        return $this->statusEnum() === ProcedureRequestStatus::Aprobado && $this->hasResponseDocument();
     }
 
     /**
@@ -247,6 +298,28 @@ class ProcedureRequest extends Model
             ->where('tracking_code', 'like', $prefix.'%')
             ->orderByDesc('tracking_code')
             ->value('tracking_code');
+
+        $sequence = $lastCode !== null
+            ? ((int) substr($lastCode, strlen($prefix))) + 1
+            : 1;
+
+        return $prefix.str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * EN: Generate a unique public verification code for signed certificates.
+     * ES: Genera un código público único de verificación para constancias firmadas.
+     */
+    public static function nextVerificationCode(?int $year = null): string
+    {
+        $year ??= (int) now()->year;
+        $prefix = sprintf('VER-%d-', $year);
+
+        $lastCode = static::query()
+            ->withoutGlobalScopes()
+            ->where('verification_code', 'like', $prefix.'%')
+            ->orderByDesc('verification_code')
+            ->value('verification_code');
 
         $sequence = $lastCode !== null
             ? ((int) substr($lastCode, strlen($prefix))) + 1

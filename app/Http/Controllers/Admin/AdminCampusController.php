@@ -14,10 +14,12 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CampusCodeGenerator;
 use App\Services\InitialPasswordService;
+use App\Services\SignatureImageProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -58,7 +60,7 @@ class AdminCampusController extends Controller
         ]);
     }
 
-    public function store(CampusRequest $request, InitialPasswordService $passwords): RedirectResponse
+    public function store(CampusRequest $request, InitialPasswordService $passwords, SignatureImageProcessor $images): RedirectResponse
     {
         $data = $request->validated();
 
@@ -78,6 +80,10 @@ class AdminCampusController extends Controller
             $state = State::query()->find($data['state_id']);
             $parish = ! empty($data['parish_id']) ? Parish::query()->find($data['parish_id']) : null;
 
+            $sealPath = $request->file('seal_image')
+                ? $images->process($request->file('seal_image'), 'signatures/campuses', 'public', 400)
+                : null;
+
             $campus = Campus::query()->create([
                 'state_id' => $data['state_id'],
                 'municipality_id' => $data['municipality_id'] ?? $parish?->municipality_id,
@@ -92,6 +98,7 @@ class AdminCampusController extends Controller
                 'schedule' => $data['schedule'] ?? null,
                 'is_active' => $request->boolean('is_active', true),
                 'is_master' => $request->boolean('is_master'),
+                'seal_image_path' => $sealPath,
             ]);
 
             $this->audit->log('Sede creada', [
@@ -148,12 +155,12 @@ class AdminCampusController extends Controller
         ]);
     }
 
-    public function update(CampusRequest $request, Campus $campus): RedirectResponse
+    public function update(CampusRequest $request, Campus $campus, SignatureImageProcessor $images): RedirectResponse
     {
         $data = $request->validated();
         $parish = ! empty($data['parish_id']) ? Parish::query()->find($data['parish_id']) : null;
 
-        $campus->update([
+        $payload = [
             'state_id' => $data['state_id'],
             'municipality_id' => $data['municipality_id'] ?? $parish?->municipality_id,
             'parish_id' => $data['parish_id'] ?? null,
@@ -165,7 +172,17 @@ class AdminCampusController extends Controller
             'schedule' => $data['schedule'] ?? null,
             'is_active' => $request->boolean('is_active', $campus->is_active),
             'is_master' => $request->boolean('is_master', $campus->is_master),
-        ]);
+        ];
+
+        if ($request->hasFile('seal_image')) {
+            $old = $campus->seal_image_path;
+            $payload['seal_image_path'] = $images->process($request->file('seal_image'), 'signatures/campuses/'.$campus->id, 'public', 400);
+            if (is_string($old) && $old !== '' && $old !== $payload['seal_image_path']) {
+                Storage::disk('public')->delete($old);
+            }
+        }
+
+        $campus->update($payload);
 
         $this->audit->log('Sede actualizada', [
             'actor_id' => $request->user()?->id,
@@ -263,6 +280,8 @@ class AdminCampusController extends Controller
             'schedule' => $campus->schedule,
             'is_active' => $campus->is_active,
             'is_master' => $campus->is_master,
+            'seal_image_path' => $campus->seal_image_path,
+            'seal_image_url' => $campus->seal_image_path ? Storage::disk('public')->url($campus->seal_image_path) : null,
             'is_principal' => $campus->isPrincipal(),
             'users_count' => $campus->users()->count(),
         ];

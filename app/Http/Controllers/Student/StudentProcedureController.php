@@ -37,7 +37,7 @@ class StudentProcedureController extends Controller
 
         // EN: Opening the module clears the "new resolution" badge without
         // touching the notification bell, so each counter keeps its own state.
-        // ES: Abrir el módulo limpia la insignia de «resolución nueva» sin tocar
+        // ES: Abrir el módulo limpia la insignia de "resolución nueva" sin tocar
         // la campana, para que cada contador conserve su propio estado.
         ProcedureRequest::query()
             ->where('student_id', $student?->id)
@@ -75,8 +75,9 @@ class StudentProcedureController extends Controller
 
         $validated = $request->validated();
         $file = $request->file('attachment');
+        $paymentReceipt = $request->file('payment_receipt');
 
-        $procedure = DB::transaction(function () use ($student, $validated, $file): ProcedureRequest {
+        $procedure = DB::transaction(function () use ($student, $validated, $file, $paymentReceipt): ProcedureRequest {
             $profile = $student->studentProfile()->first();
             $trackingCode = ProcedureRequest::nextTrackingCode();
 
@@ -108,6 +109,18 @@ class StudentProcedureController extends Controller
                 ]);
             }
 
+            if ($paymentReceipt !== null) {
+                $extension = strtolower($paymentReceipt->extension() ?: $paymentReceipt->getClientOriginalExtension() ?: 'pdf');
+                $fileName = ProcedureRecordStorage::fileName($student, 'pago-'.$trackingCode, $extension);
+                $procedure->update([
+                    'payment_receipt_path' => $this->documents->putFile(
+                        ProcedureRecordStorage::requestsDirectory($student),
+                        $paymentReceipt,
+                        $fileName,
+                    ),
+                ]);
+            }
+
             return $procedure;
         });
 
@@ -117,12 +130,10 @@ class StudentProcedureController extends Controller
             'type' => $procedure->type,
             'student_id' => $student->id,
             'has_attachment' => $procedure->student_attachment_path !== null,
+            'has_payment_receipt' => $procedure->payment_receipt_path !== null,
             'actor_id' => $student->id,
         ]);
 
-        // EN: Real-time push so campus admins see the new procedure badge.
-        // ES: Empuje en tiempo real para que los admins de la sede vean la
-        // insignia del nuevo trámite.
         // EN: New pending procedure; refresh the cached badges on both portals.
         // ES: Nuevo trámite pendiente; refresca las insignias cacheadas en ambos portales.
         AdminBadgeService::flush();
@@ -158,9 +169,18 @@ class StudentProcedureController extends Controller
     {
         $this->ensureOwned($request, $procedure);
 
-        abort_unless($procedure->hasResponseDocument(), 404, 'El trámite todavía no tiene un documento oficial.');
+        // EN: Student can download only when the certificate is signed/approved.
+        // ES: El estudiante solo puede descargar cuando la constancia está firmada/aprobada.
+        abort_unless($procedure->isDownloadableByStudent(), 404, 'La constancia aún no está disponible para descarga.');
 
-        return $this->downloadStored((string) $procedure->response_document_path);
+        $path = (string) $procedure->response_document_path;
+        abort_unless($this->documents->exists($path), 404, 'El archivo ya no está disponible.');
+
+        if ($request->boolean('inline')) {
+            return $this->documents->response($path, basename($path), ['Content-Type' => 'application/pdf']);
+        }
+
+        return $this->documents->download($path, basename($path));
     }
 
     /**
@@ -191,6 +211,8 @@ class StudentProcedureController extends Controller
      */
     private function present(ProcedureRequest $procedure): array
     {
+        $downloadable = $procedure->isDownloadableByStudent();
+
         return [
             'id' => $procedure->id,
             'tracking_code' => $procedure->tracking_code,
@@ -208,8 +230,15 @@ class StudentProcedureController extends Controller
             'attachment_url' => $procedure->student_attachment_path !== null
                 ? route('student.procedures.attachment', ['procedure' => $procedure->id], false)
                 : null,
-            'response_url' => $procedure->hasResponseDocument()
+            'has_payment_receipt' => $procedure->hasPaymentReceipt(),
+            'payment_verified_at' => $procedure->payment_verified_at?->format('d/m/Y h:i A'),
+            'signed_at' => $procedure->signed_at?->format('d/m/Y h:i A'),
+            'verification_code' => $procedure->verification_code,
+            'response_url' => $downloadable
                 ? route('student.procedures.response', ['procedure' => $procedure->id], false)
+                : null,
+            'print_url' => $downloadable
+                ? route('student.procedures.response', ['procedure' => $procedure->id, 'inline' => 1], false)
                 : null,
         ];
     }

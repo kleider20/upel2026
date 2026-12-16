@@ -72,6 +72,7 @@ class CampusRequest extends FormRequest
             'schedule' => ['nullable', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
             'is_master' => ['sometimes', 'boolean'],
+            'seal_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
         ];
     }
 

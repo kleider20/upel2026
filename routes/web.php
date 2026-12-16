@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\ProcedureVerificationController;
+// `routes/web.php` is an orchestrator: route modules live per domain. | `routes/web.php` es un orquestador: los módulos de rutas viven por dominio.
 use Illuminate\Support\Facades\Route;
 
-// `routes/web.php` is an orchestrator: route modules live per domain. | `routes/web.php` es un orquestador: los módulos de rutas viven por dominio.
 require __DIR__.'/landing.php';
+
+// EN: Public QR verification for signed certificates. / ES: Verificación pública QR de constancias firmadas.
+Route::get('/verificar-constancia/{code}', [ProcedureVerificationController::class, 'show'])->name('procedures.verify');
 
 require __DIR__.'/admissions.php';
 

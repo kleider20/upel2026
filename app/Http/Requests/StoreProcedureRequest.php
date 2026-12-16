@@ -32,6 +32,13 @@ class StoreProcedureRequest extends FormRequest
                 'mimes:pdf,jpg,jpeg,png',
                 'extensions:pdf,jpg,jpeg,png',
             ],
+            'payment_receipt' => [
+                'required',
+                'file',
+                'max:5120',
+                'mimes:pdf,jpg,jpeg,png',
+                'extensions:pdf,jpg,jpeg,png',
+            ],
         ];
     }
 
@@ -50,6 +57,11 @@ class StoreProcedureRequest extends FormRequest
             'attachment.max' => 'El archivo supera el tamaño máximo permitido (5 MB).',
             'attachment.mimes' => 'El archivo debe ser PDF, JPG o PNG.',
             'attachment.extensions' => 'La extensión del archivo debe ser PDF, JPG o PNG.',
+            'payment_receipt.required' => 'Debes adjuntar el comprobante de pago.',
+            'payment_receipt.file' => 'El comprobante de pago no es válido.',
+            'payment_receipt.max' => 'El comprobante de pago supera el tamaño máximo permitido (5 MB).',
+            'payment_receipt.mimes' => 'El comprobante de pago debe ser PDF, JPG o PNG.',
+            'payment_receipt.extensions' => 'La extensión del comprobante debe ser PDF, JPG o PNG.',
         ];
     }
 }

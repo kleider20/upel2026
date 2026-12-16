@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -18,11 +18,16 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    signatureImageUrl,
+    canUploadSignature,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    signatureImageUrl?: string | null;
+    canUploadSignature?: boolean;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const signatureForm = useForm<{ signature_image: File | null }>({ signature_image: null });
 
     return (
         <>
@@ -122,6 +127,42 @@ export default function Profile({
                     )}
                 </Form>
             </div>
+
+            {canUploadSignature ? (
+                <div className="space-y-4 rounded-xl border border-border/70 p-4">
+                    <Heading
+                        variant="small"
+                        title="Firma para constancias"
+                        description="Carga tu firma (PNG/JPG/WEBP). Se eliminará el fondo blanco para usarla en constancias oficiales."
+                    />
+                    {signatureImageUrl ? (
+                        <img src={signatureImageUrl} alt="Firma actual" className="h-20 rounded-md border bg-white p-2" />
+                    ) : (
+                        <p className="text-sm text-muted-foreground">No has cargado una firma.</p>
+                    )}
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            signatureForm.post('/configuracion/perfil/firma', { forceFormData: true, preserveScroll: true });
+                        }}
+                        className="flex flex-wrap items-end gap-3"
+                    >
+                        <div className="grid gap-2">
+                            <Label htmlFor="signature_image">Imagen de firma</Label>
+                            <Input
+                                id="signature_image"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={(e) => signatureForm.setData('signature_image', e.target.files?.[0] ?? null)}
+                            />
+                            <InputError message={signatureForm.errors.signature_image} />
+                        </div>
+                        <Button disabled={signatureForm.processing || !signatureForm.data.signature_image}>
+                            Guardar firma
+                        </Button>
+                    </form>
+                </div>
+            ) : null}
 
             <DeleteUser />
         </>

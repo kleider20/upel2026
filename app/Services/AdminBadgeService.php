@@ -58,7 +58,7 @@ class AdminBadgeService
      * Badge payload shared with the admin portal (same shape as before).
      * Payload de insignias compartido con el portal administrativo (misma forma que antes).
      *
-     * @return array{notifications: int, admissions: int, procedures: int, documents: int}
+     * @return array{notifications: int, admissions: int, procedures: int, pending_signatures: int, documents: int}
      */
     public function badges(?User $user): array
     {
@@ -125,7 +125,7 @@ class AdminBadgeService
 
     /**
      * @param  callable(): array{notifications: int, admissions: int, procedures: int, documents: int}  $compute
-     * @return array{notifications: int, admissions: int, procedures: int, documents: int}
+     * @return array{notifications: int, admissions: int, procedures: int, pending_signatures: int, documents: int}
      */
     private function cached(User $user, string $scope, callable $compute): array
     {

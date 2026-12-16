@@ -26,6 +26,7 @@ type CampusRecord = {
     schedule: string | null;
     is_active: boolean;
     is_master: boolean;
+    seal_image_url?: string | null;
 };
 
 type Props = {
@@ -52,6 +53,7 @@ export default function AdminCampusForm({ campus, geography }: Props) {
         schedule: campus?.schedule ?? '',
         is_active: campus?.is_active ?? true,
         is_master: campus?.is_master ?? false,
+        seal_image: null as File | null,
         decano: { name: '', email: '' },
     });
 
@@ -77,9 +79,10 @@ export default function AdminCampusForm({ campus, geography }: Props) {
         event.preventDefault();
 
         if (isEdit && campus) {
-            form.put(update(campus.id).url, { preserveScroll: true });
+            form.transform((data) => ({ ...data, _method: 'put' }));
+            form.post(update(campus.id).url, { preserveScroll: true, forceFormData: true });
         } else {
-            form.post(store.url(), { preserveScroll: true });
+            form.post(store.url(), { preserveScroll: true, forceFormData: true });
         }
     };
 
@@ -207,6 +210,14 @@ export default function AdminCampusForm({ campus, geography }: Props) {
                         <p className="text-xs text-muted-foreground">
                             Solo puede existir una sede maestra. Al marcarla, se desmarca automáticamente la anterior.
                         </p>
+                    </section>
+
+                    <section className="space-y-4 rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
+                        <h2 className="text-sm font-bold text-upel-navy dark:text-foreground">Sello institucional</h2>
+                        <p className="text-xs text-muted-foreground">Imagen PNG/JPG/WEBP. Se eliminará el fondo blanco para estamparlo en constancias oficiales.</p>
+                        {campus?.seal_image_url ? <img src={campus.seal_image_url} alt="Sello actual" className="h-24 rounded-md border bg-white p-2" /> : null}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => form.setData('seal_image', e.target.files?.[0] ?? null)} className={inputClass} />
+                        <InputError message={(form.errors as Record<string, string>).seal_image} />
                     </section>
 
                     {!isEdit ? (

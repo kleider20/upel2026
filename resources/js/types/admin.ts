@@ -20,5 +20,6 @@ export type AdminBadges = {
     notifications: number;
     admissions: number;
     procedures: number;
+    pending_signatures: number;
     documents: number;
 };

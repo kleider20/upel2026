@@ -5,23 +5,29 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Permission;
 use App\Enums\ProcedureRequestStatus;
 use App\Enums\ProcedureRequestType;
+use App\Enums\Role;
+use App\Events\CampusPortalRealtimeUpdated;
 use App\Events\StudentPortalRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProcedureRequestRequest;
 use App\Mail\ProcedureRequestStatusChanged;
 use App\Models\Campus;
 use App\Models\ProcedureRequest;
+use App\Models\User;
+use App\Notifications\ProcedurePendingDeanSignatureNotification;
 use App\Notifications\ProcedureRequestStatusChangedNotification;
 use App\Services\AdminBadgeService;
 use App\Services\AuditLogger;
 use App\Services\CampusContextResolver;
 use App\Services\OperationalDocumentStorage;
+use App\Services\ProcedureCertificatePdfService;
 use App\Services\StudentBadgeService;
 use App\Support\ProcedureRecordStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,165 +43,86 @@ class AdminProcedureController extends Controller
      * Control de Estudios inbox for student procedures.
      * Bandeja de Control de Estudios para los trámites estudiantiles.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, CampusContextResolver $campusContext): Response
     {
-        $this->authorizeManage($request);
+        $user = $request->user();
+        $campus = $campusContext->current();
+        $campusId = $campusContext->currentId();
+        $canManage = $user?->can(Permission::AdmissionsManage->value) ?? false;
+        $canSign = $this->canSign($user);
 
-        $status = $request->string('status')->toString();
-        $type = $request->string('type')->toString();
-        $search = trim($request->string('search')->toString());
+        $query = ProcedureRequest::query()
+            ->with(['student.studentProfile', 'career', 'campus', 'reviewer', 'paymentVerifier', 'signer'])
+            ->latest('created_at');
 
-        $status = ProcedureRequestStatus::tryFrom($status) !== null ? $status : null;
-        $type = ProcedureRequestType::tryFrom($type) !== null ? $type : null;
+        $status = $request->query('status');
+        if (is_string($status) && ProcedureRequestStatus::tryFrom($status) !== null) {
+            $query->where('status', $status);
+        }
 
-        // EN: The model global scope already isolates by active campus; the
-        // optional filter lets matrix users narrow down a specific campus.
-        // ES: El scope global del modelo ya aísla por sede activa; el filtro
-        // opcional permite a usuarios matriz limitar a una sede concreta.
-        $resolver = app(CampusContextResolver::class);
-        $campusFilter = $resolver->seesAll() ? ($request->integer('campus_id') ?: null) : null;
+        $type = $request->query('type');
+        if (is_string($type) && ProcedureRequestType::tryFrom($type) !== null) {
+            $query->where('type', $type);
+        }
 
-        $procedures = ProcedureRequest::query()
-            ->with(['student.studentProfile', 'student.admission', 'career', 'campus', 'reviewer'])
-            ->ofStatus($status)
-            ->ofType($type)
-            ->search($search !== '' ? $search : null)
-            ->when($campusFilter !== null, static fn ($query) => $query->where('campus_id', $campusFilter))
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(20)
+        $search = trim((string) $request->query('search', ''));
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search): void {
+                $builder
+                    ->where('tracking_code', 'like', "%{$search}%")
+                    ->orWhereHas('student', function ($studentQuery) use ($search): void {
+                        $studentQuery
+                            ->where('name', 'like', "%{$search}%")
+                            ->where('email', 'like', "%{$search}%")
+                            ->orWhereHas('studentProfile', function ($profileQuery) use ($search): void {
+                                $profileQuery
+                                    ->where('identity_document', 'like', "%{$search}%")
+                                    ->orWhere('student_code', 'like', "%{$search}%");
+                            });
+                    });
+            });
+        }
+
+        $procedures = $query
+            ->paginate(15)
             ->withQueryString()
-            ->through(fn (ProcedureRequest $procedure): array => $this->present($procedure));
+            ->through(fn (ProcedureRequest $procedure): array => $this->present($procedure, $canManage, $canSign));
+
+        $campuses = $this->campusOptions($user, $campus);
 
         return Inertia::render('admin/procedures/index', [
             'procedures' => $procedures,
             'filters' => [
-                'status' => $status,
-                'type' => $type,
+                'status' => is_string($status) ? $status : null,
+                'type' => is_string($type) ? $type : null,
                 'search' => $search !== '' ? $search : null,
-                'campus_id' => $campusFilter,
+                'campus_id' => $campusId,
             ],
             'statuses' => ProcedureRequestStatus::resolutionOptions(),
             'all_statuses' => array_map(
-                static fn (ProcedureRequestStatus $status): array => [
-                    'value' => $status->value,
-                    'label' => $status->label(),
-                ],
+                static fn (ProcedureRequestStatus $item): array => ['value' => $item->value, 'label' => $item->label()],
                 ProcedureRequestStatus::cases(),
             ),
             'types' => ProcedureRequestType::options(),
-            'campuses' => $resolver->seesAll()
-                ? Campus::query()->orderBy('code')->get(['id', 'code', 'name'])->map(static fn (Campus $campus): array => [
-                    'id' => $campus->id,
-                    'label' => $campus->code.' - '.$campus->name,
-                ])->values()->all()
-                : [],
-            'can_manage' => true,
+            'campuses' => $campuses,
+            'can_manage' => $canManage,
+            'can_sign' => $canSign,
             'stats' => [
                 'pending' => ProcedureRequest::query()->where('status', ProcedureRequestStatus::Pendiente->value)->count(),
                 'in_process' => ProcedureRequest::query()->where('status', ProcedureRequestStatus::EnProceso->value)->count(),
-                'resolved' => ProcedureRequest::query()
-                    ->whereIn('status', [
-                        ProcedureRequestStatus::Aprobado->value,
-                        ProcedureRequestStatus::Entregado->value,
-                    ])
-                    ->count(),
+                'pending_signature' => ProcedureRequest::query()->where('status', ProcedureRequestStatus::PorFirmaDecano->value)->count(),
+                'resolved' => ProcedureRequest::query()->whereIn('status', [ProcedureRequestStatus::Aprobado->value, ProcedureRequestStatus::Entregado->value])->count(),
             ],
         ]);
     }
 
     /**
-     * Resolve a procedure request and optionally issue its official document.
-     * Resuelve una solicitud y opcionalmente emite su documento oficial.
+     * Download the attachment uploaded by the student.
+     * Descarga el soporte cargado por el estudiante.
      */
-    public function update(UpdateProcedureRequestRequest $request, ProcedureRequest $procedure): RedirectResponse
+    public function downloadAttachment(ProcedureRequest $procedure): StreamedResponse
     {
-        $this->authorizeManage($request);
-
-        $previousStatus = $procedure->statusEnum();
-        $status = ProcedureRequestStatus::from($request->string('status')->toString());
-        $notes = trim($request->string('admin_notes')->toString());
-        $hasNewDocument = false;
-
-        DB::transaction(function () use ($request, $procedure, $status, $notes, &$hasNewDocument): void {
-            $document = $request->file('document');
-            $responsePath = $procedure->response_document_path;
-            $hasNewDocument = $document !== null;
-
-            if ($document !== null) {
-                $student = $procedure->student;
-                $extension = strtolower($document->extension() ?: $document->getClientOriginalExtension() ?: 'pdf');
-                $fileName = ProcedureRecordStorage::fileName(
-                    $student,
-                    'constancia-'.$procedure->tracking_code,
-                    $extension,
-                );
-
-                $responsePath = $this->documents->putFile(
-                    ProcedureRecordStorage::constanciasDirectory($student),
-                    $document,
-                    $fileName,
-                );
-            }
-
-            $procedure->update([
-                'status' => $status->value,
-                'admin_notes' => $notes !== '' ? $notes : null,
-                'response_document_path' => $responsePath,
-                'reviewed_by' => $request->user()?->id,
-                'reviewed_at' => now(),
-                'completed_at' => $status->isCompleted() ? now() : null,
-            ]);
-        });
-
-        $procedure->refresh()->load('student');
-
-        $this->audit->log('Trámite estudiantil resuelto por Control de Estudios', [
-            'procedure_request_id' => $procedure->id,
-            'tracking_code' => $procedure->tracking_code,
-            'from_status' => $previousStatus->value,
-            'to_status' => $procedure->status,
-            'student_id' => $procedure->student_id,
-            'reviewed_by' => $request->user()?->id,
-            'has_response_document' => $procedure->hasResponseDocument(),
-        ]);
-
-        Mail::to($procedure->student->email)->queue(
-            new ProcedureRequestStatusChanged($procedure, $previousStatus, $procedure->admin_notes),
-        );
-
-        // EN: The database notification feeds the student bell, badges and
-        // timeline in real time while the email keeps the official channel.
-        // ES: La notificación en base de datos alimenta la campana, las
-        // insignias y la línea de tiempo del estudiante en tiempo real.
-        if ($previousStatus !== $status || $hasNewDocument) {
-            $procedure->student->notify(
-                new ProcedureRequestStatusChangedNotification($procedure, $status, $previousStatus),
-            );
-        }
-
-        // EN: Real-time push so the student's badges/timeline refresh instantly.
-        // ES: Empuje en tiempo real para que insignias/línea de tiempo del
-        // estudiante se refresquen al instante.
-        // EN: Cached badges must reflect the new status right away on both portals.
-        // ES: Las insignias cacheadas deben reflejar el nuevo estado de inmediato en ambos portales.
-        AdminBadgeService::flush();
-        StudentBadgeService::flush();
-        StudentPortalRealtimeUpdated::dispatch((int) $procedure->student_id);
-
-        return back()->with(
-            'success',
-            'El trámite '.$procedure->tracking_code.' quedó '.$procedure->statusLabel().'.',
-        );
-    }
-
-    /**
-     * Secure download of the attachment uploaded by the student.
-     * Descarga segura del soporte cargado por el estudiante.
-     */
-    public function downloadAttachment(Request $request, ProcedureRequest $procedure): StreamedResponse
-    {
-        $this->authorizeManage($request);
+        $this->authorize('view', $procedure);
 
         abort_if($procedure->student_attachment_path === null, 404, 'El trámite no tiene un archivo adjunto.');
 
@@ -203,35 +130,234 @@ class AdminProcedureController extends Controller
     }
 
     /**
-     * Secure download of the official response issued by Control de Estudios.
-     * Descarga segura del documento oficial emitido por Control de Estudios.
+     * EN: Download the student's payment receipt.
+     * ES: Descarga el comprobante de pago del estudiante.
      */
-    public function downloadResponse(Request $request, ProcedureRequest $procedure): StreamedResponse
+    public function downloadPaymentReceipt(ProcedureRequest $procedure): StreamedResponse
     {
-        $this->authorizeManage($request);
+        $this->authorize('view', $procedure);
 
-        abort_unless($procedure->hasResponseDocument(), 404, 'El trámite todavía no tiene un documento oficial.');
+        abort_if(! $procedure->hasPaymentReceipt(), 404, 'El trámite no tiene comprobante de pago.');
 
-        return $this->downloadStored((string) $procedure->response_document_path);
+        return $this->downloadStored((string) $procedure->payment_receipt_path);
     }
 
     /**
-     * Verify the administrative permission.
-     * Verifica el permiso administrativo.
+     * Download the official response document issued by Control de Estudios.
+     * Descarga el documento oficial emitido por Control de Estudios.
      */
-    private function authorizeManage(Request $request): void
+    public function downloadResponse(ProcedureRequest $procedure): StreamedResponse
     {
-        abort_unless(
-            $request->user()?->can(Permission::AdmissionsManage->value),
-            403,
-            'No tienes permiso para gestionar los trámites estudiantiles.',
-        );
+        $this->authorize('view', $procedure);
+
+        abort_if($procedure->response_document_path === null, 404, 'El trámite no tiene un documento oficial.');
+
+        return $this->downloadStored($procedure->response_document_path);
     }
 
     /**
-     * Stream a file from the configured document disks.
-     * Sirve un archivo desde los discos de documentos configurados.
+     * Resolve a student procedure and notify the student.
+     * Resuelve un trámite estudiantil y notifica al estudiante.
      */
+    public function update(UpdateProcedureRequestRequest $request, ProcedureRequest $procedure): RedirectResponse
+    {
+        $validated = $request->validated();
+        $admin = $request->user();
+        $status = ProcedureRequestStatus::from($validated['status']);
+
+        if ($status === ProcedureRequestStatus::PorFirmaDecano && ! $procedure->hasPaymentReceipt()) {
+            return back()->with('error', 'No se puede enviar a firma: el estudiante no ha cargado el comprobante de pago.');
+        }
+
+        $previousStatus = $procedure->statusEnum();
+
+        DB::transaction(function () use ($admin, $procedure, $validated, $status): void {
+            $file = request()->file('document');
+            $storedPath = $procedure->response_document_path;
+
+            if ($file !== null) {
+                $student = $procedure->student()->firstOrFail();
+                $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'pdf');
+                $fileName = ProcedureRecordStorage::fileName($student, 'respuesta-'.$procedure->tracking_code, $extension);
+
+                $storedPath = $this->documents->putFile(
+                    ProcedureRecordStorage::constanciasDirectory($student),
+                    $file,
+                    $fileName,
+                );
+
+                if (is_string($procedure->response_document_path) && $procedure->response_document_path !== $storedPath) {
+                    $this->documents->delete($procedure->response_document_path);
+                }
+            }
+
+            $isResolved = in_array($status, [ProcedureRequestStatus::Rechazado], true);
+
+            $procedure->forceFill([
+                'status' => $status->value,
+                'admin_notes' => $validated['admin_notes'] ?? null,
+                'response_document_path' => $storedPath,
+                'reviewed_by' => $admin?->id,
+                'reviewed_at' => now(),
+                'payment_verified_by' => $status === ProcedureRequestStatus::PorFirmaDecano ? $admin?->id : $procedure->payment_verified_by,
+                'payment_verified_at' => $status === ProcedureRequestStatus::PorFirmaDecano ? now() : $procedure->payment_verified_at,
+                'completed_at' => $isResolved ? now() : null,
+                'student_seen_at' => null,
+            ])->save();
+        });
+
+        $procedure->refresh()->loadMissing(['student.studentProfile', 'career', 'campus']);
+        $student = $procedure->student;
+
+        if ($student !== null) {
+            $student->notify(new ProcedureRequestStatusChangedNotification($procedure, $status, $previousStatus));
+
+            if (filled($student->email)) {
+                Mail::to($student->email)->queue(new ProcedureRequestStatusChanged($procedure, $previousStatus, $procedure->admin_notes));
+            }
+        }
+
+        // EN: When payment is verified, notify campus dean(s) for signature.
+        // ES: Cuando el pago se verifica, notifica al/los decano(s) del núcleo para firmar.
+        if ($status === ProcedureRequestStatus::PorFirmaDecano && $procedure->campus_id !== null) {
+            $deans = User::query()
+                ->where('campus_id', $procedure->campus_id)
+                ->role(Role::Decano->value)
+                ->get();
+            if ($deans->isNotEmpty()) {
+                Notification::send($deans, new ProcedurePendingDeanSignatureNotification($procedure));
+            }
+            CampusPortalRealtimeUpdated::dispatch((int) $procedure->campus_id);
+        }
+
+        $this->audit->log('Trámite estudiantil atendido', [
+            'procedure_request_id' => $procedure->id,
+            'tracking_code' => $procedure->tracking_code,
+            'status' => $status->value,
+            'student_id' => $procedure->student_id,
+            'reviewed_by' => $admin?->id,
+            'has_document' => $procedure->response_document_path !== null,
+        ]);
+
+        AdminBadgeService::flush();
+        StudentBadgeService::flush();
+        if ($student !== null) {
+            StudentPortalRealtimeUpdated::dispatch((int) $student->id);
+        }
+
+        $message = $status === ProcedureRequestStatus::PorFirmaDecano
+            ? 'Pago verificado. El trámite fue enviado a firma del Decano.'
+            : 'Trámite '.$procedure->tracking_code.' actualizado.';
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * EN: Dean signs and seals the procedure, generating the official PDF.
+     * ES: El Decano firma y sella el trámite, generando el PDF oficial.
+     */
+    public function sign(Request $request, ProcedureRequest $procedure, ProcedureCertificatePdfService $pdfService): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($this->canSign($user), 403);
+
+        if ($procedure->statusEnum() !== ProcedureRequestStatus::PorFirmaDecano) {
+            return back()->with('error', 'Solo se pueden firmar trámites pendientes por firma del Decano.');
+        }
+
+        $signer = $user;
+        $campus = $procedure->campus()->first() ?? $procedure->student?->studentProfile?->campus;
+
+        if (! is_string($signer?->signature_image_path) || $signer->signature_image_path === '') {
+            return back()->with('error', 'Debes cargar tu firma en tu perfil antes de firmar constancias.');
+        }
+
+        if (! is_string($campus?->seal_image_path) || $campus->seal_image_path === '') {
+            return back()->with('error', 'La sede no tiene un sello institucional configurado. Cárgalo en la edición de la sede.');
+        }
+
+        DB::transaction(function () use ($procedure, $signer, $pdfService): void {
+            $procedure->refresh();
+            $result = $pdfService->generate($procedure, $signer);
+
+            $procedure->forceFill([
+                'status' => ProcedureRequestStatus::Aprobado->value,
+                'response_document_path' => $result['path'],
+                'signed_by' => $signer->id,
+                'signed_at' => now(),
+                'verification_code' => $result['verification_code'],
+                'document_hash' => $result['hash'],
+                'issued_at' => $result['issued_at'],
+                'completed_at' => now(),
+                'reviewed_by' => $procedure->reviewed_by ?? $signer->id,
+                'reviewed_at' => $procedure->reviewed_at ?? now(),
+                'student_seen_at' => null,
+            ])->save();
+        });
+
+        $procedure->refresh()->loadMissing(['student', 'career', 'campus', 'signer']);
+        $student = $procedure->student;
+        if ($student !== null) {
+            $student->notify(new ProcedureRequestStatusChangedNotification($procedure, ProcedureRequestStatus::Aprobado, ProcedureRequestStatus::PorFirmaDecano));
+            if (filled($student->email)) {
+                Mail::to($student->email)->queue(new ProcedureRequestStatusChanged($procedure, ProcedureRequestStatus::PorFirmaDecano, $procedure->admin_notes));
+            }
+            StudentPortalRealtimeUpdated::dispatch((int) $student->id);
+        }
+
+        $this->audit->log('Constancia firmada y sellada por el Decano', [
+            'procedure_request_id' => $procedure->id,
+            'tracking_code' => $procedure->tracking_code,
+            'signed_by' => $user?->id,
+            'verification_code' => $procedure->verification_code,
+        ]);
+
+        AdminBadgeService::flush();
+        StudentBadgeService::flush();
+        if ($procedure->campus_id !== null) {
+            CampusPortalRealtimeUpdated::dispatch((int) $procedure->campus_id);
+        }
+
+        return back()->with('success', 'Constancia firmada y sellada correctamente. El estudiante ya puede descargarla.');
+    }
+
+    /**
+     * @return array<int, array{id: int, label: string}>
+     */
+    private function campusOptions(?User $user, ?Campus $currentCampus): array
+    {
+        $isSuperAdmin = $user?->hasRole(Role::SuperAdmin->value) ?? false;
+        $seesAll = $user?->seesAllCampuses() ?? false;
+
+        $query = Campus::query()->orderBy('name');
+
+        if (! $isSuperAdmin && ! $seesAll) {
+            $query->whereKey($currentCampus?->id ?? 0);
+        }
+
+        return $query
+            ->get(['id', 'name'])
+            ->map(static fn (Campus $campus): array => ['id' => $campus->id, 'label' => $campus->name])
+            ->all();
+    }
+
+    private function canSign(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->hasRole(Role::Decano->value) || $user->hasRole(Role::SuperAdmin->value);
+    }
+
+    private function authorizeProcedureView(ProcedureRequest $procedure): void
+    {
+        $user = request()->user();
+        $canManage = $user?->can(Permission::AdmissionsManage->value) ?? false;
+        $canSign = $this->canSign($user);
+        abort_unless($canManage || $canSign, 403);
+    }
+
     private function downloadStored(string $path): StreamedResponse
     {
         abort_unless($this->documents->exists($path), 404, 'El archivo ya no está disponible.');
@@ -240,16 +366,12 @@ class AdminProcedureController extends Controller
     }
 
     /**
-     * Presentation payload for the administrative inbox.
-     * Datos de presentación para la bandeja administrativa.
-     *
      * @return array<string, mixed>
      */
-    private function present(ProcedureRequest $procedure): array
+    private function present(ProcedureRequest $procedure, bool $canManage, bool $canSign): array
     {
         $student = $procedure->student;
         $profile = $student?->studentProfile;
-        $admission = $student?->admission;
 
         return [
             'id' => $procedure->id,
@@ -264,21 +386,31 @@ class AdminProcedureController extends Controller
             'student_name' => $student?->name,
             'student_email' => $student?->email,
             'student_code' => $profile?->student_code,
-            'identity_document' => $profile?->identity_document ?? $admission?->formattedIdNumber(),
-            'career' => $procedure->career?->name ?? $profile?->career?->name,
+            'identity_document' => $profile?->identity_document,
+            'career' => $procedure->career?->name,
             'campus' => $procedure->campus?->name,
             'reviewer' => $procedure->reviewer?->name,
             'requested_at' => $procedure->created_at?->format('d/m/Y h:i A'),
             'reviewed_at' => $procedure->reviewed_at?->format('d/m/Y h:i A'),
             'completed_at' => $procedure->completed_at?->format('d/m/Y h:i A'),
+            'payment_verified_at' => $procedure->payment_verified_at?->format('d/m/Y h:i A'),
+            'signed_at' => $procedure->signed_at?->format('d/m/Y h:i A'),
+            'verification_code' => $procedure->verification_code,
             'has_attachment' => $procedure->student_attachment_path !== null,
             'attachment_url' => $procedure->student_attachment_path !== null
-                ? route('admin.procedures.attachment', ['procedure' => $procedure->id])
+                ? route('admin.procedures.attachment', ['procedure' => $procedure->id], false)
                 : null,
-            'response_url' => $procedure->hasResponseDocument()
-                ? route('admin.procedures.response', ['procedure' => $procedure->id])
+            'has_payment_receipt' => $procedure->hasPaymentReceipt(),
+            'payment_receipt_url' => $procedure->hasPaymentReceipt()
+                ? route('admin.procedures.payment-receipt', ['procedure' => $procedure->id], false)
                 : null,
-            'update_url' => route('admin.procedures.update', ['procedure' => $procedure->id]),
+            'response_url' => $procedure->response_document_path !== null
+                ? route('admin.procedures.response', ['procedure' => $procedure->id], false)
+                : null,
+            'update_url' => route('admin.procedures.update', ['procedure' => $procedure->id], false),
+            'sign_url' => route('admin.procedures.sign', ['procedure' => $procedure->id], false),
+            'can_sign' => $canSign && $procedure->statusEnum() === ProcedureRequestStatus::PorFirmaDecano,
+            'can_manage' => $canManage,
         ];
     }
 }

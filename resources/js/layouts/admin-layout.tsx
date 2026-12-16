@@ -45,7 +45,8 @@ export default function AdminLayout({
     const badges = {
         admissions:
             (adminBadges?.admissions ?? 0) + (adminBadges?.documents ?? 0),
-        procedures: adminBadges?.procedures ?? 0,
+        procedures: (adminBadges?.procedures ?? 0) + (adminBadges?.pending_signatures ?? 0),
+        pending_signatures: adminBadges?.pending_signatures ?? 0,
         pendingStudents: reviewRequests.pendingStudents,
         notifications: reviewRequests.notificationCount,
     };

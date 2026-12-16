@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'schedule',
     'is_active',
     'is_master',
+    'seal_image_path',
 ])]
 class Campus extends Model
 {

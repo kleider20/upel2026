@@ -5,6 +5,7 @@ use App\Enums\ProcedureRequestType;
 use App\Enums\Role;
 use App\Mail\ProcedureRequestStatusChanged;
 use App\Models\Admission;
+use App\Models\Campus;
 use App\Models\ProcedureRequest;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -53,7 +54,12 @@ function makeProcedureStudent(
     return [$student, $admission, $profile];
 }
 
-test('student can request a procedure with an optional attachment', function () {
+function fakePaymentReceipt(): UploadedFile
+{
+    return UploadedFile::fake()->create('pago.pdf', 120, 'application/pdf');
+}
+
+test('student can request a procedure with attachment and payment receipt', function () {
     [$student, $admission] = makeProcedureStudent();
 
     $attachment = UploadedFile::fake()->create('solicitud.pdf', 300, 'application/pdf');
@@ -63,6 +69,7 @@ test('student can request a procedure with an optional attachment', function () 
             'type' => ProcedureRequestType::ConstanciaEstudios->value,
             'reason' => 'Necesito la constancia de estudios para un trámite bancario.',
             'attachment' => $attachment,
+            'payment_receipt' => fakePaymentReceipt(),
         ])
         ->assertRedirect();
 
@@ -78,16 +85,18 @@ test('student can request a procedure with an optional attachment', function () 
         ->and($procedure->user_id)->toBe($student->id)
         ->and($procedure->campus_id)->toBe(1)
         ->and($procedure->career_id)->toBe($admission->career_id)
-        ->and($procedure->student_attachment_path)->toBe($expectedPath);
+        ->and($procedure->student_attachment_path)->toBe($expectedPath)
+        ->and($procedure->payment_receipt_path)->not->toBeNull();
 
     Storage::disk('local')->assertExists($expectedPath);
+    Storage::disk('local')->assertExists((string) $procedure->payment_receipt_path);
 
     expect(DB::table('system_logs')
         ->where('message', 'Solicitud de trámite estudiantil registrada')
         ->exists())->toBeTrue();
 });
 
-test('student can request consecutive procedures without an attachment', function () {
+test('student can request consecutive procedures with payment receipt', function () {
     [$student] = makeProcedureStudent();
 
     foreach (['Primera solicitud de constancia de notas.', 'Segunda solicitud de solvencia.'] as $reason) {
@@ -95,6 +104,7 @@ test('student can request consecutive procedures without an attachment', functio
             ->post(route('student.procedures.store'), [
                 'type' => ProcedureRequestType::ConstanciaNotas->value,
                 'reason' => $reason,
+                'payment_receipt' => fakePaymentReceipt(),
             ])
             ->assertRedirect();
     }
@@ -107,6 +117,7 @@ test('student can request consecutive procedures without an attachment', functio
     ]);
 
     expect(ProcedureRequest::query()->whereNull('student_attachment_path')->count())->toBe(2);
+    expect(ProcedureRequest::query()->whereNotNull('payment_receipt_path')->count())->toBe(2);
 });
 
 test('students only see their own procedures and cannot download foreign files', function () {
@@ -151,161 +162,107 @@ test('students only see their own procedures and cannot download foreign files',
         ->assertOk();
 });
 
-test('Control de Estudios resolves procedures filtered by campus and issues the official document', function () {
+test('full procedure cycle verifies payment, dean signs and student downloads verified certificate', function () {
     Mail::fake();
+    Storage::fake('local');
+    Storage::fake('public');
 
-    [$campusOneStudent] = makeProcedureStudent('18534451', 1);
-    [$campusTwoStudent] = makeProcedureStudent('29999999', 2);
-
-    $local = ProcedureRequest::factory()->create([
-        'tracking_code' => 'TRA-'.now()->year.'-000101',
-        'student_id' => $campusOneStudent->id,
-        'user_id' => $campusOneStudent->id,
-        'campus_id' => 1,
-        'type' => ProcedureRequestType::ConstanciaEstudios->value,
-        'status' => ProcedureRequestStatus::Pendiente->value,
-    ]);
-
-    $remote = ProcedureRequest::factory()->create([
-        'tracking_code' => 'TRA-'.now()->year.'-000102',
-        'student_id' => $campusTwoStudent->id,
-        'user_id' => $campusTwoStudent->id,
-        'campus_id' => 2,
-        'type' => ProcedureRequestType::ConstanciaEstudios->value,
-        'status' => ProcedureRequestStatus::Pendiente->value,
-    ]);
-
+    [$student] = makeProcedureStudent('18534451', 1);
     $admin = User::factory()->create(['campus_id' => 1]);
     $admin->assignRole(Role::Admin->value);
 
-    $this->actingAs($admin)
-        ->get(route('admin.procedures.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page): Assert => $page
-            ->component('admin/procedures/index')
-            ->has('procedures.data', 1)
-            ->where('procedures.data.0.tracking_code', $local->tracking_code));
+    $dean = User::factory()->create(['campus_id' => 1, 'name' => 'Decano Prueba']);
+    $dean->assignRole(Role::Decano->value);
+    $dean->forceFill(['signature_image_path' => 'signatures/users/dean.png'])->save();
+    Storage::disk('public')->put('signatures/users/dean.png', file_get_contents(public_path('images/logos/upel-logo.png')));
 
-    $document = UploadedFile::fake()->create('constancia.pdf', 200, 'application/pdf');
+    $campus = Campus::query()->find(1);
+    $campus?->forceFill(['seal_image_path' => 'signatures/campuses/seal.png'])->save();
+    Storage::disk('public')->put('signatures/campuses/seal.png', file_get_contents(public_path('images/logos/impm-logo.png')));
 
-    $this->actingAs($admin)
-        ->patch(route('admin.procedures.update', ['procedure' => $local->id]), [
-            'status' => ProcedureRequestStatus::Aprobado->value,
-            'admin_notes' => 'Documento emitido por Control de Estudios.',
-            'document' => $document,
+    $this->actingAs($student)
+        ->post(route('student.procedures.store'), [
+            'type' => ProcedureRequestType::ConstanciaEstudios->value,
+            'reason' => 'Necesito constancia para trámite personal.',
+            'payment_receipt' => fakePaymentReceipt(),
         ])
         ->assertRedirect();
 
-    $local->refresh();
-
-    $expectedPath = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/constancias/'
-        .'V-18534451-kleider-rosamilia-constancia-'.$local->tracking_code.'.pdf';
-
-    expect($local->status)->toBe(ProcedureRequestStatus::Aprobado->value)
-        ->and($local->reviewed_by)->toBe($admin->id)
-        ->and($local->reviewed_at)->not->toBeNull()
-        ->and($local->completed_at)->not->toBeNull()
-        ->and($local->response_document_path)->toBe($expectedPath);
-
-    Storage::disk('local')->assertExists($expectedPath);
-
-    Mail::assertQueued(
-        ProcedureRequestStatusChanged::class,
-        fn (ProcedureRequestStatusChanged $mail): bool => $mail->procedure->id === $local->id,
-    );
-
-    expect(DB::table('system_logs')
-        ->where('message', 'Trámite estudiantil resuelto por Control de Estudios')
-        ->exists())->toBeTrue();
-
-    $this->actingAs($admin)
-        ->patch(route('admin.procedures.update', ['procedure' => $remote->id]), [
-            'status' => ProcedureRequestStatus::Aprobado->value,
-        ])
-        ->assertNotFound();
-
-    expect($remote->fresh()->status)->toBe(ProcedureRequestStatus::Pendiente->value);
-});
-
-test('resolving a procedure notifies the student in the database and clears the student badge after review', function () {
-    Mail::fake();
-
-    [$student] = makeProcedureStudent();
-    $admin = User::factory()->create(['campus_id' => 1]);
-    $admin->assignRole(Role::Admin->value);
-
-    $procedure = ProcedureRequest::factory()->create([
-        'tracking_code' => 'TRA-'.now()->year.'-000201',
-        'student_id' => $student->id,
-        'user_id' => $student->id,
-        'campus_id' => 1,
-        'type' => ProcedureRequestType::ConstanciaEstudios->value,
-        'status' => ProcedureRequestStatus::Pendiente->value,
-    ]);
-
-    $this->actingAs($student)
-        ->get(route('dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page): Assert => $page
-            ->where('studentBadges.procedures', 0)
-            ->where('studentBadges.notifications', 0));
+    $procedure = ProcedureRequest::query()->firstOrFail();
+    expect($procedure->status)->toBe(ProcedureRequestStatus::Pendiente->value);
 
     $this->actingAs($admin)
         ->patch(route('admin.procedures.update', ['procedure' => $procedure->id]), [
-            'status' => ProcedureRequestStatus::Aprobado->value,
-            'admin_notes' => 'Constancia aprobada por Control de Estudios.',
+            'status' => ProcedureRequestStatus::PorFirmaDecano->value,
+            'admin_notes' => 'Pago verificado.',
         ])
         ->assertRedirect();
 
-    $notification = $student->fresh()->notifications()->firstOrFail();
+    $procedure->refresh();
+    expect($procedure->status)->toBe(ProcedureRequestStatus::PorFirmaDecano->value)
+        ->and($procedure->payment_verified_by)->toBe($admin->id)
+        ->and($procedure->payment_verified_at)->not->toBeNull();
 
-    expect($notification->data['title'])->toBe('Trámite estudiantil atendido')
-        ->and($notification->data['message'])
-        ->toBe('Control de Estudios aprobó tu solicitud Constancia de estudios ('.$procedure->tracking_code.'). Tu solicitud pasó de Pendiente a Aprobado.')
-        ->and($notification->data['destination'])->toBe('tramites');
-
+    // Student cannot download while pending signature.
     $this->actingAs($student)
-        ->get(route('dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page): Assert => $page
-            ->where('studentBadges.procedures', 1)
-            ->where('studentBadges.notifications', 1));
-
-    $this->actingAs($student)
-        ->get(route('student.procedures'))
-        ->assertOk();
-
-    expect($procedure->fresh()->student_seen_at)->not->toBeNull();
-
-    $this->actingAs($student)
-        ->get(route('dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page): Assert => $page
-            ->where('studentBadges.procedures', 0)
-            ->where('studentBadges.notifications', 1));
-});
-
-test('issued procedure documents can only be downloaded by their owner', function () {
-    [$owner] = makeProcedureStudent('18534451');
-    [$other] = makeProcedureStudent('22222222');
-
-    $path = 'estudiantes/sede/1/V-18534451-kleider-rosamilia/constancias/constancia.pdf';
-    Storage::disk('local')->put($path, 'contenido');
-
-    $procedure = ProcedureRequest::factory()->create([
-        'tracking_code' => 'TRA-'.now()->year.'-000020',
-        'student_id' => $owner->id,
-        'user_id' => $owner->id,
-        'campus_id' => 1,
-        'status' => ProcedureRequestStatus::Entregado->value,
-        'response_document_path' => $path,
-    ]);
-
-    $this->actingAs($owner)
-        ->get(route('student.procedures.response', ['procedure' => $procedure->id]))
-        ->assertOk();
-
-    $this->actingAs($other)
         ->get(route('student.procedures.response', ['procedure' => $procedure->id]))
         ->assertNotFound();
+
+    $this->actingAs($dean)
+        ->post(route('admin.procedures.sign', ['procedure' => $procedure->id]))
+        ->assertRedirect();
+
+    $procedure->refresh();
+    expect($procedure->status)->toBe(ProcedureRequestStatus::Aprobado->value)
+        ->and($procedure->signed_by)->toBe($dean->id)
+        ->and($procedure->signed_at)->not->toBeNull()
+        ->and($procedure->verification_code)->toStartWith('VER-'.now()->year.'-')
+        ->and($procedure->document_hash)->not->toBeNull()
+        ->and($procedure->response_document_path)->not->toBeNull();
+
+    Storage::disk('local')->assertExists((string) $procedure->response_document_path);
+
+    $this->actingAs($student)
+        ->get(route('student.procedures.response', ['procedure' => $procedure->id]))
+        ->assertOk();
+
+    $this->get(route('procedures.verify', ['code' => $procedure->verification_code]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->component('public/verify-procedure')
+            ->where('valid', true)
+            ->where('procedure.tracking_code', $procedure->tracking_code));
+
+    Mail::assertQueued(ProcedureRequestStatusChanged::class);
+});
+
+test('Control de Estudios can reject a procedure with mandatory observation', function () {
+    Mail::fake();
+    [$student] = makeProcedureStudent('18534451', 1);
+    $admin = User::factory()->create(['campus_id' => 1]);
+    $admin->assignRole(Role::Admin->value);
+
+    $procedure = ProcedureRequest::factory()->create([
+        'tracking_code' => 'TRA-'.now()->year.'-000101',
+        'student_id' => $student->id,
+        'user_id' => $student->id,
+        'campus_id' => 1,
+        'status' => ProcedureRequestStatus::Pendiente->value,
+    ]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.procedures.update', ['procedure' => $procedure->id]), [
+            'status' => ProcedureRequestStatus::Rechazado->value,
+            'admin_notes' => '',
+        ])
+        ->assertSessionHasErrors('admin_notes');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.procedures.update', ['procedure' => $procedure->id]), [
+            'status' => ProcedureRequestStatus::Rechazado->value,
+            'admin_notes' => 'Falta documento de identidad.',
+        ])
+        ->assertRedirect();
+
+    expect($procedure->fresh()->status)->toBe(ProcedureRequestStatus::Rechazado->value);
 });

@@ -166,7 +166,12 @@ export type StudentProcedure = {
     completed_at: string | null;
     has_attachment: boolean;
     attachment_url: string | null;
+    has_payment_receipt?: boolean;
+    payment_verified_at?: string | null;
+    signed_at?: string | null;
+    verification_code?: string | null;
     response_url: string | null;
+    print_url?: string | null;
 };
 
 export type StudentProcedureTypeOption = {

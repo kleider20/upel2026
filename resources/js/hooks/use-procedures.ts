@@ -30,10 +30,18 @@ export type ProcedureRow = {
     requested_at: string | null;
     reviewed_at: string | null;
     completed_at: string | null;
+    payment_verified_at?: string | null;
+    signed_at?: string | null;
+    verification_code?: string | null;
     has_attachment: boolean;
     attachment_url: string | null;
+    has_payment_receipt?: boolean;
+    payment_receipt_url?: string | null;
     response_url: string | null;
     update_url: string;
+    sign_url?: string;
+    can_sign?: boolean;
+    can_manage?: boolean;
 };
 
 export type ProcedureOption = { value: string; label: string };
@@ -114,7 +122,7 @@ export function useProcedureResolution(statuses: ProcedureOption[]) {
 
     const openResolution = (procedure: ProcedureRow) => {
         form.reset();
-        form.setData('status', statuses[0]?.value ?? 'en_proceso');
+        form.setData('status', statuses.find((s) => s.value === 'por_firma_decano')?.value ?? statuses[0]?.value ?? 'en_proceso');
         setLocalError(null);
         setSelected(procedure);
     };

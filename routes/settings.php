@@ -11,6 +11,7 @@ Route::middleware(['auth', 'password.defined'])->group(function () {
 
     Route::get('configuracion/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('configuracion/perfil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('configuracion/perfil/firma', [ProfileController::class, 'updateSignature'])->name('profile.signature');
 
     // Old URLs -> new | URLs antiguas -> nuevas
     Route::redirect('settings/profile', '/configuracion/perfil');

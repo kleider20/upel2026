@@ -1591,3 +1591,14 @@ declarativas; el detalle técnico completo (contratos, tablas de hooks y servici
   por rango institucional y no por orden de inserción en base de datos.
 - **Pruebas:** `UserPortalRoleTest`, `StudentEnrollmentStatusServiceTest`,
   `AdminBadgeServiceTest` y el resto de la suite (707 pruebas) en verde.
+
+### Actualización 16 de diciembre de 2026: doble validación, firma/sello del Decano y PDF oficial con QR
+
+- **Flujo:** pendiente (solicitud + comprobante de pago) → por_firma_decano (Control de Estudios verifica pago) → probado (Decano firma/sella y se genera PDF oficial) / echazado (con observación obligatoria).
+- **Estado nuevo:** ProcedureRequestStatus::PorFirmaDecano (por_firma_decano, "Pendiente por firma del Decano").
+- **Datos nuevos (procedure_requests):** payment_receipt_path, payment_verified_by/at, signed_by/at, erification_code (VER-YYYY-XXXXXX), document_hash (SHA-256), issued_at. users.signature_image_path; campuses.seal_image_path.
+- **Servicios:** App\Services\SignatureImageProcessor (GD, redimensiona y convierte fondo blanco/claro a PNG transparente); App\Services\ProcedureCertificatePdfService (Dompdf, membrete UPEL/IMPM, QR, hash, firma y sello).
+- **UI:** estudiante carga comprobante y ve progreso/bloqueo de descarga hasta probado; Control de Estudios descarga comprobante y envía a firma; Decano firma/sella desde la bandeja con ConfirmDialog.
+- **Verificación pública:** GET /verificar-constancia/{code} (procedures.verify) muestra validez sin exponer datos sensibles.
+- **Rutas nuevas:** dmin.procedures.payment-receipt, dmin.procedures.sign, procedures.verify, profile.signature.
+- **Pruebas:** 	ests/Feature/ProcedureRequestTest.php cubre ciclo completo pago verificado → firma Decano → PDF/QR/verificación.

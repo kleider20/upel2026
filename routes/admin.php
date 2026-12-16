@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Permission;
 use App\Http\Controllers\Admin\AdminCampusController;
 use App\Http\Controllers\Admin\AdminProcedureController;
 use App\Http\Controllers\Admin\BackupController;
@@ -37,7 +38,7 @@ Route::prefix('administracion')->group(function () {
     Route::get('/', AdminEntryController::class)->name('admin.entry');
     Route::get('iniciar-sesion', [AdminLoginController::class, 'show'])->name('admin.login');
 
-    // Portal access is resolved with administrative permissions: any role that receives one can enter, and each page requires its own permission. | El acceso al portal se resuelve con permisos administrativos: cualquier rol que reciba uno entra, y cada página exige su propio permiso.
+    // Portal access is resolved with administrative permissions: any role that receives one can enter, and each page requires its own permission. | El acceso al portal se resuelve con permisos administrativos: cualquier rol que reciba uno entra, y cada p├ígina exige su propio permiso.
     Route::middleware(['auth', 'verified', 'password.defined', EnsureAdminPortal::class])
         ->prefix('panel')
         ->name('admin.')
@@ -46,7 +47,7 @@ Route::prefix('administracion')->group(function () {
 
             Route::middleware('permission:admissions.view')->group(function () {
                 Route::get('admisiones', [AdminAdmissionController::class, 'index'])->name('admissions.index');
-                // Static routes before dynamic ones. | Estáticas antes que dinámicas.
+                // Static routes before dynamic ones. | Est├íticas antes que din├ímicas.
                 Route::get('admisiones/{admission:code}/editar', [AdminAdmissionController::class, 'edit'])->name('admissions.edit');
                 Route::put('admisiones/{admission:code}', [AdminAdmissionController::class, 'update'])->name('admissions.update');
                 Route::delete('admisiones/{admission:code}', [AdminAdmissionController::class, 'destroy'])->name('admissions.destroy');
@@ -66,13 +67,21 @@ Route::prefix('administracion')->group(function () {
             });
 
             // Control de Estudios: student procedure inbox. | Control de Estudios: bandeja de trámites estudiantiles.
-            Route::middleware('permission:admissions.manage')->group(function () {
+            Route::middleware('permission:'.Permission::AdmissionsManage->value)->group(function () {
                 // Static routes before dynamic ones. | Estáticas antes que dinámicas.
-                Route::get('tramites', [AdminProcedureController::class, 'index'])->name('procedures.index');
                 Route::get('tramites/{procedure}/adjunto', [AdminProcedureController::class, 'downloadAttachment'])->name('procedures.attachment');
+                Route::get('tramites/{procedure}/comprobante-pago', [AdminProcedureController::class, 'downloadPaymentReceipt'])->name('procedures.payment-receipt');
                 Route::get('tramites/{procedure}/documento', [AdminProcedureController::class, 'downloadResponse'])->name('procedures.response');
                 Route::patch('tramites/{procedure}', [AdminProcedureController::class, 'update'])->name('procedures.update');
             });
+
+            // EN: Procedures inbox visible to Control de Estudios and Dean (signing). Controller enforces access.
+            // ES: Bandeja de trámites visible para Control de Estudios y Decano (firma). El controlador valida acceso.
+            Route::get('tramites', [AdminProcedureController::class, 'index'])->name('procedures.index');
+
+            // EN: Dean signs certificates (controller enforces dean/superadmin role).
+            // ES: El Decano firma constancias (el controlador valida rol decano/superadmin).
+            Route::post('tramites/{procedure}/firmar', [AdminProcedureController::class, 'sign'])->name('procedures.sign');
 
             Route::middleware('permission:students.suspension.manage')->group(function () {
                 Route::get('suspensiones', [AdminStudentSuspensionController::class, 'index'])->name('suspensions.index');
@@ -80,7 +89,7 @@ Route::prefix('administracion')->group(function () {
             });
 
             Route::middleware('permission:students.view')->group(function () {
-                // Spanish URI; name admin.students.index. Static before dynamic. | URI en español; nombre admin.students.index. Estática antes que dinámicas.
+                // Spanish URI; name admin.students.index. Static before dynamic. | URI en espa├▒ol; nombre admin.students.index. Est├ítica antes que din├ímicas.
                 Route::get('estudiantes', [AdminModuleController::class, 'index'])
                     ->name('students.index')
                     ->defaults('module', 'students');
@@ -170,14 +179,14 @@ Route::prefix('administracion')->group(function () {
             });
 
             Route::middleware('permission:finance.view')->group(function () {
-                // Spanish URI; name admin.finance.index. Static before {module}. | URI en español; nombre admin.finance.index. Estática antes que {module}.
+                // Spanish URI; name admin.finance.index. Static before {module}. | URI en espa├▒ol; nombre admin.finance.index. Est├ítica antes que {module}.
                 Route::get('finanzas', [AdminModuleController::class, 'index'])
                     ->name('finance.index')
                     ->defaults('module', 'finance');
             });
 
             Route::middleware('permission:grades.view')->group(function () {
-                // Spanish URI; name admin.grades.index. Static before {module}. | URI en español; nombre admin.grades.index. Estática antes que {module}.
+                // Spanish URI; name admin.grades.index. Static before {module}. | URI en espa├▒ol; nombre admin.grades.index. Est├ítica antes que {module}.
                 Route::get('notas', [AdminModuleController::class, 'index'])
                     ->name('grades.index')
                     ->defaults('module', 'grades');
@@ -186,13 +195,13 @@ Route::prefix('administracion')->group(function () {
 
             Route::middleware('permission:nucleos.view')->group(function () {
                 // EN: Backward-compatible redirect from old Spanish admin campus URL.
-                // ES: Redirección de compatibilidad desde la URL antigua de sedes en admin.
+                // ES: Redirecci├│n de compatibilidad desde la URL antigua de sedes en admin.
                 Route::redirect('nucleos', 'sedes');
                 Route::get('sedes', [AdminCampusController::class, 'index'])->name('campuses.index');
             });
 
             Route::middleware('permission:nucleos.manage')->controller(AdminCampusController::class)->group(function () {
-                // Static routes before dynamic ones. | Estáticas antes que dinámicas.
+                // Static routes before dynamic ones. | Est├íticas antes que din├ímicas.
                 Route::get('sedes/crear', 'create')->name('campuses.create');
                 Route::post('sedes', 'store')->name('campuses.store');
                 Route::get('sedes/{campus}/editar', 'edit')->name('campuses.edit');
@@ -203,7 +212,7 @@ Route::prefix('administracion')->group(function () {
             });
 
             Route::middleware('permission:users.view')->group(function () {
-                // Spanish URI; name admin.users.index. Static before dynamic. | URI en español; nombre admin.users.index. Estática antes que dinámicas.
+                // Spanish URI; name admin.users.index. Static before dynamic. | URI en espa├▒ol; nombre admin.users.index. Est├ítica antes que din├ímicas.
                 Route::get('usuarios', [AdminModuleController::class, 'index'])
                     ->name('users.index')
                     ->defaults('module', 'users');
@@ -239,7 +248,7 @@ Route::prefix('administracion')->group(function () {
 
             Route::middleware('permission:settings.manage')->group(function () {
                 // EN: Email templates editor (DB-backed). Static routes before dynamic.
-                // ES: Editor de plantillas de correo (en BD). Rutas estáticas antes que dinámicas.
+                // ES: Editor de plantillas de correo (en BD). Rutas est├íticas antes que din├ímicas.
                 Route::get('plantillas-correo', [EmailTemplateController::class, 'index'])->name('email-templates.index');
                 Route::put('plantillas-correo/marco', [EmailTemplateController::class, 'updateLayout'])->name('email-templates.layout.update');
                 Route::put('plantillas-correo/{emailTemplate}', [EmailTemplateController::class, 'update'])->name('email-templates.update');
@@ -273,7 +282,7 @@ Route::prefix('administracion')->group(function () {
             });
 
             Route::middleware('permission:documents.directory.manage')->controller(AdminDocumentDirectoryController::class)->group(function () {
-                // Static routes before dynamic ones. | Estáticas antes que dinámicas.
+                // Static routes before dynamic ones. | Est├íticas antes que din├ímicas.
                 Route::get('directorio-documental', 'index')->name('document-directory.index');
                 Route::get('directorio-documental/huerfanos', 'orphans')->name('document-directory.orphans');
                 Route::get('directorio-documental/papelera', 'trash')->name('document-directory.trash.index');
@@ -297,8 +306,8 @@ Route::prefix('administracion')->group(function () {
             Route::post('operaciones-traslado-nucleo/{operation}/revertir', [AdminCampusMoveOperationController::class, 'rollback'])
                 ->name('campus-move-operations.rollback');
 
-            // Generic modules: the controller validates each one's permission. | Módulos genéricos: el controlador valida el permiso de cada uno.
-            // Wildcard restricted to real catalog keys; always last. | Comodín restringido a claves reales del catálogo; siempre al final.
+            // Generic modules: the controller validates each one's permission. | M├│dulos gen├®ricos: el controlador valida el permiso de cada uno.
+            // Wildcard restricted to real catalog keys; always last. | Comod├¡n restringido a claves reales del cat├ílogo; siempre al final.
             Route::get('{module}', [AdminModuleController::class, 'index'])
                 ->name('module')
                 ->whereIn('module', AdminModuleCatalog::keys());

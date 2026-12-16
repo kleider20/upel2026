@@ -10,6 +10,7 @@ enum ProcedureRequestStatus: string
 {
     case Pendiente = 'pendiente';
     case EnProceso = 'en_proceso';
+    case PorFirmaDecano = 'por_firma_decano';
     case Aprobado = 'aprobado';
     case Rechazado = 'rechazado';
     case Entregado = 'entregado';
@@ -23,6 +24,7 @@ enum ProcedureRequestStatus: string
         return match ($this) {
             self::Pendiente => 'Pendiente',
             self::EnProceso => 'En proceso',
+            self::PorFirmaDecano => 'Pendiente por firma del Decano',
             self::Aprobado => 'Aprobado',
             self::Rechazado => 'Rechazado',
             self::Entregado => 'Entregado',
@@ -37,6 +39,7 @@ enum ProcedureRequestStatus: string
     {
         return match ($this) {
             self::Pendiente, self::EnProceso => 'amber',
+            self::PorFirmaDecano => 'blue',
             self::Aprobado, self::Entregado => 'green',
             self::Rechazado => 'red',
         };
@@ -56,6 +59,7 @@ enum ProcedureRequestStatus: string
         return match ($this) {
             self::Pendiente => 'actualizó',
             self::EnProceso => 'puso en proceso',
+            self::PorFirmaDecano => 'envió a firma del Decano',
             self::Aprobado => 'aprobó',
             self::Rechazado => 'rechazó',
             self::Entregado => 'entregó',
@@ -93,7 +97,7 @@ enum ProcedureRequestStatus: string
                 'value' => $status->value,
                 'label' => $status->label(),
             ],
-            [self::EnProceso, self::Aprobado, self::Entregado, self::Rechazado],
+            [self::EnProceso, self::PorFirmaDecano, self::Rechazado],
         );
     }
 }
