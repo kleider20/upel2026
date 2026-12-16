@@ -10,6 +10,7 @@ use App\Http\Requests\UpdateProcedureRequestRequest;
 use App\Mail\ProcedureRequestStatusChanged;
 use App\Models\Campus;
 use App\Models\ProcedureRequest;
+use App\Notifications\ProcedureRequestStatusChangedNotification;
 use App\Services\AuditLogger;
 use App\Services\CampusContextResolver;
 use App\Services\OperationalDocumentStorage;
@@ -111,10 +112,12 @@ class AdminProcedureController extends Controller
         $previousStatus = $procedure->statusEnum();
         $status = ProcedureRequestStatus::from($request->string('status')->toString());
         $notes = trim($request->string('admin_notes')->toString());
+        $hasNewDocument = false;
 
-        DB::transaction(function () use ($request, $procedure, $status, $notes): void {
+        DB::transaction(function () use ($request, $procedure, $status, $notes, &$hasNewDocument): void {
             $document = $request->file('document');
             $responsePath = $procedure->response_document_path;
+            $hasNewDocument = $document !== null;
 
             if ($document !== null) {
                 $student = $procedure->student;
@@ -157,6 +160,16 @@ class AdminProcedureController extends Controller
         Mail::to($procedure->student->email)->queue(
             new ProcedureRequestStatusChanged($procedure, $previousStatus, $procedure->admin_notes),
         );
+
+        // EN: The database notification feeds the student bell, badges and
+        // timeline in real time while the email keeps the official channel.
+        // ES: La notificación en base de datos alimenta la campana, las
+        // insignias y la línea de tiempo del estudiante en tiempo real.
+        if ($previousStatus !== $status || $hasNewDocument) {
+            $procedure->student->notify(
+                new ProcedureRequestStatusChangedNotification($procedure, $status),
+            );
+        }
 
         return back()->with(
             'success',

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
     Award,
@@ -13,6 +14,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { ToneBadge, type Tone } from '@/components/portal/tone-badge';
+import { formatRelativeTime } from '@/lib/relative-time';
 import type {
     StudentDashboardProps,
     StudentEnrollmentNotice,
@@ -50,6 +52,16 @@ export function Home({
     const { studentEnrollment } = usePage<{
         studentEnrollment: StudentEnrollmentNotice;
     }>().props;
+
+    // EN: Keeps relative times fresh without another network round trip.
+    // ES: Mantiene los tiempos relativos al día sin otra llamada de red.
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+
+        return () => window.clearInterval(timer);
+    }, []);
 
     return (
         <div className="space-y-6">
@@ -464,7 +476,10 @@ export function Home({
                                             {item.detail
                                                 ? `${item.detail} · `
                                                 : ''}
-                                            {item.when}
+                                            {formatRelativeTime(
+                                                item.occurred_at,
+                                                now,
+                                            ) ?? item.when}
                                         </p>
                                     </div>
                                 ))

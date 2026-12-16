@@ -32,6 +32,15 @@ class StudentProcedureController extends Controller
     {
         $student = $request->user();
 
+        // EN: Opening the module clears the "new resolution" badge without
+        // touching the notification bell, so each counter keeps its own state.
+        // ES: Abrir el módulo limpia la insignia de «resolución nueva» sin tocar
+        // la campana, para que cada contador conserve su propio estado.
+        ProcedureRequest::query()
+            ->where('student_id', $student?->id)
+            ->whereNull('student_seen_at')
+            ->update(['student_seen_at' => now()]);
+
         $procedures = ProcedureRequest::query()
             ->where('student_id', $student?->id)
             ->orderByDesc('created_at')

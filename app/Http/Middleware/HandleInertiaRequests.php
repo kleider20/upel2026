@@ -17,6 +17,7 @@ use App\Services\StudentSuspensionService;
 use App\Support\AdmissionWindow;
 use App\Support\StudentEnrollment;
 use App\Support\StudentReviewRequests;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
@@ -104,6 +105,7 @@ class HandleInertiaRequests extends Middleware
                 ]
                 : ['unread_count' => 0, 'items' => []],
             'adminReviewRequests' => fn (): array => $this->adminReviewRequests($user),
+            'studentBadges' => fn (): array => $this->studentBadges($user),
             'adminBadges' => fn (): array => $this->adminBadges($user),
             'studentEnrollment' => fn (): array => $this->studentEnrollment($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
@@ -200,9 +202,56 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Counters for the student sidebar badges and notification bell.
+     * Contadores para las insignias del menú y la campana del estudiante.
+     *
+     * EN: `notifications` counts unread database notifications; `procedures`
+     * counts resolutions the student has not opened yet plus requests still in
+     * process, so the badge disappears after visiting "Mis Trámites".
+     * ES: `notifications` cuenta las notificaciones no leídas; `procedures`
+     * cuenta las resoluciones aún no abiertas más los trámites en proceso, así
+     * la insignia desaparece después de visitar «Mis Trámites».
+     *
+     * @return array{notifications: int, procedures: int}
+     */
+    private function studentBadges(?User $user): array
+    {
+        $empty = [
+            'notifications' => 0,
+            'procedures' => 0,
+        ];
+
+        if ($user === null || ! $user->isStudent()) {
+            return $empty;
+        }
+
+        $unseenResolutions = ProcedureRequest::query()
+            ->where('student_id', $user->id)
+            ->whereIn('status', [
+                ProcedureRequestStatus::Aprobado->value,
+                ProcedureRequestStatus::Rechazado->value,
+                ProcedureRequestStatus::Entregado->value,
+            ])
+            ->where(static function (Builder $query): void {
+                $query->whereNull('student_seen_at')
+                    ->orWhereColumn('student_seen_at', '<', 'reviewed_at');
+            })
+            ->count();
+
+        $inProcess = ProcedureRequest::query()
+            ->where('student_id', $user->id)
+            ->where('status', ProcedureRequestStatus::EnProceso->value)
+            ->count();
+
+        return [
+            'notifications' => $user->unreadNotifications()->count(),
+            'procedures' => $unseenResolutions + $inProcess,
+        ];
+    }
+
+    /**
      * Pending counters for the admin sidebar and notification bell.
      * Contadores pendientes para el menú lateral administrativo y la campana.
-     *
      * Campus isolation is enforced by BelongsToCampus global scopes (active campus).
      * El aislamiento por sede lo aplican los scopes globales de BelongsToCampus (sede activa).
      *

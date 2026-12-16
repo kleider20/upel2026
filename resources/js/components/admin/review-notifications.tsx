@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, FileCheck2 } from 'lucide-react';
-import { Badge } from 'primereact/badge';
 import { OverlayBadge } from '@/components/ui/overlay-badge';
+import { CountBadge } from '@/components/ui/count-badge';
 import { module as adminModule } from '@/routes/admin';
 import type { AdminReviewRequestsData } from '@/types';
 
@@ -59,16 +59,7 @@ export function ReviewNotifications({ requests, notificationCount }: ReviewNotif
                     <Bell className="h-5 w-5" aria-hidden="true" />
                 </button>
                 {notificationCount > 0 ? (
-                    <Badge
-                        value={notificationCount > 99 ? '99+' : notificationCount}
-                        severity="danger"
-                        pt={{
-                            root: {
-                                className:
-                                    'p-badge p-badge-danger inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white shadow-sm',
-                            },
-                        }}
-                    />
+                    <CountBadge count={notificationCount} compact />
                 ) : null}
             </OverlayBadge>
 

@@ -1,5 +1,6 @@
 import type { Auth } from '@/types/auth';
 import type { AdminBadges, AdminReviewRequestsData } from '@/types/admin';
+import type { StudentBadges } from '@/types/student';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -15,6 +16,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             adminReviewRequests: AdminReviewRequestsData;
             adminBadges: AdminBadges;
+            studentBadges: StudentBadges;
             [key: string]: unknown;
         };
     }

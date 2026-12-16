@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $completed_at
+ * @property Carbon|null $student_seen_at
  * @property-read User $student
  * @property-read User $user
  * @property-read Career|null $career
@@ -52,6 +53,7 @@ use Illuminate\Support\Carbon;
     'reviewed_by',
     'reviewed_at',
     'completed_at',
+    'student_seen_at',
 ])]
 class ProcedureRequest extends Model
 {
@@ -68,6 +70,7 @@ class ProcedureRequest extends Model
         return [
             'reviewed_at' => 'datetime',
             'completed_at' => 'datetime',
+            'student_seen_at' => 'datetime',
         ];
     }
 

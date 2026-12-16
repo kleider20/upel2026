@@ -194,6 +194,15 @@ export type StudentNotificationsData = {
     items: StudentNotificationItem[];
 };
 
+/**
+ * EN: Counters shown as circular badges in the student portal.
+ * ES: Contadores mostrados como insignias circulares en el portal del estudiante.
+ */
+export type StudentBadges = {
+    notifications: number;
+    procedures: number;
+};
+
 export type StudentAdmissionDocument = {
     id: number;
     type: string;
@@ -288,6 +297,7 @@ export type StudentActivity = {
     title: string;
     detail: string | null;
     date: string;
+    occurred_at?: string | null;
     when: string;
     tone: string;
 };

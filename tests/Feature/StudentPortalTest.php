@@ -3,6 +3,8 @@
 use App\Enums\AdmissionDocumentStatus;
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
+use App\Enums\ProcedureRequestStatus;
+use App\Enums\ProcedureRequestType;
 use App\Enums\Role;
 use App\Models\AcademicPeriod;
 use App\Models\Admission;
@@ -11,6 +13,7 @@ use App\Models\Enrollment;
 use App\Models\EvaluationPlan;
 use App\Models\EvaluationPlanItem;
 use App\Models\EvaluationPlanScore;
+use App\Models\ProcedureRequest;
 use App\Models\ProfessorProfile;
 use App\Models\Schedule;
 use App\Models\StudentProfile;
@@ -1406,6 +1409,40 @@ test('la actividad reciente muestra el horario publicado al estudiante', functio
             ->where('recent_activity.0.title', 'Horario de clases')
             ->where('recent_activity.0.detail', 'Se ha publicado tu horario de clases.')
             ->where('recent_activity.0.tone', 'blue')
+        );
+});
+
+test('la actividad reciente incluye los trámites atendidos con tiempo relativo real', function () {
+    [$student] = convertedStudent();
+
+    $procedure = ProcedureRequest::factory()->create([
+        'student_id' => $student->id,
+        'user_id' => $student->id,
+        'campus_id' => 1,
+        'type' => ProcedureRequestType::ConstanciaNotas->value,
+        'status' => ProcedureRequestStatus::Aprobado->value,
+        'created_at' => now()->subDays(4),
+        'updated_at' => now()->subDays(4),
+        'reviewed_at' => now()->subHours(3),
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('recent_activity', 2)
+            ->where(
+                'recent_activity.0.title',
+                'Control de Estudios aprobó tu solicitud Constancia de notas ('.$procedure->tracking_code.').',
+            )
+            ->where('recent_activity.0.when', 'hace 3 horas')
+            ->where('recent_activity.0.tone', 'green')
+            ->where(
+                'recent_activity.1.title',
+                'Solicitaste Constancia de notas ('.$procedure->tracking_code.').',
+            )
+            ->where('recent_activity.1.when', 'hace 4 días')
+            ->where('recent_activity.1.tone', 'amber')
         );
 });
 

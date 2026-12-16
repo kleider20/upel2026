@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, Menu } from 'lucide-react';
 import { read } from '@/routes/student/notifications';
 import { useInitials } from '@/hooks/use-initials';
+import { CountBadge } from '@/components/ui/count-badge';
+import { OverlayBadge } from '@/components/ui/overlay-badge';
 import type { Auth } from '@/types';
 import { studentTabHrefs, type StudentTab } from './Sidebar';
 import type { StudentNotificationsData } from '@/types/student';
@@ -100,23 +102,21 @@ export function Topbar({ activeTab, onOpenMobile }: TopbarProps) {
 
             <div className="flex items-center gap-3">
                 <div ref={notificationsRef} className="relative">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setNotificationsOpen((isOpen) => !isOpen)
-                        }
-                        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
-                        aria-label={`Notificaciones${unreadCount > 0 ? `: ${unreadCount} sin leer` : ''}`}
-                        aria-expanded={notificationsOpen}
-                        aria-haspopup="dialog"
-                    >
-                        <Bell className="h-5 w-5" aria-hidden="true" />
-                        {unreadCount > 0 && (
-                            <span className="absolute -top-1.5 -right-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[0.65rem] font-extrabold text-white">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
+                    <OverlayBadge>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setNotificationsOpen((isOpen) => !isOpen)
+                            }
+                            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                            aria-label={`Notificaciones${unreadCount > 0 ? `: ${unreadCount} sin leer` : ''}`}
+                            aria-expanded={notificationsOpen}
+                            aria-haspopup="dialog"
+                        >
+                            <Bell className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <CountBadge count={unreadCount} compact />
+                    </OverlayBadge>
 
                     {notificationsOpen && (
                         <section

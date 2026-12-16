@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { PrimeReactProvider } from 'primereact/api';
+import { badgeRootClassName } from '@/components/ui/count-badge';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -50,8 +51,7 @@ void createInertiaApp({
                 pt: {
                     badge: {
                         root: {
-                            className:
-                                'p-badge p-badge-danger inline-flex min-h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white shadow-sm',
+                            className: badgeRootClassName,
                         },
                     },
                 },

@@ -43,6 +43,26 @@ enum ProcedureRequestStatus: string
     }
 
     /**
+     * Verb used in the student timeline and notifications.
+     * Verbo usado en la línea de tiempo y las notificaciones del estudiante.
+     *
+     * EN: "Control de Estudios {verb} tu solicitud ..." keeps one wording for
+     * both the recent activity timeline and the in-app notification.
+     * ES: «Control de Estudios {verbo} tu solicitud ...» mantiene una sola
+     * redacción para la actividad reciente y la notificación interna.
+     */
+    public function actionVerb(): string
+    {
+        return match ($this) {
+            self::Pendiente => 'actualizó',
+            self::EnProceso => 'puso en proceso',
+            self::Aprobado => 'aprobó',
+            self::Rechazado => 'rechazó',
+            self::Entregado => 'entregó',
+        };
+    }
+
+    /**
      * Whether the request reached an outcome that closes the attention cycle.
      * Indica si la solicitud alcanzó un resultado que cierra el ciclo de atención.
      */

@@ -17,9 +17,10 @@ import {
     PortalSidebar,
     type PortalNavSection,
 } from '@/components/portal/portal-sidebar';
+import { CountBadge } from '@/components/ui/count-badge';
 import { dashboard } from '@/routes';
 import studentRoutes from '@/routes/student';
-import type { StudentEnrollmentNotice } from '@/types/student';
+import type { StudentBadges, StudentEnrollmentNotice } from '@/types/student';
 
 export type StudentTab =
     | 'inicio'
@@ -97,8 +98,9 @@ export function Sidebar({
     mobileOpen,
     onCloseMobile,
 }: SidebarProps) {
-    const { studentEnrollment } = usePage<{
+    const { studentEnrollment, studentBadges } = usePage<{
         studentEnrollment: StudentEnrollmentNotice;
+        studentBadges: StudentBadges;
     }>().props;
     const enrollmentVisible = studentEnrollment.is_open && !studentEnrollment.is_suspended;
 
@@ -131,6 +133,13 @@ export function Sidebar({
                 label: item.label,
                 href: studentTabHrefs[item.id],
                 icon: item.icon,
+                badge:
+                    item.id === 'tramites' ? (
+                        <CountBadge
+                            count={studentBadges?.procedures ?? 0}
+                            className="ml-auto"
+                        />
+                    ) : undefined,
             })),
         },
         {

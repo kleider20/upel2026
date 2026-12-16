@@ -178,12 +178,6 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.87 0 0);
-
-    /* EN: Minimal PrimeReact badge tokens (UPEL). ES: Tokens mínimos para badges PrimeReact (UPEL). */
-    --p-primary-color: #0b2c5f;
-    --p-primary-contrast-color: #ffffff;
-    --p-danger-color: #dc2626;
-    --p-danger-contrast-color: #ffffff;
 }
 
 .dark {
@@ -445,8 +439,13 @@
     }
 }
 
-/* EN: Minimal PrimeReact v10 badge layout only (scoped). No global button/input/layout styles. */
-/* ES: Solo maquetación mínima de badges PrimeReact v10 (acotada). Sin estilos globales de botones/inputs/layouts. */
+/* EN: Only the overlay positioning lives here. Badge size, color and typography
+   come from the Tailwind class list configured in `resources/js/components/ui/count-badge.tsx`,
+   so the compact variant is not overridden by global rules. */
+/* ES: Solo vive aquí el posicionamiento del overlay. El tamaño, color y tipografía
+   de la insignia provienen de las clases Tailwind configuradas en
+   `resources/js/components/ui/count-badge.tsx`, así ninguna regla global pisa la
+   variante compacta. */
 .p-overlay-badge {
     position: relative;
     display: inline-flex;
@@ -458,24 +457,4 @@
     right: 0;
     transform: translate(50%, -50%);
     z-index: 1;
-}
-
-.p-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.3rem;
-    border-radius: 9999px;
-    font-size: 0.65rem;
-    font-weight: 800;
-    line-height: 1;
-    background: var(--p-primary-color);
-    color: var(--p-primary-contrast-color);
-}
-
-.p-badge.p-badge-danger {
-    background: var(--p-danger-color);
-    color: var(--p-danger-contrast-color);
 }

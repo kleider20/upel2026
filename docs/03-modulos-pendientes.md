@@ -162,8 +162,12 @@ entidades y funciones del CMS.
 
 **Estado:** parcial. Las admisiones ya envían `AdmissionReceived`, `AdmissionStatusChanged`
 (que cubre la preinscripción aprobada) y `AdmissionConverted`, todos en cola. El portal
-estudiantil ya tiene una campana para el evento de publicación de horarios (módulo de
-horarios, implementado en `02-modulos-actuales.md`). El portal administrativo ya tiene una campana, badges en el menú y en el
+estudiantil ya tiene campana con popover propio, insignia circular en «Mis Trámites»
+y notificaciones en base de datos cuando Control de Estudios atiende un trámite
+(`ProcedureRequestStatusChangedNotification`); la actividad reciente del dashboard mezcla
+admisión, notas, horario y trámites con tiempo relativo real. La campana y las insignias de
+ambos portales se refrescan cada 12 s mientras la pestaña está visible
+(`use-realtime-badges.ts`). El portal administrativo ya tiene una campana, badges en el menú y en el
 listado de estudiantes y un panel en el dashboard para las solicitudes de revisión que los
 estudiantes envían desde su perfil (documentos recargados), sin persistir un historial de
 avisos leídos.
@@ -171,7 +175,7 @@ avisos leídos.
 
 - Plantillas institucionales para el resto de eventos (bienvenida, notas publicadas, pago
   recibido, trámite listo).
-- Ampliar el centro de avisos a otros eventos.
+- Ampliar el centro de avisos a otros eventos (notas y pagos, además de trámites y horario).
 - Preferencias de notificación por usuario.
 - Cola de trabajos dedicada para envíos masivos.
 

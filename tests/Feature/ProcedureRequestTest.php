@@ -227,6 +227,64 @@ test('Control de Estudios resolves procedures filtered by campus and issues the 
     expect($remote->fresh()->status)->toBe(ProcedureRequestStatus::Pendiente->value);
 });
 
+test('resolving a procedure notifies the student in the database and clears the student badge after review', function () {
+    Mail::fake();
+
+    [$student] = makeProcedureStudent();
+    $admin = User::factory()->create(['campus_id' => 1]);
+    $admin->assignRole(Role::Admin->value);
+
+    $procedure = ProcedureRequest::factory()->create([
+        'tracking_code' => 'TRA-'.now()->year.'-000201',
+        'student_id' => $student->id,
+        'user_id' => $student->id,
+        'campus_id' => 1,
+        'type' => ProcedureRequestType::ConstanciaEstudios->value,
+        'status' => ProcedureRequestStatus::Pendiente->value,
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('studentBadges.procedures', 0)
+            ->where('studentBadges.notifications', 0));
+
+    $this->actingAs($admin)
+        ->patch(route('admin.procedures.update', ['procedure' => $procedure->id]), [
+            'status' => ProcedureRequestStatus::Aprobado->value,
+            'admin_notes' => 'Constancia aprobada por Control de Estudios.',
+        ])
+        ->assertRedirect();
+
+    $notification = $student->fresh()->notifications()->firstOrFail();
+
+    expect($notification->data['title'])->toBe('Trámite estudiantil atendido')
+        ->and($notification->data['message'])
+        ->toBe('Control de Estudios aprobó tu solicitud Constancia de estudios ('.$procedure->tracking_code.').')
+        ->and($notification->data['destination'])->toBe('tramites');
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('studentBadges.procedures', 1)
+            ->where('studentBadges.notifications', 1));
+
+    $this->actingAs($student)
+        ->get(route('student.procedures'))
+        ->assertOk();
+
+    expect($procedure->fresh()->student_seen_at)->not->toBeNull();
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->where('studentBadges.procedures', 0)
+            ->where('studentBadges.notifications', 1));
+});
+
 test('issued procedure documents can only be downloaded by their owner', function () {
     [$owner] = makeProcedureStudent('18534451');
     [$other] = makeProcedureStudent('22222222');

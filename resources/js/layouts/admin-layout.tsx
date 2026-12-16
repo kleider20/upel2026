@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
-import { Badge } from 'primereact/badge';
 import { ModuleIcon } from '@/components/admin/module-icon';
 import { ReviewNotifications } from '@/components/admin/review-notifications';
 import { FlashMessages } from '@/components/flash-messages';
@@ -9,8 +8,11 @@ import {
     PortalSidebar,
     type PortalNavSection,
 } from '@/components/portal/portal-sidebar';
+import { CountBadge } from '@/components/ui/count-badge';
+import { ToastBanner } from '@/components/ui/toast-banner';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
+import { useRealtimeBadges } from '@/hooks/use-realtime-badges';
 import { toUrl } from '@/lib/utils';
 import { landing } from '@/routes';
 import {
@@ -290,24 +292,6 @@ const navigation: AdminNavGroup[] = [
     },
 ];
 
-function formatBadgeCount(count: number): string {
-    return count > 99 ? '99+' : String(count);
-}
-
-function CountBadge({ count, className }: { count: number; className?: string }) {
-    if (count <= 0) {
-        return null;
-    }
-
-    return (
-        <Badge
-            value={formatBadgeCount(count)}
-            severity="danger"
-            className={['p-badge-danger shrink-0', className].filter(Boolean).join(' ')}
-        />
-    );
-}
-
 export default function AdminLayout({
     children,
 }: {
@@ -321,6 +305,9 @@ export default function AdminLayout({
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const { toastMessage, dismissToast } = useRealtimeBadges(
+        adminBadges?.notifications ?? 0,
+    );
 
     const permissions = auth.user?.permissions ?? [];
     const pendingStudents = adminReviewRequests?.pending_students ?? 0;
@@ -392,6 +379,11 @@ export default function AdminLayout({
     return (
         <div className="min-h-screen bg-upel-cloud text-foreground dark:bg-background print:bg-white">
             <FlashMessages />
+            <ToastBanner
+                message={toastMessage}
+                tone="success"
+                onClose={dismissToast}
+            />
 
             <PortalSidebar
                 portalLabel="Portal administrativo"

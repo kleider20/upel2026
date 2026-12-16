@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Student;
 
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
+use App\Enums\ProcedureRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateOwnStudentProfileRequest;
 use App\Models\AcademicPeriod;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
 use App\Models\Enrollment;
+use App\Models\ProcedureRequest;
 use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\SchedulePublishedNotification;
@@ -499,6 +501,42 @@ class DashboardController extends Controller
             }
         }
 
+        // EN: Procedure requests requested and resolved by Control de Estudios
+        // share the same chronological timeline as the admission movements.
+        // ES: Los trámites solicitados y atendidos por Control de Estudios
+        // comparten la misma línea de tiempo cronológica que la admisión.
+        $procedures = ProcedureRequest::query()
+            ->where('student_id', $user->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->take(6)
+            ->get();
+
+        foreach ($procedures as $procedure) {
+            if ($procedure->created_at !== null) {
+                $activity->push([
+                    'id' => 'procedure-requested-'.$procedure->id,
+                    'title' => 'Solicitaste '.$procedure->typeLabel().' ('.$procedure->tracking_code.').',
+                    'detail' => 'Movimiento del '.$procedure->created_at->format('d/m/Y'),
+                    'date' => $procedure->created_at,
+                    'tone' => 'amber',
+                ]);
+            }
+
+            if ($procedure->reviewed_at === null || $procedure->statusEnum() === ProcedureRequestStatus::Pendiente) {
+                continue;
+            }
+
+            $activity->push([
+                'id' => 'procedure-reviewed-'.$procedure->id,
+                'title' => 'Control de Estudios '.$procedure->statusEnum()->actionVerb()
+                    .' tu solicitud '.$procedure->typeLabel().' ('.$procedure->tracking_code.').',
+                'detail' => 'Movimiento del '.$procedure->reviewed_at->format('d/m/Y'),
+                'date' => $procedure->reviewed_at,
+                'tone' => $procedure->statusTone(),
+            ]);
+        }
+
         $recentActivity = $activity
             ->filter(static fn (array $item): bool => $item['date'] !== null)
             ->sortByDesc(static fn (array $item): int => $item['date']->getTimestamp())
@@ -508,6 +546,7 @@ class DashboardController extends Controller
                 'title' => $item['title'],
                 'detail' => $item['detail'],
                 'date' => $item['date']->format('d/m/Y'),
+                'occurred_at' => $item['date']->toIso8601String(),
                 'when' => self::humanDate($item['date']),
                 'tone' => $item['tone'],
             ])
@@ -653,32 +692,21 @@ class DashboardController extends Controller
 
     /**
      * Describe una fecha en español para la línea de tiempo.
+     *
+     * EN: Anything newer than a minute reads "Ahora mismo"; older events use
+     * Carbon's Spanish relative text ("hace 12 minutos", "hace 4 días").
+     * ES: Lo más reciente que un minuto muestra «Ahora mismo»; los eventos
+     * anteriores usan el texto relativo en español de Carbon.
      */
     private static function humanDate(CarbonInterface $date): string
     {
-        $minutes = (int) now()->diffInMinutes($date);
+        $seconds = (int) abs(now()->diffInSeconds($date));
 
-        if ($minutes < 1) {
+        if ($seconds < 60) {
             return 'Ahora mismo';
         }
 
-        if ($minutes < 60) {
-            return $minutes === 1 ? 'Hace 1 minuto' : "Hace {$minutes} minutos";
-        }
-
-        $hours = intdiv($minutes, 60);
-
-        if ($hours < 24) {
-            return $hours === 1 ? 'Hace 1 hora' : "Hace {$hours} horas";
-        }
-
-        $days = intdiv($hours, 24);
-
-        if ($days === 1) {
-            return 'Ayer';
-        }
-
-        return "Hace {$days} días";
+        return $date->copy()->locale('es')->diffForHumans();
     }
 
     /**
