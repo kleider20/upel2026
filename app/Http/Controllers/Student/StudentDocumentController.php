@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Enums\AdmissionDocumentStatus;
 use App\Enums\AdmissionDocumentType;
+use App\Events\CampusPortalRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAdmissionDocumentRequest;
 use App\Models\Admission;
@@ -110,6 +111,13 @@ class StudentDocumentController extends Controller
 
         if (is_string($oldPath) && $oldPath !== '' && $oldPath !== $document->path) {
             $this->documents->delete($oldPath);
+        }
+
+        // EN: Real-time push so campus admins see the new pending document badge.
+        // ES: Empuje en tiempo real para que los admins de la sede vean la
+        // insignia del nuevo documento pendiente.
+        if ($admission->campus_id !== null) {
+            CampusPortalRealtimeUpdated::dispatch((int) $admission->campus_id);
         }
 
         return back()->with('success', $type->label().' cargado correctamente. Queda pendiente de revisión por Control de Estudios.');

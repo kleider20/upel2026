@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
+use App\Events\CampusPortalRealtimeUpdated;
 use App\Http\Requests\CheckAdmissionIdentityRequest;
 use App\Http\Requests\StoreAdmissionDocumentRequest;
 use App\Http\Requests\StoreAdmissionRequest;
@@ -218,6 +219,13 @@ class AdmissionController extends Controller
         });
 
         Mail::to($admission->email)->queue(new AdmissionReceived($admission));
+
+        // EN: Real-time push so the campus admin portal refreshes admission badges.
+        // ES: Empuje en tiempo real para que el portal admin de la sede refresque
+        // las insignias de admisiones.
+        if ($admission->campus_id !== null) {
+            CampusPortalRealtimeUpdated::dispatch((int) $admission->campus_id);
+        }
 
         return redirect()
             ->to($admission->trackingUrl((int) config('admissions.tracking_days')))

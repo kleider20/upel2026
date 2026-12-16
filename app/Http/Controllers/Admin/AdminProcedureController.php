@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Permission;
 use App\Enums\ProcedureRequestStatus;
 use App\Enums\ProcedureRequestType;
+use App\Events\StudentPortalRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProcedureRequestRequest;
 use App\Mail\ProcedureRequestStatusChanged;
@@ -170,6 +171,11 @@ class AdminProcedureController extends Controller
                 new ProcedureRequestStatusChangedNotification($procedure, $status),
             );
         }
+
+        // EN: Real-time push so the student's badges/timeline refresh instantly.
+        // ES: Empuje en tiempo real para que insignias/línea de tiempo del
+        // estudiante se refresquen al instante.
+        StudentPortalRealtimeUpdated::dispatch((int) $procedure->student_id);
 
         return back()->with(
             'success',

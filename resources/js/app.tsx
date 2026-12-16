@@ -4,6 +4,13 @@ import { badgeRootClassName } from '@/components/ui/count-badge';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+
+// EN: Load Echo/Reverb only when credentials exist; otherwise the realtime hook
+// falls back to polling. ES: Carga Echo/Reverb solo cuando hay credenciales;
+// en caso contrario el hook de tiempo real usa sondeo.
+if (import.meta.env.VITE_REVERB_APP_KEY) {
+    void import('@/echo').then(({ bootEcho }) => bootEcho());
+}
 import AdminLayout from '@/layouts/admin-layout';
 import AdmissionsLayout from '@/layouts/admissions-layout';
 import AppLayout from '@/layouts/app-layout';

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Enums\ProcedureRequestType;
+use App\Events\CampusPortalRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProcedureRequest;
 use App\Models\ProcedureRequest;
@@ -112,6 +113,13 @@ class StudentProcedureController extends Controller
             'has_attachment' => $procedure->student_attachment_path !== null,
             'actor_id' => $student->id,
         ]);
+
+        // EN: Real-time push so campus admins see the new procedure badge.
+        // ES: Empuje en tiempo real para que los admins de la sede vean la
+        // insignia del nuevo trámite.
+        if ($procedure->campus_id !== null) {
+            CampusPortalRealtimeUpdated::dispatch((int) $procedure->campus_id);
+        }
 
         return back()->with(
             'success',

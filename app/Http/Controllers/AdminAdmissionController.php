@@ -7,6 +7,7 @@ use App\Enums\AdmissionDocumentType;
 use App\Enums\AdmissionStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Events\StudentPortalRealtimeUpdated;
 use App\Http\Requests\ReviewAdmissionDocumentRequest;
 use App\Http\Requests\UpdateAdmissionRequest;
 use App\Http\Requests\UpdateAdmissionStatusRequest;
@@ -563,6 +564,13 @@ class AdminAdmissionController extends Controller
                 'changed_by' => $request->user()?->id,
             ]);
         });
+
+        // EN: Real-time push so the student portal refreshes badges/timeline.
+        // ES: Empuje en tiempo real para que el portal del estudiante
+        // refresque insignias/línea de tiempo.
+        if ($admission->converted_user_id !== null) {
+            StudentPortalRealtimeUpdated::dispatch((int) $admission->converted_user_id);
+        }
 
         return back()->with(
             'success',

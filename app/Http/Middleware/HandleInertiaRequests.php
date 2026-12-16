@@ -69,10 +69,12 @@ class HandleInertiaRequests extends Middleware
                         'created_at',
                         'updated_at',
                     ]),
+                    'campus_id' => $user->campus_id,
                     'roles' => $user->getRoleNames()->values(),
                     'permissions' => $this->permissionNames($user),
                     'portal_role' => $user->portalRole()?->value,
                     'portal_role_label' => $user->portalRole()?->label(),
+                    'is_admin_portal' => $user->hasAnyRole(Role::adminPortalValues()),
                     'avatar_url' => match (true) {
                         $user->isProfessor() => $user->professorProfile?->photoUrl(),
                         $user->isStudent() => $user->studentProfile?->avatarUrl(),
