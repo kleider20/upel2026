@@ -27,11 +27,6 @@ import { useSelectedCampus } from '@/hooks/use-selected-campus';
 import type { PreEnrollmentStatus } from '@/lib/pre-enrollment';
 import type { LandingTeacher } from '@/data/teachers';
 
-type LandingStatsPayload = {
-    global: InstitutionalStats;
-    by_campus: Record<string, InstitutionalStats>;
-};
-
 type LandingProps = {
     canRegister: boolean;
     canEnroll: boolean;
@@ -48,12 +43,12 @@ type LandingProps = {
     heroSlides: HeroSlide[];
     newsPosts: NewsItem[];
     courses: Course[];
-    institutionalStats?: LandingStatsPayload | null;
+    institutionalStats?: InstitutionalStats | null;
 };
 
 /**
- * Landing pública de la Universidad Pedagógica Experimental Libertador.
- * Composición de secciones + navegación al login.
+ * Landing pÃºblica de la Universidad PedagÃ³gica Experimental Libertador.
+ * ComposiciÃ³n de secciones + navegaciÃ³n al login.
  */
 export default function LandingIndex({
     canRegister,
@@ -79,22 +74,9 @@ export default function LandingIndex({
     const contactCampus: CampusContact | undefined =
         selectedCampus ?? masterCampus ?? undefined;
 
-    // EN: Pick real stats for the selected campus, or global when none is selected.
-    // ES: Usa estadísticas reales de la sede seleccionada, o globales si no hay sede.
-    const visibleStats = useMemo(() => {
-        if (institutionalStats === null) {
-            return null;
-        }
-
-        if (selectedCampusId !== null) {
-            return (
-                institutionalStats.by_campus[String(selectedCampusId)] ??
-                institutionalStats.global
-            );
-        }
-
-        return institutionalStats.global;
-    }, [institutionalStats, selectedCampusId]);
+    // EN: Global institutional stats (whole institution, not filtered by campus).
+    // ES: EstadÃ­sticas institucionales globales (toda la instituciÃ³n, sin filtrar por nÃºcleo).
+    const visibleStats = institutionalStats ?? null;
 
     const visibleCareers = useMemo(
         () =>
@@ -130,31 +112,31 @@ export default function LandingIndex({
 
     return (
         <>
-            <Head title="Educación que transforma">
+            <Head title="EducaciÃ³n que transforma">
                 <meta
                     name="description"
-                    content="Universidad Pedagógica Experimental Libertador (UPEL): carreras de pregrado, formación online, cursos certificados y postgrados para educadores en Venezuela."
+                    content="Universidad PedagÃ³gica Experimental Libertador (UPEL): carreras de pregrado, formaciÃ³n online, cursos certificados y postgrados para educadores en Venezuela."
                 />
                 <meta name="theme-color" content="#0a2540" />
                 <meta property="og:type" content="website" />
                 <meta property="og:site_name" content="UPEL" />
                 <meta
                     property="og:title"
-                    content="UPEL | Educación que transforma"
+                    content="UPEL | EducaciÃ³n que transforma"
                 />
                 <meta
                     property="og:description"
-                    content="Más de 40 años formando a los educadores de Venezuela. Explora carreras, cursos y programas 100% online."
+                    content="MÃ¡s de 40 aÃ±os formando a los educadores de Venezuela. Explora carreras, cursos y programas 100% online."
                 />
                 <meta property="og:locale" content="es_VE" />
                 <meta name="twitter:card" content="summary_large_image" />
                 <meta
                     name="twitter:title"
-                    content="UPEL | Educación que transforma"
+                    content="UPEL | EducaciÃ³n que transforma"
                 />
                 <meta
                     name="twitter:description"
-                    content="Carreras, cursos y formación online de la Universidad Pedagógica Experimental Libertador."
+                    content="Carreras, cursos y formaciÃ³n online de la Universidad PedagÃ³gica Experimental Libertador."
                 />
             </Head>
 
@@ -215,3 +197,4 @@ export default function LandingIndex({
         </>
     );
 }
+

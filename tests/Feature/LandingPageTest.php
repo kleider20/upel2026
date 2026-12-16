@@ -612,7 +612,7 @@ test('la página de una carrera incluye a La Guaira en sus sedes ofertantes', fu
         );
 });
 
-test('la landing muestra estadisticas institucionales reales globales y por nucleo', function (): void {
+test('la landing muestra estadisticas institucionales globales reales de toda la institucion', function (): void {
     Cache::flush();
 
     $campusA = Campus::query()->create([
@@ -663,17 +663,9 @@ test('la landing muestra estadisticas institucionales reales globales y por nucl
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('landing/index')
-            ->where('institutionalStats.global.graduates', 3)
-            ->where('institutionalStats.global.active_students', 4)
-            ->where('institutionalStats.global.professors', 6)
-            ->where('institutionalStats.global.campuses', $activeCampuses)
-            ->where("institutionalStats.by_campus.{$campusA->id}.graduates", 2)
-            ->where("institutionalStats.by_campus.{$campusA->id}.active_students", 3)
-            ->where("institutionalStats.by_campus.{$campusA->id}.professors", 4)
-            ->where("institutionalStats.by_campus.{$campusA->id}.campuses", $activeCampuses)
-            ->where("institutionalStats.by_campus.{$campusB->id}.graduates", 1)
-            ->where("institutionalStats.by_campus.{$campusB->id}.active_students", 1)
-            ->where("institutionalStats.by_campus.{$campusB->id}.professors", 2)
-            ->where("institutionalStats.by_campus.{$campusB->id}.campuses", $activeCampuses)
+            ->where('institutionalStats.graduates', 3)
+            ->where('institutionalStats.active_students', 4)
+            ->where('institutionalStats.professors', 6)
+            ->where('institutionalStats.campuses', $activeCampuses)
         );
 });

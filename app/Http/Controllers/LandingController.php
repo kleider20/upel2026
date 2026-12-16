@@ -132,64 +132,26 @@ class LandingController extends Controller
     }
 
     /**
-     * EN: Real landing metrics from the database, cached for 5 minutes.
-     * ES: MǸtricas reales de la landing desde la base de datos, cacheadas por 5 minutos.
+     * EN: Real institutional landing metrics (whole institution), cached for 5 minutes.
+     * ES: Métricas institucionales reales de la landing (toda la institución), cacheadas por 5 minutos.
      *
-     * @return array{global: array{graduates: int, active_students: int, professors: int, campuses: int}, by_campus: array<int, array{graduates: int, active_students: int, professors: int, campuses: int}>}
+     * @return array{graduates: int, active_students: int, professors: int, campuses: int}
      */
     private function landingStats(): array
     {
-        return Cache::remember('landing.stats.v1', now()->addMinutes(5), function (): array {
-            $activeCampuses = (int) Campus::query()
-                ->where('is_active', true)
-                ->count();
-
-            $graduatesByCampus = StudentProfile::query()
-                ->where('status', 'egresado')
-                ->whereNotNull('campus_id')
-                ->selectRaw('campus_id, count(*) as aggregate')
-                ->groupBy('campus_id')
-                ->pluck('aggregate', 'campus_id');
-
-            $activeStudentsByCampus = StudentProfile::query()
-                ->where('status', 'activo')
-                ->whereNotNull('campus_id')
-                ->selectRaw('campus_id, count(*) as aggregate')
-                ->groupBy('campus_id')
-                ->pluck('aggregate', 'campus_id');
-
-            $professorsByCampus = ProfessorProfile::query()
-                ->whereNotNull('campus_id')
-                ->selectRaw('campus_id, count(*) as aggregate')
-                ->groupBy('campus_id')
-                ->pluck('aggregate', 'campus_id');
-
-            $campusIds = Campus::query()
-                ->where('is_active', true)
-                ->where('is_master', false)
-                ->pluck('id');
-
-            $byCampus = [];
-
-            foreach ($campusIds as $campusId) {
-                $id = (int) $campusId;
-
-                $byCampus[$id] = [
-                    'graduates' => (int) ($graduatesByCampus[$id] ?? 0),
-                    'active_students' => (int) ($activeStudentsByCampus[$id] ?? 0),
-                    'professors' => (int) ($professorsByCampus[$id] ?? 0),
-                    'campuses' => $activeCampuses,
-                ];
-            }
-
+        return Cache::remember('landing.institutional_stats', now()->addMinutes(5), function (): array {
             return [
-                'global' => [
-                    'graduates' => (int) StudentProfile::query()->where('status', 'egresado')->count(),
-                    'active_students' => (int) StudentProfile::query()->where('status', 'activo')->count(),
-                    'professors' => (int) ProfessorProfile::query()->count(),
-                    'campuses' => $activeCampuses,
-                ],
-                'by_campus' => $byCampus,
+                // EN: Total graduates across the whole institution. / ES: Total de egresados en toda la institución.
+                'graduates' => (int) StudentProfile::query()->where('status', 'egresado')->count(),
+
+                // EN: Total active students across the whole institution. / ES: Total de estudiantes activos en toda la institución.
+                'active_students' => (int) StudentProfile::query()->where('status', 'activo')->count(),
+
+                // EN: Total active professors across the whole institution. / ES: Total de profesores activos en toda la institución.
+                'professors' => (int) ProfessorProfile::query()->count(),
+
+                // EN: Total active campuses across the whole institution. / ES: Total de institutos y núcleos activos en toda la institución.
+                'campuses' => (int) Campus::query()->where('is_active', true)->count(),
             ];
         });
     }
