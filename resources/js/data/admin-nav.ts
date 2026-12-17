@@ -132,13 +132,6 @@ export const adminNav: NavConfig = [
                 adminBadgeKeys.admissions,
             ),
             item(
-                'Trámites estudiantiles',
-                proceduresIndex(),
-                'admissions.manage',
-                'clipboard-list',
-                adminBadgeKeys.procedures,
-            ),
-            item(
                 'Estudiantes',
                 studentsIndex(),
                 'students.view',
@@ -279,6 +272,13 @@ export const adminNav: NavConfig = [
         featured: true,
         collapsible: true,
         items: [
+            item(
+                'Trámites estudiantiles',
+                proceduresIndex(),
+                'admissions.manage',
+                'clipboard-list',
+                adminBadgeKeys.procedures,
+            ),
             item('Finanzas', financeIndex(), 'finance.view', 'wallet'),
             item(
                 'Suspensiones',
