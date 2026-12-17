@@ -40,6 +40,7 @@ class BannerRequest extends FormRequest
                 ? $this->normalizeCountdownAt((string) $this->input('countdown_at'))
                 : null,
             'countdown_label' => $nullable('countdown_label'),
+            'countdown_source' => trim((string) $this->input('countdown_source', BannerSlide::COUNTDOWN_SOURCE_CUSTOM)),
             'primary_label' => $nullable('primary_label'),
             'primary_url' => $nullable('primary_url'),
             'secondary_label' => $nullable('secondary_label'),
@@ -84,6 +85,7 @@ class BannerRequest extends FormRequest
             'remove_image' => ['nullable', 'boolean'],
             'countdown_at' => ['nullable', 'date'],
             'countdown_label' => ['nullable', 'string', 'max:120'],
+            'countdown_source' => ['required', Rule::in(BannerSlide::countdownSources())],
             'primary_label' => ['nullable', 'string', 'max:60'],
             'primary_url' => $safeUrl,
             'secondary_label' => ['nullable', 'string', 'max:60'],

@@ -13,6 +13,7 @@ use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Services\StudentEnrollmentStatusService;
 use App\Support\AdmissionWindow;
+use App\Support\BannerCountdownResolver;
 use App\Support\StudentSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -303,6 +304,8 @@ class LandingController extends Controller
      */
     private function heroSlides(): array
     {
+        $resolver = app(BannerCountdownResolver::class);
+
         return BannerSlide::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -310,18 +313,18 @@ class LandingController extends Controller
             ->get()
             ->map(static fn (BannerSlide $slide): array => [
                 'id' => $slide->id,
-                'tag' => $slide->tag,
-                'title_start' => $slide->title_start,
-                'title_highlight' => $slide->title_highlight,
-                'title_end' => $slide->title_end,
-                'description' => $slide->description,
+                'tag' => $resolver->replaceDatePlaceholders($slide->tag) ?? $slide->tag,
+                'title_start' => $resolver->replaceDatePlaceholders($slide->title_start) ?? $slide->title_start,
+                'title_highlight' => $resolver->replaceDatePlaceholders($slide->title_highlight) ?? $slide->title_highlight,
+                'title_end' => $resolver->replaceDatePlaceholders($slide->title_end),
+                'description' => $resolver->replaceDatePlaceholders($slide->description) ?? $slide->description,
                 'visual' => $slide->visual,
                 'image_url' => $slide->imageUrl(),
-                'countdown_at' => $slide->countdown_at,
-                'countdown_label' => $slide->countdown_label,
-                'primary_label' => $slide->primary_label,
+                'countdown_at' => $resolver->resolveCountdownAt($slide),
+                'countdown_label' => $resolver->replaceDatePlaceholders($slide->countdown_label),
+                'primary_label' => $resolver->replaceDatePlaceholders($slide->primary_label),
                 'primary_url' => $slide->primary_url,
-                'secondary_label' => $slide->secondary_label,
+                'secondary_label' => $resolver->replaceDatePlaceholders($slide->secondary_label),
                 'secondary_url' => $slide->secondary_url,
             ])
             ->values()

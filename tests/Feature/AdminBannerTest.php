@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\Role;
+use App\Models\AdmissionWindowSetting;
 use App\Models\BannerSlide;
+use App\Models\EnrollmentWindowSetting;
 use App\Models\User;
 use Database\Seeders\Core\RolePermissionSeeder;
 use Illuminate\Http\UploadedFile;
@@ -364,4 +366,52 @@ test('banner description plain text remains compatible', function () {
 
     $banner = BannerSlide::query()->firstOrFail();
     expect($banner->description)->toBe('Texto plano sin HTML');
+});
+
+test('banner countdown can use enrollment and pre enrollment dynamic dates', function () {
+    AdmissionWindowSetting::current()->update([
+        'opens_on' => '2026-10-01',
+        'closes_on' => '2026-10-15',
+        'mode' => AdmissionWindowSetting::MODE_AUTOMATIC,
+    ]);
+    EnrollmentWindowSetting::current()->update([
+        'opens_on' => '2026-11-20',
+        'closes_on' => '2026-11-30',
+        'mode' => EnrollmentWindowSetting::MODE_AUTOMATIC,
+    ]);
+
+    $this->actingAs(bannerManager())
+        ->post(route('admin.banners.store'), [
+            ...bannerPayload(),
+            'visual' => BannerSlide::VISUAL_COUNTDOWN,
+            'countdown_source' => BannerSlide::COUNTDOWN_SOURCE_PRE_ENROLLMENT,
+            'countdown_label' => 'Preinscripciones desde {{fecha_preinscripcion}}',
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $banner = BannerSlide::query()->latest('id')->firstOrFail();
+    expect($banner->countdown_source)->toBe(BannerSlide::COUNTDOWN_SOURCE_PRE_ENROLLMENT);
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('heroSlides.0.countdown_at', fn ($value) => is_string($value) && str_starts_with($value, '2026-10-01'))
+            ->where('heroSlides.0.countdown_label', fn ($value) => is_string($value) && str_contains($value, '2026'))
+        );
+
+    $this->actingAs(bannerManager())
+        ->put(route('admin.banners.update', $banner), [
+            ...bannerPayload(),
+            'visual' => BannerSlide::VISUAL_IMAGE_COUNTDOWN,
+            'countdown_source' => BannerSlide::COUNTDOWN_SOURCE_ENROLLMENT,
+            'countdown_label' => 'Inscripciones {{fecha_inscripcion}}',
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('heroSlides.0.visual', BannerSlide::VISUAL_IMAGE_COUNTDOWN)
+            ->where('heroSlides.0.countdown_at', fn ($value) => is_string($value) && str_starts_with($value, '2026-11-20'))
+        );
 });

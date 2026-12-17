@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Storage;
     'image_path',
     'countdown_at',
     'countdown_label',
+    'countdown_source',
     'primary_label',
     'primary_url',
     'secondary_label',
@@ -58,6 +59,13 @@ class BannerSlide extends Model
     public const VISUAL_COUNTDOWN = 'countdown';
 
     public const VISUAL_IMAGE_COUNTDOWN = 'imagen_countdown';
+
+    // EN: Countdown date sources. / ES: Orígenes de la fecha de cuenta regresiva.
+    public const COUNTDOWN_SOURCE_CUSTOM = 'custom';
+
+    public const COUNTDOWN_SOURCE_PRE_ENROLLMENT = 'pre_enrollment';
+
+    public const COUNTDOWN_SOURCE_ENROLLMENT = 'enrollment';
 
     /**
      * Tarjetas decorativas disponibles, con su etiqueta para el formulario.
@@ -79,6 +87,28 @@ class BannerSlide extends Model
     public static function visuals(): array
     {
         return array_keys(self::visualOptions());
+    }
+
+    /**
+     * EN: Countdown source options for the editor. / ES: Opciones de origen de cuenta regresiva para el editor.
+     *
+     * @return array<string, string>
+     */
+    public static function countdownSourceOptions(): array
+    {
+        return [
+            self::COUNTDOWN_SOURCE_PRE_ENROLLMENT => 'Fecha de preinscripción',
+            self::COUNTDOWN_SOURCE_ENROLLMENT => 'Fecha de inscripción',
+            self::COUNTDOWN_SOURCE_CUSTOM => 'Fecha personalizada',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function countdownSources(): array
+    {
+        return array_keys(self::countdownSourceOptions());
     }
 
     /**

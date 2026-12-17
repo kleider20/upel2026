@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Permission;
 use App\Http\Requests\BannerRequest;
 use App\Models\BannerSlide;
+use App\Support\BannerCountdownResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -58,15 +59,18 @@ class AdminBannerController extends Controller
     }
 
     /**
-     * Formulario de creación de una publicación.
+     * EN: Create form for a banner publication.
+     * ES: Formulario de creación de una publicación.
      */
-    public function create(Request $request): Response
+    public function create(Request $request, BannerCountdownResolver $countdownResolver): Response
     {
         $this->authorizeManage($request);
 
         return Inertia::render('admin/banners/form', [
             'banner' => null,
             'visual_options' => $this->visualOptions(),
+            'countdown_source_options' => $this->countdownSourceOptions(),
+            'countdown_dates' => $countdownResolver->editorPayload(),
         ]);
     }
 
@@ -91,9 +95,10 @@ class AdminBannerController extends Controller
     }
 
     /**
-     * Formulario de edición de una publicación.
+     * EN: Edit form for a banner publication.
+     * ES: Formulario de edición de una publicación.
      */
-    public function edit(Request $request, BannerSlide $banner): Response
+    public function edit(Request $request, BannerSlide $banner, BannerCountdownResolver $countdownResolver): Response
     {
         $this->authorizeManage($request);
 
@@ -109,6 +114,7 @@ class AdminBannerController extends Controller
                 'image_url' => $banner->imageUrl(),
                 'countdown_at' => $banner->countdown_at,
                 'countdown_label' => $banner->countdown_label,
+                'countdown_source' => $banner->countdown_source ?? BannerSlide::COUNTDOWN_SOURCE_CUSTOM,
                 'primary_label' => $banner->primary_label,
                 'primary_url' => $banner->primary_url,
                 'secondary_label' => $banner->secondary_label,
@@ -117,6 +123,8 @@ class AdminBannerController extends Controller
                 'is_active' => $banner->is_active,
             ],
             'visual_options' => $this->visualOptions(),
+            'countdown_source_options' => $this->countdownSourceOptions(),
+            'countdown_dates' => $countdownResolver->editorPayload(),
         ]);
     }
 
@@ -200,6 +208,20 @@ class AdminBannerController extends Controller
     private function visualOptions(): array
     {
         return collect(BannerSlide::visualOptions())
+            ->map(static fn (string $label, string $value): array => [
+                'value' => $value,
+                'label' => $label,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function countdownSourceOptions(): array
+    {
+        return collect(BannerSlide::countdownSourceOptions())
             ->map(static fn (string $label, string $value): array => [
                 'value' => $value,
                 'label' => $label,
