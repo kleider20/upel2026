@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\AdmissionWindowSetting;
 use App\Models\BannerSlide;
 use App\Services\StudentEnrollmentStatusService;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Date;
 
 /**
  * EN: Resolves banner countdown dates and dynamic date placeholders from official windows.
@@ -47,17 +49,33 @@ final class BannerCountdownResolver
     }
 
     /**
+     * EN: Human-readable custom date for placeholders. / ES: Fecha personalizada legible para placeholders.
+     */
+    public function customDateLabel(?string $date): string
+    {
+        if (blank($date)) {
+            return 'Por definir';
+        }
+
+        try {
+            return $this->formatDate(Date::parse($date, AdmissionWindowSetting::TIMEZONE));
+        } catch (\Throwable) {
+            return 'Por definir';
+        }
+    }
+
+    /**
      * EN: Replace dynamic date placeholders in text. / ES: Reemplaza placeholders dinámicos de fecha en texto.
      */
-    public function replaceDatePlaceholders(?string $text): ?string
+    public function replaceDatePlaceholders(?string $text, ?string $customDate = null): ?string
     {
         if ($text === null || $text === '') {
             return $text;
         }
 
         return str_replace(
-            ['{{fecha_preinscripcion}}', '{{fecha_inscripcion}}'],
-            [$this->preEnrollmentDateLabel(), $this->enrollmentDateLabel()],
+            ['{{fecha_preinscripcion}}', '{{fecha_inscripcion}}', '{{fecha_personalizada}}'],
+            [$this->preEnrollmentDateLabel(), $this->enrollmentDateLabel(), $this->customDateLabel($customDate)],
             $text,
         );
     }

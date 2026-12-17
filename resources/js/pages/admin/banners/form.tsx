@@ -142,9 +142,20 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
         }
     }, [form.data.countdown_source, form.data.countdown_at, countdown_dates]);
 
+    const customDateLabel = useMemo(() => {
+        if (!form.data.countdown_at) return 'Por definir';
+        try {
+            const normalized = form.data.countdown_at.length === 16 ? `${form.data.countdown_at}:00` : form.data.countdown_at;
+            return new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Caracas' }).format(new Date(`${normalized}-04:00`));
+        } catch {
+            return 'Por definir';
+        }
+    }, [form.data.countdown_at]);
+
     const replaceDatePlaceholders = (value: string): string => value
         .replaceAll('{{fecha_preinscripcion}}', countdown_dates?.pre_enrollment_label ?? '{{fecha_preinscripcion}}')
-        .replaceAll('{{fecha_inscripcion}}', countdown_dates?.enrollment_label ?? '{{fecha_inscripcion}}');
+        .replaceAll('{{fecha_inscripcion}}', countdown_dates?.enrollment_label ?? '{{fecha_inscripcion}}')
+        .replaceAll('{{fecha_personalizada}}', customDateLabel);
 
     const previewSlide: HeroSlide = {
         id: banner?.id ?? 'preview',
@@ -271,6 +282,7 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                                 <div className="flex flex-wrap gap-2">
                                     <button type="button" title="Inserta la fecha real de preinscripción configurada en el sistema" onClick={() => insertPlaceholder('{{fecha_preinscripcion}}')} className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">+ Fecha de preinscripción</button>
                                     <button type="button" title="Inserta la fecha real de inscripción configurada en el sistema" onClick={() => insertPlaceholder('{{fecha_inscripcion}}')} className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 hover:bg-blue-100">+ Fecha de inscripción</button>
+                                    <button type="button" title="Inserta la fecha personalizada elegida en la cuenta regresiva" onClick={() => insertPlaceholder('{{fecha_personalizada}}')} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">+ Fecha personalizada</button>
                                 </div>
                             </div>
                         </div>

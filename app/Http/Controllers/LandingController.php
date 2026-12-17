@@ -314,18 +314,18 @@ class LandingController extends Controller
             ->get()
             ->map(static fn (BannerSlide $slide): array => [
                 'id' => $slide->id,
-                'tag' => $resolver->replaceDatePlaceholders($slide->tag) ?? $slide->tag,
-                'title_start' => $resolver->replaceDatePlaceholders($slide->title_start) ?? $slide->title_start,
-                'title_highlight' => $resolver->replaceDatePlaceholders($slide->title_highlight) ?? $slide->title_highlight,
-                'title_end' => $resolver->replaceDatePlaceholders($slide->title_end),
-                'description' => $resolver->replaceDatePlaceholders($slide->description) ?? $slide->description,
+                'tag' => $resolver->replaceDatePlaceholders($slide->tag, $slide->countdown_at) ?? $slide->tag,
+                'title_start' => $resolver->replaceDatePlaceholders($slide->title_start, $slide->countdown_at) ?? $slide->title_start,
+                'title_highlight' => $resolver->replaceDatePlaceholders($slide->title_highlight, $slide->countdown_at) ?? $slide->title_highlight,
+                'title_end' => $resolver->replaceDatePlaceholders($slide->title_end, $slide->countdown_at),
+                'description' => $resolver->replaceDatePlaceholders($slide->description, $slide->countdown_at) ?? $slide->description,
                 'visual' => $slide->visual,
                 'image_url' => $slide->imageUrl(),
                 'countdown_at' => $resolver->resolveCountdownAt($slide),
-                'countdown_label' => $resolver->replaceDatePlaceholders($slide->countdown_label),
-                'primary_label' => $resolver->replaceDatePlaceholders($slide->primary_label),
+                'countdown_label' => $resolver->replaceDatePlaceholders($slide->countdown_label, $slide->countdown_at),
+                'primary_label' => $resolver->replaceDatePlaceholders($slide->primary_label, $slide->countdown_at),
                 'primary_url' => $slide->primary_url,
-                'secondary_label' => $resolver->replaceDatePlaceholders($slide->secondary_label),
+                'secondary_label' => $resolver->replaceDatePlaceholders($slide->secondary_label, $slide->countdown_at),
                 'secondary_url' => $slide->secondary_url,
             ])
             ->values()
