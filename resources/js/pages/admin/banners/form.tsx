@@ -269,8 +269,8 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                                     <p className="mt-1 text-xs text-muted-foreground">Clic en los textos para editar. Variables de fecha dinámicas desde BD:</p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                    <button type="button" onClick={() => insertPlaceholder('{{fecha_preinscripcion}}')} className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">+ {'{{fecha_preinscripcion}}'}</button>
-                                    <button type="button" onClick={() => insertPlaceholder('{{fecha_inscripcion}}')} className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 hover:bg-blue-100">+ {'{{fecha_inscripcion}}'}</button>
+                                    <button type="button" title="Inserta la fecha real de preinscripción configurada en el sistema" onClick={() => insertPlaceholder('{{fecha_preinscripcion}}')} className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">+ Fecha de preinscripción</button>
+                                    <button type="button" title="Inserta la fecha real de inscripción configurada en el sistema" onClick={() => insertPlaceholder('{{fecha_inscripcion}}')} className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 hover:bg-blue-100">+ Fecha de inscripción</button>
                                 </div>
                             </div>
                         </div>
@@ -347,10 +347,27 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                                                         <div className="relative z-10 rounded-xl bg-[#0a2540]/75 px-4 py-3 text-center text-white backdrop-blur-sm">
                                                             <ImagePlus className="mx-auto mb-2 size-5 text-upel-gold-light" />
                                                             <p className="text-xs font-bold">Clic para subir imagen del banner</p>
-                                                            <p className="mt-1 text-[10px] text-white/70">JPG, PNG o WEBP · máx. 2 MB</p>
+                                                            <p className="mt-1 text-[10px] text-white/70">JPG, PNG o WEBP · máx. 10 MB</p>
                                                         </div>
                                                     </button>
-                                                    <input ref={imageInputRef} id="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { form.setData('image', event.target.files?.[0] ?? null); form.setData('remove_image', false); }} className="hidden" />
+                                                    <input
+                                                        ref={imageInputRef}
+                                                        id="image"
+                                                        type="file"
+                                                        accept="image/jpeg,image/png,image/webp"
+                                                        onChange={(event) => {
+                                                            const file = event.target.files?.[0] ?? null;
+                                                            if (file && file.size > 10 * 1024 * 1024) {
+                                                                form.setError('image', 'La imagen no puede superar los 10 MB.');
+                                                                event.target.value = '';
+                                                                return;
+                                                            }
+                                                            if (file) form.clearErrors('image');
+                                                            form.setData('image', file);
+                                                            form.setData('remove_image', false);
+                                                        }}
+                                                        className="hidden"
+                                                    />
                                                     <div className="flex flex-wrap gap-2">
                                                         {banner?.image_url && !form.data.remove_image ? <button type="button" onClick={() => { form.setData('remove_image', true); form.setData('image', null); }} className="rounded-lg border border-red-300/40 px-3 py-1.5 text-[11px] font-semibold text-red-200 hover:bg-red-500/10">Quitar imagen</button> : null}
                                                         {form.data.remove_image ? <button type="button" onClick={() => form.setData('remove_image', false)} className="rounded-lg border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10">Deshacer</button> : null}
@@ -408,8 +425,13 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                         </div>
 
                         {hasErrors ? (
-                            <div className="border-t border-red-200 bg-red-50 px-5 py-3 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-                                Revisa los campos marcados: no se pudieron guardar los cambios.
+                            <div className="border-t border-red-200 bg-red-50 px-5 py-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                                <p className="font-semibold">Revisa los campos marcados: no se pudieron guardar los cambios.</p>
+                                <ul className="mt-2 list-disc space-y-1 pl-5">
+                                    {Object.values(form.errors).filter(Boolean).map((message, index) => (
+                                        <li key={`${index}-${String(message)}`}>{String(message)}</li>
+                                    ))}
+                                </ul>
                             </div>
                         ) : null}
 
