@@ -406,6 +406,7 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                     <p className="mb-3 text-[0.65rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tarjeta / portada</p>
 
                                     <div className="overflow-hidden rounded-[20px] border border-upel-mist bg-white shadow-[0_10px_28px_-24px_rgba(10,37,64,0.3)]">
+                                    <div className="relative">
                                         <button type="button" onClick={() => imageInputRef.current?.click()} className="group relative block h-52 w-full overflow-hidden text-left" style={{ backgroundImage: 'linear-gradient(135deg, #0a2540 0%, #1e5fa8 100%)' }}>
                                             {coverUrl ? (
                                                 <>
@@ -413,6 +414,16 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                                     <div className="absolute inset-0 bg-upel-navy/25" />
                                                 </>
                                             ) : null}
+                                            <div className="absolute top-4 right-4 rounded-full bg-upel-navy/80 px-2.5 py-1 text-[0.58rem] font-extrabold tracking-wide text-white uppercase backdrop-blur-sm">
+                                                {form.data.visibility === 'private' ? 'Solo campus' : form.data.visibility === 'both' ? 'Pública y campus' : 'Pública'}
+                                            </div>
+                                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-4 pt-10">
+                                                <span className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[11px] font-bold text-white backdrop-blur-sm">
+                                                    <ImagePlus className="size-4" />
+                                                    {coverUrl ? 'Cambiar / agregar imágenes' : 'Subir imagen de portada'}
+                                                </span>
+                                            </div>
+                                        </button>
                                             <div className="absolute top-4 left-4 z-30">
                                                 {!categoryEditing ? (
                                                     <button
@@ -445,13 +456,13 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                                             completeMethod={searchCategories}
                                                             onChange={(e: AutoCompleteChangeEvent) => setCategoryQuery(String(e.value ?? ''))}
                                                             onSelect={(e) => commitCategory(String(e.value ?? ''))}
+                                                            onFocus={() => searchCategories({ query: '' } as AutoCompleteCompleteEvent)}
+                                                            onClick={() => searchCategories({ query: categoryQuery } as AutoCompleteCompleteEvent)}
                                                             onKeyUp={(event) => {
                                                                 if (event.key === 'Enter') {
                                                                     commitCategory(categoryQuery);
                                                                 }
                                                             }}
-                                                            dropdown
-                                                            dropdownMode="blank"
                                                             autoFocus
                                                             placeholder="Categoría"
                                                             itemTemplate={(item: string) =>
@@ -465,22 +476,13 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                                             }
                                                             pt={{
                                                                 root: { className: 'w-56' },
-                                                                input: { root: { className: 'h-9 w-full rounded-l-xl border border-r-0 border-border bg-white/95 px-3 text-[0.68rem] font-extrabold tracking-wide text-upel-navy uppercase shadow-sm outline-none placeholder:text-upel-navy/45 focus:border-upel-blue focus:ring-2 focus:ring-upel-blue/20 dark:bg-card/95 dark:text-foreground' } },
+                                                                input: { root: { className: 'h-9 w-full rounded-xl border border-border bg-white/95 px-3 text-[0.68rem] font-extrabold tracking-wide text-upel-navy uppercase shadow-sm outline-none placeholder:text-upel-navy/45 focus:border-upel-blue focus:ring-2 focus:ring-upel-blue/20 dark:bg-card/95 dark:text-foreground' } },
                                                             }}
                                                         />
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="absolute top-4 right-4 rounded-full bg-upel-navy/80 px-2.5 py-1 text-[0.58rem] font-extrabold tracking-wide text-white uppercase backdrop-blur-sm">
-                                                {form.data.visibility === 'private' ? 'Solo campus' : form.data.visibility === 'both' ? 'Pública y campus' : 'Pública'}
-                                            </div>
-                                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-4 pt-10">
-                                                <span className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[11px] font-bold text-white backdrop-blur-sm">
-                                                    <ImagePlus className="size-4" />
-                                                    {coverUrl ? 'Cambiar / agregar imágenes' : 'Subir imagen de portada'}
-                                                </span>
-                                            </div>
-                                        </button>
+                                    </div>
 
                                         <div className="space-y-3 p-5">
                                             <div className="flex items-center gap-2 text-[0.68rem] font-bold text-upel-slate">
