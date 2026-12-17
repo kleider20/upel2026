@@ -172,58 +172,51 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
     paginator: {
         root: {
             className:
-                'flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-5 py-4',
+                'flex flex-wrap items-center justify-center gap-1.5 border-t border-border bg-card px-4 py-3 text-sm text-muted-foreground',
         },
-        pages: { className: 'inline-flex items-center gap-1.5' },
+        pages: { className: 'inline-flex items-center gap-1' },
         firstPageButton: (options: any) => ({
             className: [
-                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
-                options?.context?.disabled
-                    ? 'text-muted-foreground/40'
-                    : 'border border-border text-foreground hover:bg-muted',
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40',
+                options?.context?.disabled ? '' : 'border border-border',
             ].join(' '),
         }),
         prevPageButton: (options: any) => ({
             className: [
-                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
-                options?.context?.disabled
-                    ? 'text-muted-foreground/40'
-                    : 'border border-border text-foreground hover:bg-muted',
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40',
+                options?.context?.disabled ? '' : 'border border-border',
             ].join(' '),
         }),
         nextPageButton: (options: any) => ({
             className: [
-                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
-                options?.context?.disabled
-                    ? 'text-muted-foreground/40'
-                    : 'border border-border text-foreground hover:bg-muted',
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40',
+                options?.context?.disabled ? '' : 'border border-border',
             ].join(' '),
         }),
         lastPageButton: (options: any) => ({
             className: [
-                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
-                options?.context?.disabled
-                    ? 'text-muted-foreground/40'
-                    : 'border border-border text-foreground hover:bg-muted',
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40',
+                options?.context?.disabled ? '' : 'border border-border',
             ].join(' '),
         }),
         pageButton: (options: any) => ({
             className: [
-                'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
+                'inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors',
                 options?.context?.active
                     ? 'bg-[#0B2C5F] text-white'
                     : 'border border-border text-foreground hover:bg-muted',
             ].join(' '),
         }),
         current: {
-            className: 'text-xs font-medium text-muted-foreground',
+            className: 'mx-2 text-xs text-muted-foreground',
         },
         RPPDropdown: {
-            root: { className: 'relative inline-flex' },
-            input: { className: 'h-8 rounded-lg border border-border bg-card px-2 pr-7 text-xs font-semibold text-foreground' },
-            trigger: { className: 'absolute inset-y-0 right-0 flex w-7 items-center justify-center text-muted-foreground' },
+            root: { className: 'inline-flex h-8 w-auto min-w-[4.5rem] cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground' },
+            input: { className: 'text-xs font-medium text-foreground' },
+            trigger: { className: 'inline-flex items-center text-muted-foreground' },
             panel: { className: 'z-50 rounded-xl border border-border bg-popover py-1 shadow-lg' },
             item: { className: 'cursor-pointer px-3 py-1.5 text-xs text-foreground hover:bg-muted' },
+            list: { className: 'py-0' },
         },
     },
     dialog: {
