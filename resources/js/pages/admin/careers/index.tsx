@@ -332,7 +332,7 @@ export default function AdminCareersIndex({
                     ))}
                 </section>
 
-                <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
+                <section className="flex max-h-[calc(100vh-21rem)] min-h-[24rem] flex-col overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
                     <div className="border-b border-border px-5 py-4">
                         <form onSubmit={submitSearch} className="flex flex-col gap-3 lg:flex-row lg:items-end">
                             <div className="flex-1">
@@ -430,10 +430,12 @@ export default function AdminCareersIndex({
                         rows={50}
                         rowsPerPageOptions={[10, 25, 50, 100]}
                         removableSort
+                        scrollable
+                        scrollHeight="flex"
                         emptyMessage="No se encontraron carreras con los filtros aplicados."
                         paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                         currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
-                        pt={{ root: { className: 'overflow-hidden bg-card text-sm text-foreground' } }}
+                        pt={{ root: { className: 'flex min-h-0 flex-1 flex-col overflow-hidden bg-card text-sm text-foreground' } }}
                     >
                         <Column field="name" header="Carrera" body={careerBody} sortable style={{ minWidth: '18rem' }} />
                         {sees_all_campuses ? (

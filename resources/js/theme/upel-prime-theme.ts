@@ -135,16 +135,16 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
     datatable: {
         root: {
             className:
-                'overflow-hidden rounded-2xl border border-border bg-card text-sm text-foreground shadow-sm',
+                'flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-sm text-foreground shadow-sm',
         },
         wrapper: {
-            className: 'overflow-auto',
+            className: 'min-h-0 flex-1 overflow-auto',
         },
         table: {
-            className: 'min-w-full border-collapse text-left',
+            className: 'w-full min-w-full border-collapse text-left',
         },
         thead: {
-            className: 'bg-muted/40',
+            className: 'sticky top-0 z-10 bg-muted/95 backdrop-blur',
         },
         headerRow: {
             className: 'border-b border-border',
