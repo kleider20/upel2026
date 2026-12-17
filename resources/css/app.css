@@ -524,3 +524,23 @@
 .dark .upel-email-editor .ql-snow .ql-picker.ql-expanded .ql-picker-options {
     border-color: var(--border);
 }
+
+/* EN: PrimeReact ColorPicker gradients (unstyled mode needs them explicitly). / ES: Gradientes del ColorPicker de PrimeReact (el modo unstyled los requiere explícitamente). */
+.p-colorpicker-color {
+    background:
+        linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0) 100%),
+        linear-gradient(to right, #fff 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.p-colorpicker-hue {
+    background: linear-gradient(
+        to bottom,
+        #ff0000 0%,
+        #ffff00 17%,
+        #00ff00 33%,
+        #00ffff 50%,
+        #0000ff 67%,
+        #ff00ff 83%,
+        #ff0000 100%
+    );
+}

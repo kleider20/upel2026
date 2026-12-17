@@ -321,9 +321,9 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         panel: { className: 'z-50 rounded-xl border border-border bg-popover p-3 shadow-xl' },
         content: { className: 'relative h-[166px] w-[193px]' },
         selector: { className: 'absolute top-0 left-0 h-[140px] w-[140px] cursor-crosshair overflow-hidden rounded' },
-        color: { className: 'h-full w-full' },
+        color: { className: 'p-colorpicker-color h-full w-full' },
         colorHandle: { className: 'pointer-events-none absolute h-3 w-3 -translate-x-1.5 -translate-y-1.5 rounded-full border-2 border-white shadow' },
-        hue: { className: 'absolute top-0 right-0 h-[140px] w-[20px] cursor-pointer rounded' },
+        hue: { className: 'p-colorpicker-hue absolute top-0 right-0 h-[140px] w-[20px] cursor-pointer rounded' },
         hueHandle: { className: 'pointer-events-none absolute left-0 h-1.5 w-full -translate-y-0.5 border border-white bg-black/40' },
     },
 };
