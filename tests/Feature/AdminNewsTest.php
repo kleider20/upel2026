@@ -538,3 +538,43 @@ test('el comando de purga elimina las noticias con más de un año', function ()
     expect(NewsPost::query()->find($old->id))->toBeNull()
         ->and(NewsPost::query()->find($recent->id))->not->toBeNull();
 });
+
+test('el cuerpo enriquecido se sanitiza y conserva texto plano legado', function () {
+    $this->actingAs(newsManager())
+        ->post(route('admin.news.store'), [
+            ...newsPayload(),
+            'body' => '<h2>Título</h2><p>Texto con <strong>negrita</strong> y <a href="https://upel.edu.ve" onclick="alert(1)">enlace</a>.</p><script>alert("xss")</script>',
+            'link_url' => '',
+        ])
+        ->assertRedirect(route('admin.news.index'));
+
+    $post = NewsPost::query()->where('title', newsPayload()['title'])->firstOrFail();
+
+    expect($post->body)->toContain('<h2>Título</h2>')
+        ->and($post->body)->toContain('<strong>negrita</strong>')
+        ->and($post->body)->toContain('href="https://upel.edu.ve"')
+        ->and($post->body)->not->toContain('<script')
+        ->and($post->body)->not->toContain('onclick')
+        ->and($post->link_url)->toBeNull();
+
+    $this->get(route('news.show', ['newsPost' => $post->slug]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('landing/news/show')
+            ->where('post.show_url', '/noticias/'.$post->slug)
+            ->where('post.body', $post->body)
+        );
+
+    $this->actingAs(newsManager())
+        ->put(route('admin.news.update', $post), [
+            ...newsPayload(),
+            'body' => "Párrafo uno.\n\nPárrafo dos.",
+            'link_url' => '/noticias/'.$post->slug,
+        ])
+        ->assertRedirect(route('admin.news.index'));
+
+    $post->refresh();
+
+    expect($post->body)->toBe("Párrafo uno.\n\nPárrafo dos.")
+        ->and($post->link_url)->toBe('/noticias/'.$post->slug);
+});

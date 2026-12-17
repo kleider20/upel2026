@@ -60,10 +60,15 @@ export default function LandingNewsShow({
 }: Props) {
     const Icon = newsIcons[post.icon];
     const gradient = newsGradients[post.icon];
-    const paragraphs = (post.body ?? '')
-        .split(/\n\s*\n/)
-        .map((paragraph) => paragraph.trim())
-        .filter(Boolean);
+    // EN: Support rich HTML body (new editor) and legacy plain-text body. / ES: Soporta cuerpo HTML enriquecido (editor nuevo) y texto plano legado.
+    const bodyHtml = (post.body ?? '').trim();
+    const isRichBody = bodyHtml !== '' && bodyHtml !== bodyHtml.replace(/<[^>]+>/g, '');
+    const paragraphs = !isRichBody
+        ? bodyHtml
+              .split(/\n\s*\n/)
+              .map((paragraph) => paragraph.trim())
+              .filter(Boolean)
+        : [];
 
     return (
         <>
@@ -171,16 +176,23 @@ export default function LandingNewsShow({
                                 {post.excerpt}
                             </p>
 
-                            <div className="mt-8 space-y-5 border-t border-upel-mist pt-8">
-                                {paragraphs.length > 0 ? (
-                                    paragraphs.map((paragraph, index) => (
-                                        <p
-                                            key={index}
-                                            className="text-[0.98rem] leading-[1.9] text-slate-700"
-                                        >
-                                            {paragraph}
-                                        </p>
-                                    ))
+                            <div className="mt-8 border-t border-upel-mist pt-8">
+                                {isRichBody ? (
+                                    <div
+                                        className="prose-news text-[0.98rem] leading-[1.9] text-slate-700 [&_a]:font-semibold [&_a]:text-upel-blue [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-upel-gold [&_blockquote]:pl-4 [&_blockquote]:italic [&_h1]:font-display [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-upel-navy [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-upel-navy [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-upel-navy [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:list-disc"
+                                        dangerouslySetInnerHTML={{ __html: bodyHtml }}
+                                    />
+                                ) : paragraphs.length > 0 ? (
+                                    <div className="space-y-5">
+                                        {paragraphs.map((paragraph, index) => (
+                                            <p
+                                                key={index}
+                                                className="text-[0.98rem] leading-[1.9] text-slate-700"
+                                            >
+                                                {paragraph}
+                                            </p>
+                                        ))}
+                                    </div>
                                 ) : (
                                     <p className="text-[0.98rem] leading-[1.9] text-slate-700">
                                         {post.excerpt}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Permission;
 use App\Http\Requests\NewsPostRequest;
 use App\Models\NewsPost;
+use App\Support\RichTextSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,8 +88,12 @@ class AdminNewsController extends Controller
      */
     public function store(NewsPostRequest $request): RedirectResponse
     {
+        // EN: Sanitize rich HTML body before persisting. / ES: Sanitiza el cuerpo HTML enriquecido antes de guardar.
+        $data = $request->validated();
+        $data['body'] = RichTextSanitizer::sanitize($data['body'] ?? null) ?: null;
+
         $post = NewsPost::createWithGallery(
-            $request->validated(),
+            $data,
             $request->file('images') ?? [],
             $request->input('cover_selection'),
         );
@@ -133,8 +138,12 @@ class AdminNewsController extends Controller
      */
     public function update(NewsPostRequest $request, NewsPost $newsPost): RedirectResponse
     {
+        // EN: Sanitize rich HTML body before persisting. / ES: Sanitiza el cuerpo HTML enriquecido antes de guardar.
+        $data = $request->validated();
+        $data['body'] = RichTextSanitizer::sanitize($data['body'] ?? null) ?: null;
+
         $newsPost->updateWithGallery(
-            $request->validated(),
+            $data,
             $request->file('new_images') ?? [],
             $request->input('deleted_images') ?? [],
             $request->input('cover_selection'),
