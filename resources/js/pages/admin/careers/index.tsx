@@ -432,7 +432,7 @@ export default function AdminCareersIndex({
                         removableSort
                         emptyMessage="No se encontraron carreras con los filtros aplicados."
                         paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
-                        currentPageReportTemplate="{first}-{last} de {totalRecords}"
+                        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
                         pt={{ root: { className: 'overflow-hidden bg-card text-sm text-foreground' } }}
                     >
                         <Column field="name" header="Carrera" body={careerBody} sortable style={{ minWidth: '18rem' }} />

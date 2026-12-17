@@ -75,9 +75,20 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         },
     },
     dropdown: {
-        root: {
-            className:
-                'inline-flex h-10 w-full items-center rounded-xl border border-border bg-card text-sm text-foreground shadow-sm transition-colors focus-within:border-upel-blue focus-within:ring-2 focus-within:ring-upel-blue/25 dark:bg-background',
+        root: (options: any) => {
+            // EN: Keep rows-per-page paginator dropdown compact (no full width). / ES: Mantiene compacto el selector de filas por página del paginador (sin ancho completo).
+            const optionValues = Array.isArray(options?.props?.options) ? options.props.options : [];
+            const isRowsPerPageDropdown = optionValues.length > 0 && optionValues.length <= 8 && optionValues.every((option: any) => {
+                const value = typeof option === 'object' && option !== null ? option.value : option;
+                return typeof value === 'number' && value > 0 && value <= 500;
+            });
+
+            return {
+                className: [
+                    'inline-flex items-center rounded-xl border border-border bg-card text-sm text-foreground shadow-sm transition-colors focus-within:border-upel-blue focus-within:ring-2 focus-within:ring-upel-blue/25 dark:bg-background',
+                    isRowsPerPageDropdown ? 'h-8 w-auto min-w-[4.5rem]' : 'h-10 w-full',
+                ].join(' '),
+            };
         },
         input: {
             className:
@@ -210,14 +221,17 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         current: {
             className: 'mx-2 text-xs text-muted-foreground',
         },
-        RPPDropdown: {
-            root: { className: 'inline-flex h-8 w-auto min-w-[4.5rem] cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground' },
-            input: { className: 'text-xs font-medium text-foreground' },
-            trigger: { className: 'inline-flex items-center text-muted-foreground' },
-            panel: { className: 'z-50 rounded-xl border border-border bg-popover py-1 shadow-lg' },
-            item: { className: 'cursor-pointer px-3 py-1.5 text-xs text-foreground hover:bg-muted' },
-            list: { className: 'py-0' },
-        },
+        // EN: PrimeReact v10 paginator PT key is rowsPerPageDropdown (camelCase). / ES: La clave PT del paginador en PrimeReact v10 es rowsPerPageDropdown (camelCase).
+        ...({
+            rowsPerPageDropdown: {
+                root: { className: 'inline-flex h-8 w-auto min-w-[4.5rem] cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground' },
+                input: { className: 'text-xs font-medium text-foreground' },
+                trigger: { className: 'inline-flex items-center text-muted-foreground' },
+                panel: { className: 'z-50 rounded-xl border border-border bg-popover py-1 shadow-lg' },
+                item: { className: 'cursor-pointer px-3 py-1.5 text-xs text-foreground hover:bg-muted' },
+                list: { className: 'py-0' },
+            },
+        } as any),
     },
     dialog: {
         mask: {
