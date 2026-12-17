@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Editor } from 'primereact/editor';
 import type { EditorTextChangeEvent } from 'primereact/editor';
+import { AutoComplete } from 'primereact/autocomplete';
+import type { AutoCompleteChangeEvent, AutoCompleteCompleteEvent } from 'primereact/autocomplete';
+import { Chip } from 'primereact/chip';
 import { Galleria } from 'primereact/galleria';
 import type { Galleria as GalleriaType } from 'primereact/galleria';
 import {
@@ -74,14 +77,13 @@ type Props = {
     post: NewsRecord | null;
     icon_options: IconOption[];
     visibility_options: VisibilityOption[];
-    category_options: string[];
+    categories: string[];
     images: GalleryImage[];
     gallery_limits: GalleryLimits;
 };
 
 const labelClass = 'mb-1.5 block text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase';
 const inputClass = 'h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card';
-const inlineInputClass = 'w-full bg-transparent outline-none placeholder:opacity-50';
 
 function todayIso(): string {
     const now = new Date();
@@ -96,22 +98,27 @@ function formatDate(value: string): string {
     return new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
 }
 
-function normalizeSearch(value: string): string {
+function foldCategory(value: string): string {
     return value
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
-        .toLowerCase();
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
 }
+
+const CATEGORY_CREATE_PREFIX = '__create__:';
 
 /**
  * EN: Visual WYSIWYG builder for creating/editing news while keeping all existing features.
  * ES: Constructor visual WYSIWYG para crear/editar noticias conservando todas las funcionalidades actuales.
  */
-export default function AdminNewsForm({ post, icon_options, visibility_options, category_options, images, gallery_limits }: Props) {
+export default function AdminNewsForm({ post, icon_options, visibility_options, categories, images, gallery_limits }: Props) {
     const isEditing = post !== null;
     const today = todayIso();
-    const [categoryOpen, setCategoryOpen] = useState(false);
+    const [categoryEditing, setCategoryEditing] = useState(false);
+    const [categoryQuery, setCategoryQuery] = useState('');
+    const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
     const [imageError, setImageError] = useState('');
     const [showPreview, setShowPreview] = useState(true);
     const [newImages, setNewImages] = useState<{ file: File; url: string }[]>([]);
@@ -146,14 +153,48 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
     });
 
     const isScheduled = form.data.date !== '' && form.data.date > today;
-    const categoryQuery = normalizeSearch(form.data.category);
-    const categorySuggestions = categoryQuery === ''
-        ? []
-        : category_options
-            .filter((option) => normalizeSearch(option).includes(categoryQuery))
-            .filter((option) => normalizeSearch(option) !== categoryQuery)
-            .slice(0, 6);
-    const showCategorySuggestions = categoryOpen && categorySuggestions.length > 0;
+
+    const resolveCategory = (raw: string): string => {
+        const value = raw.trim().replace(/\s+/g, ' ');
+        if (value === '') return '';
+
+        const existing = categories.find((option) => foldCategory(option) === foldCategory(value));
+        if (existing) return existing;
+
+        return value
+            .toLocaleLowerCase('es')
+            .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase('es'));
+    };
+
+    const searchCategories = (event: AutoCompleteCompleteEvent) => {
+        const query = event.query ?? '';
+        const foldedQuery = foldCategory(query);
+        const filtered = categories.filter((option) => foldCategory(option).includes(foldedQuery));
+        const exactMatch = query.trim() !== '' && categories.some((option) => foldCategory(option) === foldedQuery);
+
+        setCategorySuggestions(
+            !exactMatch && query.trim() !== ''
+                ? [...filtered, `${CATEGORY_CREATE_PREFIX}${query.trim().replace(/\s+/g, ' ')}`]
+                : filtered,
+        );
+    };
+
+    const openCategoryEditor = () => {
+        setCategoryQuery(form.data.category);
+        searchCategories({ query: form.data.category } as AutoCompleteCompleteEvent);
+        setCategoryEditing(true);
+    };
+
+    const commitCategory = (raw: string) => {
+        const cleaned = raw.startsWith(CATEGORY_CREATE_PREFIX)
+            ? raw.slice(CATEGORY_CREATE_PREFIX.length)
+            : raw;
+        const next = resolveCategory(cleaned);
+
+        form.setData('category', next);
+        setCategoryQuery(next);
+        setCategoryEditing(false);
+    };
 
     const keptImages = images.filter((image) => !form.data.deleted_images.includes(image.id));
     const imageField = isEditing ? 'new_images' : 'images';
@@ -372,26 +413,63 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                                     <div className="absolute inset-0 bg-upel-navy/25" />
                                                 </>
                                             ) : null}
-                                            <div className="absolute top-4 left-4">
-                                                <input
-                                                    value={form.data.category}
-                                                    onChange={(event) => { form.setData('category', event.target.value); setCategoryOpen(true); }}
-                                                    onFocus={() => setCategoryOpen(true)}
-                                                    onBlur={() => setCategoryOpen(false)}
-                                                    onKeyDown={(event) => { if (event.key === 'Escape') setCategoryOpen(false); }}
-                                                    onClick={(event) => event.stopPropagation()}
-                                                    placeholder="Categoría"
-                                                    className="w-40 rounded-full bg-white/95 px-3 py-1 text-[0.6rem] font-extrabold tracking-wide text-upel-navy uppercase outline-none placeholder:text-upel-navy/50"
-                                                />
-                                                {showCategorySuggestions ? (
-                                                    <div className="absolute z-20 mt-1 max-h-48 w-56 overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-lg dark:bg-card" onMouseDown={(event) => event.preventDefault()}>
-                                                        {categorySuggestions.map((category) => (
-                                                            <button key={category} type="button" onClick={(event) => { event.stopPropagation(); form.setData('category', category); setCategoryOpen(false); }} className="block w-full px-3 py-2 text-left text-xs font-semibold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted">
-                                                                {category}
-                                                            </button>
-                                                        ))}
+                                            <div className="absolute top-4 left-4 z-30">
+                                                {!categoryEditing ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            openCategoryEditor();
+                                                        }}
+                                                        className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-upel-gold/70"
+                                                        aria-label="Editar categoría"
+                                                        title="Editar categoría"
+                                                    >
+                                                        <Chip label={form.data.category || 'GENERAL'} className="cursor-pointer shadow-sm" />
+                                                    </button>
+                                                ) : (
+                                                    <div
+                                                        onClick={(event) => event.stopPropagation()}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Escape') {
+                                                                event.preventDefault();
+                                                                event.stopPropagation();
+                                                                setCategoryQuery(form.data.category);
+                                                                setCategoryEditing(false);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <AutoComplete
+                                                            value={categoryQuery}
+                                                            suggestions={categorySuggestions}
+                                                            completeMethod={searchCategories}
+                                                            onChange={(e: AutoCompleteChangeEvent) => setCategoryQuery(String(e.value ?? ''))}
+                                                            onSelect={(e) => commitCategory(String(e.value ?? ''))}
+                                                            onKeyUp={(event) => {
+                                                                if (event.key === 'Enter') {
+                                                                    commitCategory(categoryQuery);
+                                                                }
+                                                            }}
+                                                            dropdown
+                                                            dropdownMode="blank"
+                                                            autoFocus
+                                                            placeholder="Categoría"
+                                                            itemTemplate={(item: string) =>
+                                                                item.startsWith(CATEGORY_CREATE_PREFIX) ? (
+                                                                    <span className="font-semibold text-upel-blue dark:text-upel-gold-300">
+                                                                        + Crear categoría "{item.slice(CATEGORY_CREATE_PREFIX.length)}"
+                                                                    </span>
+                                                                ) : (
+                                                                    <span>{item}</span>
+                                                                )
+                                                            }
+                                                            pt={{
+                                                                root: { className: 'w-56' },
+                                                                input: { root: { className: 'h-9 w-full rounded-l-xl border border-r-0 border-border bg-white/95 px-3 text-[0.68rem] font-extrabold tracking-wide text-upel-navy uppercase shadow-sm outline-none placeholder:text-upel-navy/45 focus:border-upel-blue focus:ring-2 focus:ring-upel-blue/20 dark:bg-card/95 dark:text-foreground' } },
+                                                            }}
+                                                        />
                                                     </div>
-                                                ) : null}
+                                                )}
                                             </div>
                                             <div className="absolute top-4 right-4 rounded-full bg-upel-navy/80 px-2.5 py-1 text-[0.58rem] font-extrabold tracking-wide text-white uppercase backdrop-blur-sm">
                                                 {form.data.visibility === 'private' ? 'Solo campus' : form.data.visibility === 'both' ? 'Pública y campus' : 'Pública'}

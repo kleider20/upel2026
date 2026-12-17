@@ -76,7 +76,7 @@ test('the form sugiere las categorías ya existentes en la base de datos', funct
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/news/form')
-            ->where('category_options', ['Académico', 'Graduación'])
+            ->where('categories', ['Académico', 'Graduación'])
         );
 
     $post = NewsPost::query()->firstOrFail();
@@ -86,7 +86,7 @@ test('the form sugiere las categorías ya existentes en la base de datos', funct
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/news/form')
-            ->where('category_options', ['Académico', 'Graduación'])
+            ->where('categories', ['Académico', 'Graduación'])
         );
 });
 

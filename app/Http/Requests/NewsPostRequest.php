@@ -7,6 +7,7 @@ use App\Models\NewsPost;
 use App\Support\RichTextSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Normalizer;
 
 class NewsPostRequest extends FormRequest
 {
@@ -28,7 +29,7 @@ class NewsPostRequest extends FormRequest
             : '';
 
         $this->merge([
-            'category' => trim((string) $this->input('category')),
+            'category' => $this->normalizeCategory((string) $this->input('category')),
             'date' => trim((string) $this->input('date')),
             'title' => trim((string) $this->input('title')),
             'excerpt' => trim((string) $this->input('excerpt')),
@@ -43,6 +44,43 @@ class NewsPostRequest extends FormRequest
                 ? trim((string) $this->input('visibility'))
                 : NewsPost::VISIBILITY_PUBLIC,
         ]);
+    }
+
+    /**
+     * EN: Normalize category and reuse an existing one when it matches case/accents-insensitively.
+     * ES: Normaliza la categoría y reutiliza una existente cuando coincide sin distinguir mayúsculas/acentos.
+     */
+    private function normalizeCategory(string $category): string
+    {
+        $category = trim((string) preg_replace('/\s+/u', ' ', $category));
+
+        if ($category === '') {
+            return '';
+        }
+
+        $existing = NewsPost::query()
+            ->pluck('category')
+            ->map(static fn (string $stored): string => trim((string) preg_replace('/\s+/u', ' ', $stored)))
+            ->filter(static fn (string $stored): bool => $stored !== '')
+            ->first(fn (string $stored): bool => $this->foldCategory($stored) === $this->foldCategory($category));
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        return mb_convert_case(mb_strtolower($category, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    private function foldCategory(string $value): string
+    {
+        $value = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $value)), 'UTF-8');
+        $normalized = Normalizer::normalize($value, Normalizer::FORM_D);
+
+        if (is_string($normalized)) {
+            $value = (string) preg_replace('/\p{Mn}+/u', '', $normalized);
+        }
+
+        return $value;
     }
 
     /**

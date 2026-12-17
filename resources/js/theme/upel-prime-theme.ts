@@ -350,6 +350,48 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         hue: { className: 'p-colorpicker-hue absolute top-0 right-0 h-[140px] w-[20px] cursor-pointer rounded' },
         hueHandle: { className: 'pointer-events-none absolute left-0 h-1.5 w-full -translate-y-0.5 border border-white bg-black/40' },
     },
+    // EN: PrimeReact Chip PT (category pill over news cover). / ES: PT de Chip (píldora de categoría sobre portada de noticia).
+    chip: {
+        root: {
+            className:
+                'inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1 text-[0.6rem] font-extrabold tracking-wide text-upel-navy uppercase shadow-sm ring-1 ring-black/5 dark:bg-card/95 dark:text-foreground dark:ring-white/10',
+        },
+        label: { className: 'leading-none' },
+        icon: { className: 'size-3' },
+        removeIcon: { className: 'size-3 cursor-pointer text-muted-foreground hover:text-foreground' },
+    },
+    // EN: PrimeReact AutoComplete PT (news category selector). / ES: PT de AutoComplete (selector de categoría de noticias).
+    autocomplete: {
+        root: { className: 'relative inline-flex w-full' },
+        container: { className: 'm-0 flex list-none flex-wrap items-center gap-1 p-0' },
+        input: {
+            root: {
+                className:
+                    'h-9 w-full rounded-l-xl border border-r-0 border-border bg-white/95 px-3 py-2 text-sm font-semibold text-upel-navy shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-upel-blue focus:ring-2 focus:ring-upel-blue/20 dark:border-border dark:bg-card/95 dark:text-foreground',
+            },
+        },
+        dropdownButton: {
+            root: {
+                className:
+                    'inline-flex h-9 w-9 items-center justify-center rounded-r-xl border border-border bg-upel-navy text-white shadow-sm transition-colors hover:bg-upel-navy-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-upel-blue/30 dark:bg-upel-blue dark:hover:bg-upel-blue-dark',
+            },
+        },
+        panel: {
+            className:
+                'z-50 mt-1 overflow-hidden rounded-xl border border-border bg-white text-foreground shadow-xl dark:bg-card',
+        },
+        list: { className: 'm-0 max-h-60 list-none overflow-auto p-1' },
+        item: (options: any) => ({
+            className: [
+                'cursor-pointer rounded-lg px-3 py-2 text-xs font-medium transition-colors',
+                options?.context?.selected
+                    ? 'bg-upel-blue/10 font-semibold text-upel-blue dark:text-upel-gold-300'
+                    : 'text-foreground hover:bg-muted',
+            ].join(' '),
+        }),
+        itemGroup: { className: 'px-3 py-2 text-[11px] font-bold tracking-wider text-muted-foreground uppercase' },
+        emptyMessage: { className: 'px-3 py-2 text-xs text-muted-foreground' },
+    },
     // EN: PrimeReact Galleria PT (unstyled, fullscreen gallery with thumbnails). / ES: PT de Galleria de PrimeReact (sin estilos, galería a pantalla completa con miniaturas).
     galleria: {
         root: { className: 'relative flex h-full w-full flex-col overflow-hidden' },

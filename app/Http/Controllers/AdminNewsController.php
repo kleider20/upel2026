@@ -77,7 +77,7 @@ class AdminNewsController extends Controller
             'post' => null,
             'icon_options' => $this->iconOptions(),
             'visibility_options' => $this->visibilityOptions(),
-            'category_options' => $this->categoryOptions(),
+            'categories' => $this->categoryOptions(),
             'images' => [],
             'gallery_limits' => $this->galleryLimits(),
         ]);
@@ -127,7 +127,7 @@ class AdminNewsController extends Controller
             ],
             'icon_options' => $this->iconOptions(),
             'visibility_options' => $this->visibilityOptions(),
-            'category_options' => $this->categoryOptions(),
+            'categories' => $this->categoryOptions(),
             'images' => $newsPost->galleryImages(),
             'gallery_limits' => $this->galleryLimits(),
         ]);
@@ -216,10 +216,12 @@ class AdminNewsController extends Controller
     private function categoryOptions(): array
     {
         return NewsPost::query()
-            ->select('category')
-            ->distinct()
-            ->orderBy('category')
             ->pluck('category')
+            ->map(static fn (?string $category): string => trim((string) preg_replace('/\s+/u', ' ', (string) $category)))
+            ->filter(static fn (string $category): bool => $category !== '')
+            ->unique(static fn (string $category): string => mb_strtolower(\Normalizer::normalize($category, \Normalizer::FORM_D) ?: $category))
+            ->sort(static fn (string $a, string $b): int => strcoll(mb_strtolower($a), mb_strtolower($b)))
+            ->values()
             ->all();
     }
 
