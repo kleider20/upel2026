@@ -241,6 +241,7 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
     // EN: Fullscreen image gallery for admin previews. / ES: Galería a pantalla completa para vistas previas en admin.
     const galleria = useRef<GalleriaType>(null);
     const [galleryActiveIndex, setGalleryActiveIndex] = useState(0);
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
     const galleryImages = [
         ...keptImages.map((image) => ({ key: `existing:${image.id}`, url: image.url, name: image.name })),
         ...newImages.map((image, index) => ({ key: `new:${index}`, url: image.url, name: image.file.name })),
@@ -250,8 +251,15 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
         const index = galleryImages.findIndex((image) => image.key === key);
         if (index < 0) return;
         setGalleryActiveIndex(index);
-        setTimeout(() => galleria.current?.show(), 0);
+        setIsGalleryOpen(true);
     };
+
+    // EN: Mount closed by default; show only after explicit user click. / ES: Monta cerrada por defecto; se muestra solo tras clic explícito.
+    useEffect(() => {
+        if (isGalleryOpen) {
+            galleria.current?.show();
+        }
+    }, [isGalleryOpen]);
 
     const galleryItemTemplate = (image: { url: string; name: string }) => (
         <img
@@ -646,19 +654,22 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                         </button>
                     </div>
 
-                    <Galleria
-                        ref={galleria}
-                        value={galleryImages}
-                        activeIndex={galleryActiveIndex}
-                        onItemChange={(e) => setGalleryActiveIndex(e.index)}
-                        fullScreen
-                        circular
-                        showItemNavigators
-                        showThumbnails
-                        numVisible={7}
-                        item={galleryItemTemplate}
-                        thumbnail={galleryThumbnailTemplate}
-                    />
+                    {isGalleryOpen && (
+                        <Galleria
+                            ref={galleria}
+                            value={galleryImages}
+                            activeIndex={galleryActiveIndex}
+                            onItemChange={(e) => setGalleryActiveIndex(e.index)}
+                            fullScreen
+                            circular
+                            showItemNavigators
+                            showThumbnails
+                            numVisible={7}
+                            item={galleryItemTemplate}
+                            thumbnail={galleryThumbnailTemplate}
+                            onHide={() => setIsGalleryOpen(false)}
+                        />
+                    )}
                 </form>
             </div>
         </>

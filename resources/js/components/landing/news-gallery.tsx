@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Images } from 'lucide-react';
 import { Galleria } from 'primereact/galleria';
 import type { Galleria as GalleriaType } from 'primereact/galleria';
@@ -16,16 +16,23 @@ type GalleryImage = {
 export function NewsGallery({ images }: { images: GalleryImage[] }) {
     const galleria = useRef<GalleriaType>(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
     if (images.length === 0) {
         return null;
     }
 
     const openGallery = (index: number) => {
-        // EN: Set index first, then open on next tick so the controlled activeIndex is applied. / ES: Fija el índice primero y abre en el siguiente tick para aplicar el índice controlado.
         setActiveIndex(index);
-        setTimeout(() => galleria.current?.show(), 0);
+        setIsGalleryOpen(true);
     };
+
+    // EN: Mount closed by default; show only after explicit user click. / ES: Monta cerrada por defecto; se muestra solo tras clic explícito.
+    useEffect(() => {
+        if (isGalleryOpen) {
+            galleria.current?.show();
+        }
+    }, [isGalleryOpen]);
 
     const itemTemplate = (image: GalleryImage) => (
         <img
@@ -86,22 +93,25 @@ export function NewsGallery({ images }: { images: GalleryImage[] }) {
                 </div>
             </div>
 
-            <Galleria
-                ref={galleria}
-                value={images}
-                activeIndex={activeIndex}
-                onItemChange={(e) => setActiveIndex(e.index)}
-                fullScreen
-                circular
-                showItemNavigators
-                showThumbnails
-                numVisible={7}
-                item={itemTemplate}
-                thumbnail={thumbnailTemplate}
-                pt={{
-                    caption: { className: 'hidden' },
-                }}
-            />
+            {isGalleryOpen && (
+                <Galleria
+                    ref={galleria}
+                    value={images}
+                    activeIndex={activeIndex}
+                    onItemChange={(e) => setActiveIndex(e.index)}
+                    fullScreen
+                    circular
+                    showItemNavigators
+                    showThumbnails
+                    numVisible={7}
+                    item={itemTemplate}
+                    thumbnail={thumbnailTemplate}
+                    onHide={() => setIsGalleryOpen(false)}
+                    pt={{
+                        caption: { className: 'hidden' },
+                    }}
+                />
+            )}
         </section>
     );
 }

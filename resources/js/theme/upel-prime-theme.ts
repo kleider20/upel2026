@@ -356,7 +356,7 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         mask: { className: 'fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2 backdrop-blur-sm sm:p-4' },
         closeButton: {
             className:
-                'absolute top-3 right-3 z-30 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:top-4 sm:right-4',
+                'absolute top-3 right-3 z-50 inline-flex items-center justify-center rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:top-4 sm:right-4',
         },
         closeIcon: { className: 'size-5' },
         content: { className: 'relative flex h-full w-full flex-col justify-center' },
