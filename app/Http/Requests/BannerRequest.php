@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Permission;
 use App\Models\BannerSlide;
+use App\Support\RichTextSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rule;
@@ -32,7 +33,8 @@ class BannerRequest extends FormRequest
             'title_start' => trim((string) $this->input('title_start')),
             'title_highlight' => trim((string) $this->input('title_highlight')),
             'title_end' => $nullable('title_end'),
-            'description' => trim((string) $this->input('description')),
+            // EN: Sanitize rich description (keeps plain-text backward compatible). / ES: Sanitiza descripción enriquecida (compatible con texto plano).
+            'description' => RichTextSanitizer::sanitize((string) $this->input('description')),
             'visual' => trim((string) $this->input('visual')),
             'countdown_at' => $this->filled('countdown_at')
                 ? $this->normalizeCountdownAt((string) $this->input('countdown_at'))
@@ -76,7 +78,7 @@ class BannerRequest extends FormRequest
             'title_start' => ['required', 'string', 'max:120'],
             'title_highlight' => ['required', 'string', 'max:120'],
             'title_end' => ['nullable', 'string', 'max:160'],
-            'description' => ['required', 'string', 'max:600'],
+            'description' => ['required', 'string', 'max:5000'],
             'visual' => ['required', Rule::in(BannerSlide::visuals())],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],

@@ -331,3 +331,37 @@ test('una publicación puede combinar imagen y cuenta regresiva', function () {
             ->where('heroSlides.0.countdown_label', 'Gran evento')
         );
 });
+
+test('banner description rich html is sanitized and stored safely', function () {
+    $this->actingAs(bannerManager())
+        ->post(route('admin.banners.store'), [
+            ...bannerPayload(),
+            'description' => '<p>Texto <strong>importante</strong> <span style="color:#F59E0B">dorado</span><script>alert(1)</script></p>',
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $banner = BannerSlide::query()->firstOrFail();
+
+    expect($banner->description)->toContain('<strong>importante</strong>')
+        ->and($banner->description)->toContain('color: #F59E0B')
+        ->and($banner->description)->not->toContain('<script')
+        ->and($banner->description)->not->toContain('alert(1)');
+
+    $this->get(route('landing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('heroSlides.0.description', $banner->description)
+        );
+});
+
+test('banner description plain text remains compatible', function () {
+    $this->actingAs(bannerManager())
+        ->post(route('admin.banners.store'), [
+            ...bannerPayload(),
+            'description' => 'Texto plano sin HTML',
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $banner = BannerSlide::query()->firstOrFail();
+    expect($banner->description)->toBe('Texto plano sin HTML');
+});

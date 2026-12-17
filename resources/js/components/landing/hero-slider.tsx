@@ -10,6 +10,47 @@ import {
 import { cn } from '@/lib/utils';
 import { pad, useCountdown } from '@/hooks/use-countdown';
 
+/**
+ * EN: Detects whether banner description contains HTML tags.
+ * ES: Detecta si la descripción del banner contiene etiquetas HTML.
+ */
+function hasRichHtml(value: string): boolean {
+    return /<\/?[a-z][\s\S]*>/i.test(value);
+}
+
+/**
+ * EN: Minimal client-side defense for rich banner HTML (server already sanitizes).
+ * ES: Defensa mínima en cliente para HTML enriquecido del banner (el servidor ya sanitiza).
+ */
+function sanitizeBannerHtml(value: string): string {
+    if (typeof window === 'undefined') return value;
+    const doc = new DOMParser().parseFromString(value, 'text/html');
+    doc.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach((n) => n.remove());
+    doc.body.querySelectorAll('*').forEach((el) => {
+        [...el.attributes].forEach((attr) => {
+            const name = attr.name.toLowerCase();
+            const val = attr.value.toLowerCase();
+            if (name.startsWith('on') || name === 'src' || name === 'href' || val.includes('javascript:')) {
+                el.removeAttribute(attr.name);
+            }
+            if (name === 'style') {
+                const safe = attr.value.match(/(?:^|;)\s*(color\s*:\s*[^;]+|background-color\s*:\s*[^;]+|text-align\s*:\s*(?:left|center|right|justify))/gi);
+                if (safe && safe.length > 0) {
+                    el.setAttribute('style', safe.map((s) => s.trim().replace(/^;/, '')).join('; '));
+                } else {
+                    el.removeAttribute('style');
+                }
+            }
+            if (name === 'class') {
+                const allowed = attr.value.split(/\s+/).filter((c) => /^ql-align-(center|right|justify)$/.test(c));
+                if (allowed.length > 0) el.setAttribute('class', allowed.join(' '));
+                else el.removeAttribute('class');
+            }
+        });
+    });
+    return doc.body.innerHTML;
+}
+
 export type SlideVisualKey = 'imagen' | 'countdown' | 'imagen_countdown';
 
 export type HeroSlide = {
@@ -231,9 +272,16 @@ export function HeroSlideStage({
                     {slide.title_end}
                 </h1>
 
-                <p className="mt-6 max-w-[560px] text-base leading-relaxed text-pretty text-white/72 sm:text-lg">
-                    {slide.description}
-                </p>
+                {hasRichHtml(slide.description) ? (
+                    <div
+                        className="mt-6 max-w-[560px] text-base leading-relaxed text-pretty text-white/72 sm:text-lg [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:font-bold [&_em]:italic [&_u]:underline"
+                        dangerouslySetInnerHTML={{ __html: sanitizeBannerHtml(slide.description) }}
+                    />
+                ) : (
+                    <p className="mt-6 max-w-[560px] text-base leading-relaxed text-pretty text-white/72 sm:text-lg">
+                        {slide.description}
+                    </p>
+                )}
 
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                     {slide.primary_url ? (
