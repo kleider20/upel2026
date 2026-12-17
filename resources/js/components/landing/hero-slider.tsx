@@ -51,7 +51,7 @@ function sanitizeBannerHtml(value: string): string {
     return doc.body.innerHTML;
 }
 
-export type SlideVisualKey = 'imagen' | 'countdown' | 'imagen_countdown';
+export type SlideVisualKey = 'imagen' | 'countdown' | 'imagen_countdown' | 'none';
 
 export type HeroSlide = {
     id: number | string;
@@ -90,24 +90,28 @@ const PRIMARY_LABELS: Record<SlideVisualKey, string> = {
     imagen: 'Explora nuestras carreras',
     countdown: 'Ver más',
     imagen_countdown: 'Ver más',
+    none: 'Explora nuestras carreras',
 };
 
 const SECONDARY_LABELS: Record<SlideVisualKey, string> = {
     imagen: 'Conoce la UPEL',
     countdown: 'Conoce la UPEL',
     imagen_countdown: 'Conoce la UPEL',
+    none: 'Conoce la UPEL',
 };
 
 const PRIMARY_ANCHORS: Record<SlideVisualKey, string> = {
     imagen: '#carreras',
     countdown: '#carreras',
     imagen_countdown: '#carreras',
+    none: '#carreras',
 };
 
 const SECONDARY_ANCHORS: Record<SlideVisualKey, string> = {
     imagen: '#nosotros',
     countdown: '#nosotros',
     imagen_countdown: '#nosotros',
+    none: '#nosotros',
 };
 
 const COUNTDOWN_LABELS = ['Días', 'Horas', 'Min', 'Seg'] as const;
@@ -237,11 +241,16 @@ export function HeroSlideStage({
     slide: HeroSlide;
     preview?: boolean;
 }) {
+    const showCountdown = slide.visual === 'countdown' || slide.visual === 'imagen_countdown';
+    const showImage = (slide.visual === 'imagen' || slide.visual === 'imagen_countdown') && Boolean(slide.image_url);
+    const hasSideVisual = showCountdown || showImage;
+
     return (
         <div
             key={slide.id}
             className={cn(
-                'grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14',
+                'grid items-center gap-12 lg:gap-14',
+                hasSideVisual ? 'lg:grid-cols-[1.08fr_0.92fr]' : 'lg:grid-cols-1',
                 !preview && 'animate-hero-in',
             )}
         >
@@ -363,9 +372,11 @@ export function HeroSlideStage({
                 </div>
             </div>
 
-            <div className="flex justify-center lg:justify-end">
-                <SlideVisual slide={slide} />
-            </div>
+            {hasSideVisual ? (
+                <div className="flex justify-center lg:justify-end">
+                    <SlideVisual slide={slide} />
+                </div>
+            ) : null}
         </div>
     );
 }

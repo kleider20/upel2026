@@ -308,8 +308,9 @@ class LandingController extends Controller
 
         return BannerSlide::query()
             ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            // EN: Newest first (automatic order). / ES: Más nueva a más antigua (orden automático).
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get()
             ->map(static fn (BannerSlide $slide): array => [
                 'id' => $slide->id,

@@ -96,7 +96,7 @@ test('the form expone la configuración necesaria para la vista previa', functio
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/banners/form')
             ->where('banner', null)
-            ->has('visual_options', 3)
+            ->has('visual_options', 4)
         );
 
     $banner = BannerSlide::factory()->create();
@@ -107,7 +107,7 @@ test('the form expone la configuración necesaria para la vista previa', functio
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/banners/form')
             ->where('banner.id', $banner->id)
-            ->has('visual_options', 3)
+            ->has('visual_options', 4)
         );
 });
 
@@ -170,21 +170,20 @@ test('se rechazan tarjetas inválidas y enlaces inseguros', function () {
     expect(BannerSlide::query()->where('tag', '🎓 Educación que transforma')->exists())->toBeFalse();
 });
 
-test('the landing page publishes only active slides in the indicated order', function () {
+test('the landing page publishes only active slides from newest to oldest', function () {
     BannerSlide::factory()->create([
-        'tag' => '📰 Noticia del día',
+        'tag' => 'Más antigua',
         'visual' => BannerSlide::VISUAL_IMAGE,
-        'sort_order' => 2,
+        'is_active' => true,
     ]);
     BannerSlide::factory()->create([
-        'tag' => '🎓 Educación que transforma',
+        'tag' => 'Más nueva',
         'visual' => BannerSlide::VISUAL_IMAGE,
-        'sort_order' => 1,
+        'is_active' => true,
     ]);
     BannerSlide::factory()->create([
-        'tag' => '💻 Comunidad UPEL',
+        'tag' => 'Inactiva',
         'visual' => BannerSlide::VISUAL_COUNTDOWN,
-        'sort_order' => 3,
         'is_active' => false,
     ]);
 
@@ -193,10 +192,8 @@ test('the landing page publishes only active slides in the indicated order', fun
         ->assertInertia(fn (Assert $page) => $page
             ->component('landing/index')
             ->has('heroSlides', 2)
-            ->where('heroSlides.0.tag', '🎓 Educación que transforma')
-            ->where('heroSlides.0.visual', 'imagen')
-            ->where('heroSlides.1.tag', '📰 Noticia del día')
-            ->where('heroSlides.1.visual', 'imagen')
+            ->where('heroSlides.0.tag', 'Más nueva')
+            ->where('heroSlides.1.tag', 'Más antigua')
             ->has('admissionWindow.opens_at')
         );
 });
@@ -414,4 +411,35 @@ test('banner countdown can use enrollment and pre enrollment dynamic dates', fun
             ->where('heroSlides.0.visual', BannerSlide::VISUAL_IMAGE_COUNTDOWN)
             ->where('heroSlides.0.countdown_at', fn ($value) => is_string($value) && str_starts_with($value, '2026-11-20'))
         );
+});
+
+test('banner can be saved with image and countdown disabled and updated fully', function () {
+    $banner = BannerSlide::factory()->create([
+        'visual' => BannerSlide::VISUAL_IMAGE_COUNTDOWN,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs(bannerManager())
+        ->put(route('admin.banners.update', $banner), [
+            ...bannerPayload(),
+            'tag' => 'Solo texto',
+            'title_start' => 'Titulo',
+            'title_highlight' => 'nuevo',
+            'title_end' => 'completo',
+            'description' => '<p>Descripcion <strong>actualizada</strong></p>',
+            'visual' => BannerSlide::VISUAL_NONE,
+            'primary_label' => 'Boton principal',
+            'primary_url' => '#carreras',
+            'secondary_label' => 'Boton secundario',
+            'secondary_url' => '#nosotros',
+            'is_active' => false,
+        ])
+        ->assertRedirect(route('admin.banners.index'));
+
+    $banner->refresh();
+
+    expect($banner->tag)->toBe('Solo texto')
+        ->and($banner->visual)->toBe(BannerSlide::VISUAL_NONE)
+        ->and($banner->is_active)->toBeFalse()
+        ->and($banner->description)->toContain('<strong>actualizada</strong>');
 });

@@ -22,8 +22,9 @@ class AdminBannerController extends Controller
         $this->authorizeView($request);
 
         $slides = BannerSlide::query()
-            ->orderBy('sort_order')
-            ->orderBy('id')
+            // EN: Newest first (automatic order). / ES: Más nueva a más antigua (orden automático).
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get()
             ->map(static fn (BannerSlide $slide): array => [
                 'id' => $slide->id,

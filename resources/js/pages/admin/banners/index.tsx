@@ -141,8 +141,7 @@ export default function AdminBannersIndex({
                                 Diapositivas publicadas
                             </h2>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Se muestran en el baner en orden ascendente; las
-                                inactivas no aparecen en la landing.
+                                Se ordenan automáticamente de la más nueva a la más antigua; las inactivas no aparecen en la landing.
                             </p>
                         </div>
                         <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.65rem] font-bold text-muted-foreground ring-1 ring-border dark:bg-muted">
@@ -208,9 +207,6 @@ export default function AdminBannersIndex({
                                                 <span className="inline-flex rounded-lg bg-upel-cloud px-2.5 py-1 text-[0.65rem] font-bold text-upel-navy ring-1 ring-border dark:bg-muted dark:text-foreground">
                                                     {banner.visual_label}
                                                 </span>
-                                            </td>
-                                            <td className="px-5 py-3.5 align-top text-xs font-semibold text-muted-foreground">
-                                                {banner.sort_order}
                                             </td>
                                             <td className="px-5 py-3.5 align-top">
                                                 <ToneBadge

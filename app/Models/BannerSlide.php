@@ -60,6 +60,9 @@ class BannerSlide extends Model
 
     public const VISUAL_IMAGE_COUNTDOWN = 'imagen_countdown';
 
+    // EN: No side visual (text-only banner). / ES: Sin visual lateral (banner solo texto).
+    public const VISUAL_NONE = 'none';
+
     // EN: Countdown date sources. / ES: Orígenes de la fecha de cuenta regresiva.
     public const COUNTDOWN_SOURCE_CUSTOM = 'custom';
 
@@ -78,6 +81,7 @@ class BannerSlide extends Model
             self::VISUAL_IMAGE => 'Imagen del banner',
             self::VISUAL_COUNTDOWN => 'Cuenta regresiva',
             self::VISUAL_IMAGE_COUNTDOWN => 'Imagen y cuenta regresiva',
+            self::VISUAL_NONE => 'Solo texto (sin imagen ni cuenta regresiva)',
         ];
     }
 

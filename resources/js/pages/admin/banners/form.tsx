@@ -166,8 +166,8 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
     const togglePresentation = (option: 'image' | 'countdown') => {
         const nextImage = option === 'image' ? !hasImage : hasImage;
         const nextCountdown = option === 'countdown' ? !hasCountdown : hasCountdown;
-        if (!nextImage && !nextCountdown) return;
-        form.setData('visual', nextImage && nextCountdown ? 'imagen_countdown' : nextCountdown ? 'countdown' : 'imagen');
+        // EN: Both can be disabled independently. / ES: Ambos pueden desactivarse de forma independiente.
+        form.setData('visual', nextImage && nextCountdown ? 'imagen_countdown' : nextImage ? 'imagen' : nextCountdown ? 'countdown' : 'none');
     };
 
     const insertPlaceholder = (placeholder: string) => {
@@ -192,12 +192,21 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        // EN: Use POST + _method=put for updates so multipart image uploads work reliably. / ES: Usa POST + _method=put en actualización para que la subida multipart de imagen funcione de forma confiable.
         if (banner !== null) {
-            form.put(bannersUpdate.url(banner.id), { preserveScroll: true });
+            form.transform((data) => ({ ...data, _method: 'put' } as any));
+            form.post(bannersUpdate.url(banner.id), {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => form.transform((data) => data),
+            });
             return;
         }
-        form.post(bannersStore.url());
+
+        form.post(bannersStore.url(), { forceFormData: true, preserveScroll: true });
     };
+
+    const hasErrors = Object.keys(form.errors).length > 0;
 
     const editorToolbar = (
         <div id="banner-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-white/10 bg-white/10 text-white">
@@ -284,7 +293,7 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                                     <InputError message={form.errors.visual} className="mt-2 text-xs text-red-200" />
                                 </div>
 
-                                <div className="grid gap-6 px-6 py-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
+                                <div className={cn('grid gap-6 px-6 py-8 lg:items-center', (hasImage || hasCountdown) ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]' : 'lg:grid-cols-1')}>
                                     <div>
                                         <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
                                             <span className="h-1.5 w-1.5 rounded-full bg-upel-gold-light" />
@@ -327,88 +336,90 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
                                         <InputError message={form.errors.primary_url || form.errors.secondary_url} className="mt-2 text-xs text-red-200" />
                                     </div>
 
-                                    <div className="space-y-4">
-                                        {hasImage ? (
-                                            <button type="button" onClick={() => imageInputRef.current?.click()} className="group relative flex min-h-[220px] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5 text-left">
-                                                {(uploadedImageUrl && !form.data.remove_image) || (banner?.image_url && !form.data.remove_image && !uploadedImageUrl) ? (
-                                                    <img src={uploadedImageUrl ?? banner?.image_url ?? ''} alt="Imagen del banner" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
-                                                ) : null}
-                                                <div className="relative z-10 rounded-xl bg-[#0a2540]/75 px-4 py-3 text-center text-white backdrop-blur-sm">
-                                                    <ImagePlus className="mx-auto mb-2 size-5 text-upel-gold-light" />
-                                                    <p className="text-xs font-bold">Clic para subir imagen del banner</p>
-                                                    <p className="mt-1 text-[10px] text-white/70">JPG, PNG o WEBP · máx. 2 MB</p>
-                                                </div>
-                                            </button>
-                                        ) : (
-                                            <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 px-4 py-8 text-center text-xs text-white/45">Imagen desactivada (activa el switch “Imagen del banner”).</div>
-                                        )}
-                                        <input ref={imageInputRef} id="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { form.setData('image', event.target.files?.[0] ?? null); form.setData('remove_image', false); }} className="hidden" />
-                                        <div className="flex flex-wrap gap-2">
-                                            {banner?.image_url && !form.data.remove_image ? <button type="button" onClick={() => { form.setData('remove_image', true); form.setData('image', null); }} className="rounded-lg border border-red-300/40 px-3 py-1.5 text-[11px] font-semibold text-red-200 hover:bg-red-500/10">Quitar imagen</button> : null}
-                                            {form.data.remove_image ? <button type="button" onClick={() => form.setData('remove_image', false)} className="rounded-lg border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10">Deshacer</button> : null}
-                                        </div>
-                                        <InputError message={form.errors.image} className="text-xs text-red-200" />
-
-                                        {hasCountdown ? (
-                                            <div className="rounded-2xl border border-white/10 bg-[#0f2f52]/85 p-5">
-                                                <p className="text-[10px] font-bold tracking-[0.2em] text-upel-gold-light uppercase">Cuenta regresiva</p>
-                                                <input value={form.data.countdown_label} onFocus={onFieldFocus('countdown_label')} onChange={(e) => form.setData('countdown_label', e.target.value)} className="mt-2 w-full bg-transparent text-lg font-bold text-white outline-none placeholder:text-white/35" placeholder="Título de la cuenta regresiva" />
-
-                                                <div className="mt-4 flex flex-wrap gap-2">
-                                                    {(countdown_source_options.length > 0 ? countdown_source_options : [
-                                                        { value: 'pre_enrollment', label: 'Fecha de preinscripción' },
-                                                        { value: 'enrollment', label: 'Fecha de inscripción' },
-                                                        { value: 'custom', label: 'Fecha personalizada' },
-                                                    ]).map((option) => (
-                                                        <label key={option.value} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold transition', form.data.countdown_source === option.value ? 'border-upel-gold bg-upel-gold/15 text-upel-gold-light' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10')}>
-                                                            <input type="radio" name="countdown_source" value={option.value} checked={form.data.countdown_source === option.value} onChange={() => form.setData('countdown_source', option.value)} className="size-3.5" />
-                                                            {option.label}
-                                                        </label>
-                                                    ))}
-                                                </div>
-
-                                                {form.data.countdown_source === 'custom' ? (
-                                                    <div className="mt-4">
-                                                        <label className="mb-1.5 block text-[10px] font-bold tracking-wide text-white/60 uppercase">Fecha y hora personalizada</label>
-                                                        <input type="datetime-local" value={form.data.countdown_at} onChange={(e) => form.setData('countdown_at', e.target.value)} className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white outline-none focus:border-upel-gold" />
-                                                    </div>
-                                                ) : (
-                                                    <div className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs text-white/80">
-                                                        <p className="font-semibold text-upel-gold-light">Usando fecha dinámica desde BD</p>
-                                                        <p className="mt-1">{resolvedCountdownLabelDate || 'Sin fecha configurada en el sistema.'}</p>
-                                                    </div>
-                                                )}
-
-                                                <div className="mt-4 grid grid-cols-4 gap-2">
-                                                    {['DÍAS', 'HORAS', 'MIN', 'SEG'].map((unit) => (
-                                                        <div key={unit} className="rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-center">
-                                                            <div className="font-display text-2xl font-bold text-white">--</div>
-                                                            <div className="mt-1 text-[9px] font-bold tracking-[0.14em] text-white/55">{unit}</div>
+                                    {(hasImage || hasCountdown) ? (
+                                        <div className="space-y-4">
+                                            {hasImage ? (
+                                                <>
+                                                    <button type="button" onClick={() => imageInputRef.current?.click()} className="group relative flex min-h-[220px] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/5 text-left">
+                                                        {(uploadedImageUrl && !form.data.remove_image) || (banner?.image_url && !form.data.remove_image && !uploadedImageUrl) ? (
+                                                            <img src={uploadedImageUrl ?? banner?.image_url ?? ''} alt="Imagen del banner" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
+                                                        ) : null}
+                                                        <div className="relative z-10 rounded-xl bg-[#0a2540]/75 px-4 py-3 text-center text-white backdrop-blur-sm">
+                                                            <ImagePlus className="mx-auto mb-2 size-5 text-upel-gold-light" />
+                                                            <p className="text-xs font-bold">Clic para subir imagen del banner</p>
+                                                            <p className="mt-1 text-[10px] text-white/70">JPG, PNG o WEBP · máx. 2 MB</p>
                                                         </div>
-                                                    ))}
+                                                    </button>
+                                                    <input ref={imageInputRef} id="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { form.setData('image', event.target.files?.[0] ?? null); form.setData('remove_image', false); }} className="hidden" />
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {banner?.image_url && !form.data.remove_image ? <button type="button" onClick={() => { form.setData('remove_image', true); form.setData('image', null); }} className="rounded-lg border border-red-300/40 px-3 py-1.5 text-[11px] font-semibold text-red-200 hover:bg-red-500/10">Quitar imagen</button> : null}
+                                                        {form.data.remove_image ? <button type="button" onClick={() => form.setData('remove_image', false)} className="rounded-lg border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10">Deshacer</button> : null}
+                                                    </div>
+                                                    <InputError message={form.errors.image} className="text-xs text-red-200" />
+                                                </>
+                                            ) : null}
+
+                                            {hasCountdown ? (
+                                                <div className="rounded-2xl border border-white/10 bg-[#0f2f52]/85 p-5">
+                                                    <p className="text-[10px] font-bold tracking-[0.2em] text-upel-gold-light uppercase">Cuenta regresiva</p>
+                                                    <input value={form.data.countdown_label} onFocus={onFieldFocus('countdown_label')} onChange={(e) => form.setData('countdown_label', e.target.value)} className="mt-2 w-full bg-transparent text-lg font-bold text-white outline-none placeholder:text-white/35" placeholder="Título de la cuenta regresiva" />
+
+                                                    <div className="mt-4 flex flex-wrap gap-2">
+                                                        {(countdown_source_options.length > 0 ? countdown_source_options : [
+                                                            { value: 'pre_enrollment', label: 'Fecha de preinscripción' },
+                                                            { value: 'enrollment', label: 'Fecha de inscripción' },
+                                                            { value: 'custom', label: 'Fecha personalizada' },
+                                                        ]).map((option) => (
+                                                            <label key={option.value} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold transition', form.data.countdown_source === option.value ? 'border-upel-gold bg-upel-gold/15 text-upel-gold-light' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10')}>
+                                                                <input type="radio" name="countdown_source" value={option.value} checked={form.data.countdown_source === option.value} onChange={() => form.setData('countdown_source', option.value)} className="size-3.5" />
+                                                                {option.label}
+                                                            </label>
+                                                        ))}
+                                                    </div>
+
+                                                    {form.data.countdown_source === 'custom' ? (
+                                                        <div className="mt-4">
+                                                            <label className="mb-1.5 block text-[10px] font-bold tracking-wide text-white/60 uppercase">Fecha y hora personalizada</label>
+                                                            <input type="datetime-local" value={form.data.countdown_at} onChange={(e) => form.setData('countdown_at', e.target.value)} className="h-10 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white outline-none focus:border-upel-gold" />
+                                                        </div>
+                                                    ) : (
+                                                        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs text-white/80">
+                                                            <p className="font-semibold text-upel-gold-light">Usando fecha dinámica desde BD</p>
+                                                            <p className="mt-1">{resolvedCountdownLabelDate || 'Sin fecha configurada en el sistema.'}</p>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="mt-4 grid grid-cols-4 gap-2">
+                                                        {['DÍAS', 'HORAS', 'MIN', 'SEG'].map((unit) => (
+                                                            <div key={unit} className="rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-center">
+                                                                <div className="font-display text-2xl font-bold text-white">--</div>
+                                                                <div className="mt-1 text-[9px] font-bold tracking-[0.14em] text-white/55">{unit}</div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                    <p className="mt-3 inline-flex items-center gap-2 text-[11px] text-white/55"><CalendarClock className="size-3.5" /> {resolvedCountdownLabelDate ? `Fecha objetivo: ${resolvedCountdownLabelDate}` : 'Selecciona una fecha para el contador.'}</p>
+                                                    <InputError message={form.errors.countdown_at || form.errors.countdown_source} className="mt-2 text-xs text-red-200" />
                                                 </div>
-                                                <p className="mt-3 inline-flex items-center gap-2 text-[11px] text-white/55"><CalendarClock className="size-3.5" /> {resolvedCountdownLabelDate ? `Fecha objetivo: ${resolvedCountdownLabelDate}` : 'Selecciona una fecha para el contador.'}</p>
-                                                <InputError message={form.errors.countdown_at || form.errors.countdown_source} className="mt-2 text-xs text-red-200" />
-                                            </div>
-                                        ) : (
-                                            <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 px-4 py-8 text-center text-xs text-white/45">Cuenta regresiva desactivada (activa el switch “Cuenta regresiva”).</div>
-                                        )}
-                                    </div>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
                                 </div>
                             </div>
                         </div>
 
+                        {hasErrors ? (
+                            <div className="border-t border-red-200 bg-red-50 px-5 py-3 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                                Revisa los campos marcados: no se pudieron guardar los cambios.
+                            </div>
+                        ) : null}
+
                         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border bg-muted/20 px-5 py-4">
                             <div className="flex flex-wrap items-end gap-4">
-                                <div>
-                                    <label htmlFor="sort_order" className={labelClass}>Orden de aparición</label>
-                                    <input id="sort_order" type="number" min={0} max={9999} value={form.data.sort_order} onChange={(e) => form.setData('sort_order', e.target.value)} className={cn(inputClass, 'w-28')} />
-                                    <InputError message={form.errors.sort_order} className="mt-1 text-xs" />
-                                </div>
                                 <label className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white px-4 text-xs font-semibold text-foreground dark:bg-card">
                                     <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} className="size-4 rounded border-border text-upel-navy focus:ring-upel-blue" />
                                     Publicación activa
                                 </label>
+                                <p className="text-[11px] text-muted-foreground">La publicación más reciente aparece primero en la landing.</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-3">
                                 <Link href={bannersIndex()} className="inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted">Cancelar</Link>
