@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { Editor } from 'primereact/editor';
+import type { EditorTextChangeEvent } from 'primereact/editor';
 import {
     ArrowLeft,
     CalendarClock,
+    Eye,
     Globe2,
     ImagePlus,
     Loader2,
@@ -10,11 +13,13 @@ import {
     Save,
     Star,
     Trash2,
+    X,
 } from 'lucide-react';
 import { NewsPreview } from '@/components/admin/news-preview';
 import type { NewsItem } from '@/data/news';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
+import { RichTextToolbar } from '@/components/ui/rich-text-toolbar';
 import { cn } from '@/lib/utils';
 import { index as newsIndex } from '@/routes/admin/news';
 import { store as newsStore, update as newsUpdate } from '@/routes/admin/news';
@@ -49,71 +54,46 @@ type NewsFormData = {
     new_images: File[];
     deleted_images: number[];
     cover_selection: string;
+    _method?: string;
 };
 
 type GalleryImage = {
     id: number;
-    url: string;
     name: string;
+    url: string;
     is_cover: boolean;
-    sort_order: number;
 };
 
-type GalleryLimits = {
-    max_images: number;
-    max_file_size_kb: number;
-    allowed_mimes: string[];
-};
-
-type Option = {
-    value: string;
-    label: string;
-};
-
-type VisibilityOption = {
-    value: string;
-    label: string;
-    description: string;
-};
+type IconOption = { value: string; label: string };
+type VisibilityOption = { value: string; label: string; description: string };
+type GalleryLimits = { max_images: number; max_file_size_kb: number; allowed_mimes: string[] };
 
 type Props = {
     post: NewsRecord | null;
-    icon_options: Option[];
+    icon_options: IconOption[];
     visibility_options: VisibilityOption[];
     category_options: string[];
     images: GalleryImage[];
     gallery_limits: GalleryLimits;
 };
 
-const labelClass =
-    'mb-1.5 block text-[0.66rem] font-bold tracking-wide text-muted-foreground uppercase';
+const labelClass = 'mb-1.5 block text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase';
+const inputClass = 'h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card';
+const inlineInputClass = 'w-full bg-transparent outline-none placeholder:opacity-50';
 
-const inputClass =
-    'h-10 w-full rounded-xl border border-border bg-upel-cloud/50 px-3 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card';
-
-/**
- * Fecha local en formato YYYY-MM-DD, sin desfase por zona horaria.
- */
 function todayIso(): string {
     const now = new Date();
-    const offset = now.getTimezoneOffset() * 60_000;
-
-    return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
-
-const dateFormatter = new Intl.DateTimeFormat('es-VE', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-});
 
 function formatDate(value: string): string {
-    return dateFormatter.format(new Date(`${value}T12:00:00`));
+    if (value === '') return 'Fecha pendiente';
+    return new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
 }
 
-/**
- * Normaliza texto para comparar categorías sin distinguir mayúsculas ni acentos.
- */
 function normalizeSearch(value: string): string {
     return value
         .normalize('NFD')
@@ -123,35 +103,28 @@ function normalizeSearch(value: string): string {
 }
 
 /**
- * Formulario compartido para crear y editar noticias de la landing.
+ * EN: Visual WYSIWYG builder for creating/editing news while keeping all existing features.
+ * ES: Constructor visual WYSIWYG para crear/editar noticias conservando todas las funcionalidades actuales.
  */
-export default function AdminNewsForm({
-    post,
-    icon_options,
-    visibility_options,
-    category_options,
-    images,
-    gallery_limits,
-}: Props) {
+export default function AdminNewsForm({ post, icon_options, visibility_options, category_options, images, gallery_limits }: Props) {
     const isEditing = post !== null;
     const today = todayIso();
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [imageError, setImageError] = useState('');
-    const [newImages, setNewImages] = useState<{ file: File; url: string }[]>(
-        [],
-    );
+    const [showPreview, setShowPreview] = useState(true);
+    const [newImages, setNewImages] = useState<{ file: File; url: string }[]>([]);
     const objectUrls = useRef<string[]>([]);
+    const imageInputRef = useRef<HTMLInputElement>(null);
+    const quillRef = useRef<any>(null);
 
     useEffect(() => {
         const urls = objectUrls.current;
-
         return () => {
             urls.forEach((url) => URL.revokeObjectURL(url));
         };
     }, []);
 
-    const initialCover =
-        images.find((image) => image.is_cover)?.id ?? images[0]?.id;
+    const initialCover = images.find((image) => image.is_cover)?.id ?? images[0]?.id;
 
     const form = useForm<NewsFormData>({
         category: post?.category ?? '',
@@ -167,123 +140,65 @@ export default function AdminNewsForm({
         images: [],
         new_images: [],
         deleted_images: [],
-        cover_selection:
-            initialCover !== undefined ? `existing:${initialCover}` : '',
+        cover_selection: initialCover !== undefined ? `existing:${initialCover}` : '',
     });
 
     const isScheduled = form.data.date !== '' && form.data.date > today;
-
     const categoryQuery = normalizeSearch(form.data.category);
-    const categorySuggestions =
-        categoryQuery === ''
-            ? []
-            : category_options
-                  .filter((option) =>
-                      normalizeSearch(option).includes(categoryQuery),
-                  )
-                  .filter((option) => normalizeSearch(option) !== categoryQuery)
-                  .slice(0, 6);
-    const showCategorySuggestions =
-        categoryOpen && categorySuggestions.length > 0;
+    const categorySuggestions = categoryQuery === ''
+        ? []
+        : category_options
+            .filter((option) => normalizeSearch(option).includes(categoryQuery))
+            .filter((option) => normalizeSearch(option) !== categoryQuery)
+            .slice(0, 6);
+    const showCategorySuggestions = categoryOpen && categorySuggestions.length > 0;
 
-    const keptImages = images.filter(
-        (image) => !form.data.deleted_images.includes(image.id),
-    );
+    const keptImages = images.filter((image) => !form.data.deleted_images.includes(image.id));
     const imageField = isEditing ? 'new_images' : 'images';
 
-    const resolveCover = (
-        kept: GalleryImage[],
-        nextNew: { file: File; url: string }[],
-        current: string,
-    ): string => {
+    const resolveCover = (kept: GalleryImage[], nextNew: { file: File; url: string }[], current: string): string => {
         if (current.startsWith('existing:')) {
             const id = Number(current.slice('existing:'.length));
-
-            if (kept.some((image) => image.id === id)) {
-                return current;
-            }
+            if (kept.some((image) => image.id === id)) return current;
         } else if (current.startsWith('new:')) {
             const index = Number(current.slice('new:'.length));
-
-            if (index >= 0 && index < nextNew.length) {
-                return current;
-            }
+            if (index >= 0 && index < nextNew.length) return current;
         }
-
         const preferred = kept.find((image) => image.is_cover) ?? kept[0];
-
-        if (preferred) {
-            return `existing:${preferred.id}`;
-        }
-
+        if (preferred) return `existing:${preferred.id}`;
         return nextNew.length > 0 ? 'new:0' : '';
     };
 
-    const syncGalleryForm = (
-        nextNew: { file: File; url: string }[],
-        deletedImages: number[],
-    ) => {
-        const kept = images.filter(
-            (image) => !deletedImages.includes(image.id),
-        );
-
-        form.setData(
-            imageField,
-            nextNew.map((item) => item.file),
-        );
+    const syncGalleryForm = (nextNew: { file: File; url: string }[], deletedImages: number[]) => {
+        const kept = images.filter((image) => !deletedImages.includes(image.id));
+        form.setData(imageField, nextNew.map((item) => item.file));
         form.setData('deleted_images', deletedImages);
-        form.setData(
-            'cover_selection',
-            resolveCover(kept, nextNew, form.data.cover_selection),
-        );
+        form.setData('cover_selection', resolveCover(kept, nextNew, form.data.cover_selection));
     };
 
     const addImages = (files: FileList | null) => {
-        if (files === null || files.length === 0) {
-            return;
-        }
-
+        if (files === null || files.length === 0) return;
         const incoming = Array.from(files);
 
-        if (
-            incoming.some(
-                (file) => !gallery_limits.allowed_mimes.includes(file.type),
-            )
-        ) {
+        if (incoming.some((file) => !gallery_limits.allowed_mimes.includes(file.type))) {
             setImageError('Solo se permiten imágenes JPG, PNG o WEBP.');
-
             return;
         }
-
-        if (
-            incoming.some(
-                (file) => file.size > gallery_limits.max_file_size_kb * 1024,
-            )
-        ) {
+        if (incoming.some((file) => file.size > gallery_limits.max_file_size_kb * 1024)) {
             setImageError('Cada imagen puede pesar como máximo 10 MB.');
-
             return;
         }
-
-        if (
-            keptImages.length + newImages.length + incoming.length >
-            gallery_limits.max_images
-        ) {
-            setImageError(
-                `Una noticia puede tener como máximo ${gallery_limits.max_images} imágenes.`,
-            );
-
+        if (keptImages.length + newImages.length + incoming.length > gallery_limits.max_images) {
+            setImageError(`Una noticia puede tener como máximo ${gallery_limits.max_images} imágenes.`);
             return;
         }
 
         const added = incoming.map((file) => {
             const url = URL.createObjectURL(file);
             objectUrls.current.push(url);
-
             return { file, url };
         });
         const nextNew = [...newImages, ...added];
-
         setNewImages(nextNew);
         syncGalleryForm(nextNew, form.data.deleted_images);
         setImageError('');
@@ -291,16 +206,11 @@ export default function AdminNewsForm({
 
     const removeNewImage = (index: number) => {
         const removed = newImages[index];
-
         if (removed) {
             URL.revokeObjectURL(removed.url);
-            objectUrls.current = objectUrls.current.filter(
-                (url) => url !== removed.url,
-            );
+            objectUrls.current = objectUrls.current.filter((url) => url !== removed.url);
         }
-
         const nextNew = newImages.filter((_, item) => item !== index);
-
         setNewImages(nextNew);
         syncGalleryForm(nextNew, form.data.deleted_images);
     };
@@ -309,36 +219,22 @@ export default function AdminNewsForm({
         const deleted = form.data.deleted_images.includes(id)
             ? form.data.deleted_images.filter((item) => item !== id)
             : [...form.data.deleted_images, id];
-
         syncGalleryForm(newImages, deleted);
     };
 
     const coverUrl = (() => {
         const selection = form.data.cover_selection;
-
-        if (selection.startsWith('new:')) {
-            return (
-                newImages[Number(selection.slice('new:'.length))]?.url ?? null
-            );
-        }
-
+        if (selection.startsWith('new:')) return newImages[Number(selection.slice('new:'.length))]?.url ?? null;
         if (selection.startsWith('existing:')) {
-            return (
-                keptImages.find(
-                    (image) =>
-                        image.id ===
-                        Number(selection.slice('existing:'.length)),
-                )?.url ?? null
-            );
+            return keptImages.find((image) => image.id === Number(selection.slice('existing:'.length)))?.url ?? null;
         }
-
-        return (
-            keptImages.find((image) => image.is_cover)?.url ??
-            keptImages[0]?.url ??
-            newImages[0]?.url ??
-            null
-        );
+        return keptImages.find((image) => image.is_cover)?.url ?? keptImages[0]?.url ?? newImages[0]?.url ?? null;
     })();
+
+    const secondaryImages = [
+        ...keptImages.map((image) => ({ key: `existing:${image.id}`, url: image.url, name: image.name })),
+        ...newImages.map((image, index) => ({ key: `new:${index}`, url: image.url, name: image.file.name })),
+    ].filter((image) => image.key !== form.data.cover_selection);
 
     const previewItem: NewsItem = {
         id: post?.id ?? 0,
@@ -355,22 +251,67 @@ export default function AdminNewsForm({
         cover_url: coverUrl,
     };
 
+    const detailUrl = form.data.link_url.trim() !== ''
+        ? form.data.link_url
+        : post?.slug
+            ? `/noticias/${post.slug}`
+            : '/noticias/{slug}';
+
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (imageError !== '') return;
 
-        if (imageError !== '') {
+        // EN: Use POST + _method=put for updates so multipart image uploads work reliably. / ES: Usa POST + _method=put en actualización para que la subida multipart funcione de forma confiable.
+        if (isEditing && post) {
+            form.transform((data) => ({ ...data, _method: 'put' } as NewsFormData));
+            form.post(newsUpdate.url(post.id), {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => form.transform((data) => data),
+            });
             return;
         }
 
-        if (post !== null) {
-            form.put(newsUpdate.url(post.id), { preserveScroll: true });
-
-            return;
-        }
-
-        form.post(newsStore.url());
+        form.post(newsStore.url(), { forceFormData: true, preserveScroll: true });
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
+    const editorToolbar = (
+        <div id="news-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-border bg-muted/60">
+            <span className="ql-formats">
+                <select className="ql-header" defaultValue="" aria-label="Encabezado">
+                    <option value="1">Título 1</option>
+                    <option value="2">Título 2</option>
+                    <option value="3">Título 3</option>
+                    <option value="">Normal</option>
+                </select>
+            </span>
+            <span className="ql-formats">
+                <button type="button" className="ql-bold" aria-label="Negrita" />
+                <button type="button" className="ql-italic" aria-label="Cursiva" />
+                <button type="button" className="ql-underline" aria-label="Subrayado" />
+            </span>
+            <span className="ql-formats">
+                <select className="ql-color" aria-label="Color de texto" defaultValue="">
+                    <option value="#0a2540">Azul UPEL</option>
+                    <option value="#1e5fa8">Azul claro</option>
+                    <option value="#c9a227">Dorado</option>
+                    <option value="#12876f">Verde</option>
+                    <option value="#7a1f2b">Rojo institucional</option>
+                    <option value="">Predeterminado</option>
+                </select>
+            </span>
+            <span className="ql-formats">
+                <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
+                <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
+                <select className="ql-align" aria-label="Alineación" />
+                <button type="button" className="ql-blockquote" aria-label="Cita" />
+                <button type="button" className="ql-link" aria-label="Enlace" />
+                <button type="button" className="ql-clean" aria-label="Limpiar formato" />
+            </span>
+        </div>
+    );
     return (
         <>
             <Head title={isEditing ? 'Editar noticia' : 'Nueva noticia'} />
@@ -379,725 +320,322 @@ export default function AdminNewsForm({
                 <PageHeader
                     eyebrow="Publicaciones"
                     title={isEditing ? 'Editar noticia' : 'Nueva noticia'}
-                    description={
-                        isEditing
-                            ? 'Actualiza el contenido y la visibilidad de esta noticia.'
-                            : 'Publica una noticia en la sección “Noticias y novedades” de la landing.'
-                    }
+                    description={isEditing ? 'Actualiza el contenido y la visibilidad de esta noticia con el constructor visual.' : 'Crea una noticia con constructor visual tipo landing. Haz clic en los textos para editarlos.'}
                     actions={
-                        <Link
-                            href={newsIndex()}
-                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy shadow-sm transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                        >
+                        <Link href={newsIndex()} className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy shadow-sm transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground">
                             <ArrowLeft className="h-3.5 w-3.5" />
                             Volver al listado
                         </Link>
                     }
                 />
 
-                <form onSubmit={submit}>
-                    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-                        <div className="min-w-0 space-y-6">
-                            <section className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                                <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                    Contenido de la noticia
-                                </h2>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    Estos datos aparecen en la tarjeta de la
-                                    sección “Actualidad UPEL”.
-                                </p>
+                <form onSubmit={submit} className="space-y-6">
+                    <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
+                        <div className="border-b border-border px-5 py-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-[0.68rem] font-bold tracking-[0.18em] text-upel-blue uppercase">Constructor visual de noticia</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">Una sola barra de herramientas controla el contenido ampliado. La tarjeta izquierda se edita haciendo clic sobre sus campos.</p>
+                                </div>
+                                <button type="button" onClick={() => setShowPreview((value) => !value)} className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground">
+                                    <Eye className="h-3.5 w-3.5" />
+                                    {showPreview ? 'Ocultar vista previa' : 'Mostrar vista previa'}
+                                </button>
+                            </div>
+                        </div>
 
-                                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label
-                                            htmlFor="category"
-                                            className={labelClass}
-                                        >
-                                            Categoría
-                                        </label>
-                                        <div className="relative">
-                                            <input
-                                                id="category"
-                                                type="text"
-                                                value={form.data.category}
-                                                onChange={(event) => {
-                                                    form.setData(
-                                                        'category',
-                                                        event.target.value,
-                                                    );
-                                                    setCategoryOpen(true);
-                                                }}
-                                                onFocus={() =>
-                                                    setCategoryOpen(true)
-                                                }
-                                                onBlur={() =>
-                                                    setCategoryOpen(false)
-                                                }
-                                                onKeyDown={(event) => {
-                                                    if (
-                                                        event.key === 'Escape'
-                                                    ) {
-                                                        setCategoryOpen(false);
-                                                    }
-                                                }}
-                                                autoComplete="off"
-                                                role="combobox"
-                                                aria-autocomplete="list"
-                                                aria-expanded={
-                                                    showCategorySuggestions
-                                                }
-                                                aria-controls="category-suggestions"
-                                                aria-invalid={Boolean(
-                                                    form.errors.category,
-                                                )}
-                                                className={inputClass}
-                                                placeholder="Académico"
-                                            />
-                                            {showCategorySuggestions ? (
-                                                <div
-                                                    id="category-suggestions"
-                                                    role="listbox"
-                                                    aria-label="Categorías existentes"
-                                                    className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-lg dark:bg-card"
-                                                >
-                                                    {categorySuggestions.map(
-                                                        (category) => (
-                                                            <button
-                                                                key={category}
-                                                                type="button"
-                                                                role="option"
-                                                                aria-selected={
-                                                                    form.data
-                                                                        .category ===
-                                                                    category
-                                                                }
-                                                                onMouseDown={(
-                                                                    event,
-                                                                ) =>
-                                                                    event.preventDefault()
-                                                                }
-                                                                onClick={() => {
-                                                                    form.setData(
-                                                                        'category',
-                                                                        category,
-                                                                    );
-                                                                    setCategoryOpen(
-                                                                        false,
-                                                                    );
-                                                                }}
-                                                                className="block w-full px-3 py-2 text-left text-xs font-semibold text-upel-navy transition-colors hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted"
-                                                            >
+                        <div className="p-4 sm:p-5">
+                            {editorToolbar}
+
+                            <div className="grid gap-0 overflow-hidden rounded-b-2xl border border-t-0 border-border xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+                                {/* EN: Left column - editable news card. / ES: Columna izquierda - tarjeta de noticia editable. */}
+                                <div className="border-b border-border bg-upel-cloud/30 p-4 xl:border-r xl:border-b-0 dark:bg-muted/20">
+                                    <p className="mb-3 text-[0.65rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Tarjeta / portada</p>
+
+                                    <div className="overflow-hidden rounded-[20px] border border-upel-mist bg-white shadow-[0_10px_28px_-24px_rgba(10,37,64,0.3)]">
+                                        <button type="button" onClick={() => imageInputRef.current?.click()} className="group relative block h-52 w-full overflow-hidden text-left" style={{ backgroundImage: 'linear-gradient(135deg, #0a2540 0%, #1e5fa8 100%)' }}>
+                                            {coverUrl ? (
+                                                <>
+                                                    <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
+                                                    <div className="absolute inset-0 bg-upel-navy/25" />
+                                                </>
+                                            ) : null}
+                                            <div className="absolute top-4 left-4">
+                                                <input
+                                                    value={form.data.category}
+                                                    onChange={(event) => { form.setData('category', event.target.value); setCategoryOpen(true); }}
+                                                    onFocus={() => setCategoryOpen(true)}
+                                                    onBlur={() => setCategoryOpen(false)}
+                                                    onKeyDown={(event) => { if (event.key === 'Escape') setCategoryOpen(false); }}
+                                                    onClick={(event) => event.stopPropagation()}
+                                                    placeholder="Categoría"
+                                                    className="w-40 rounded-full bg-white/95 px-3 py-1 text-[0.6rem] font-extrabold tracking-wide text-upel-navy uppercase outline-none placeholder:text-upel-navy/50"
+                                                />
+                                                {showCategorySuggestions ? (
+                                                    <div className="absolute z-20 mt-1 max-h-48 w-56 overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-lg dark:bg-card" onMouseDown={(event) => event.preventDefault()}>
+                                                        {categorySuggestions.map((category) => (
+                                                            <button key={category} type="button" onClick={(event) => { event.stopPropagation(); form.setData('category', category); setCategoryOpen(false); }} className="block w-full px-3 py-2 text-left text-xs font-semibold text-upel-navy hover:bg-upel-cloud dark:text-foreground dark:hover:bg-muted">
                                                                 {category}
                                                             </button>
-                                                        ),
-                                                    )}
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                        <p className="mt-1 text-[0.65rem] text-muted-foreground">
-                                            Escribe para ver las categorías ya
-                                            usadas y elige una.
-                                        </p>
-                                        <InputError
-                                            message={form.errors.category}
-                                            className="mt-1 text-xs"
-                                        />
-                                    </div>
+                                                        ))}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                            <div className="absolute top-4 right-4 rounded-full bg-upel-navy/80 px-2.5 py-1 text-[0.58rem] font-extrabold tracking-wide text-white uppercase backdrop-blur-sm">
+                                                {form.data.visibility === 'private' ? 'Solo campus' : form.data.visibility === 'both' ? 'Pública y campus' : 'Pública'}
+                                            </div>
+                                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-4 pt-10">
+                                                <span className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[11px] font-bold text-white backdrop-blur-sm">
+                                                    <ImagePlus className="size-4" />
+                                                    {coverUrl ? 'Cambiar / agregar imágenes' : 'Subir imagen de portada'}
+                                                </span>
+                                            </div>
+                                        </button>
 
-                                    <div>
-                                        <label
-                                            htmlFor="date"
-                                            className={labelClass}
-                                        >
-                                            Fecha de publicación
-                                        </label>
-                                        <input
-                                            id="date"
-                                            type="date"
-                                            value={form.data.date}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'date',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            aria-invalid={Boolean(
-                                                form.errors.date,
-                                            )}
-                                            className={inputClass}
-                                        />
-                                        <InputError
-                                            message={form.errors.date}
-                                            className="mt-1 text-xs"
-                                        />
-                                    </div>
+                                        <div className="space-y-3 p-5">
+                                            <div className="flex items-center gap-2 text-[0.68rem] font-bold text-upel-slate">
+                                                <CalendarClock className="size-3.5 text-upel-blue" aria-hidden="true" />
+                                                <input
+                                                    type="date"
+                                                    value={form.data.date}
+                                                    onChange={(event) => form.setData('date', event.target.value)}
+                                                    className="rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[0.68rem] font-bold text-upel-slate outline-none hover:border-border focus:border-upel-blue"
+                                                />
+                                                <span className="text-muted-foreground">({formatDate(form.data.date)})</span>
+                                            </div>
 
-                                    {isScheduled ? (
-                                        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[0.7rem] leading-relaxed text-amber-900 sm:col-span-2 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                            <CalendarClock
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
+                                            <input
+                                                value={form.data.title}
+                                                onChange={(event) => form.setData('title', event.target.value)}
+                                                placeholder="Escribe el título de la noticia..."
+                                                className="w-full bg-transparent font-display text-xl leading-snug font-bold text-upel-navy outline-none placeholder:text-upel-navy/30"
                                             />
-                                            <p>
-                                                Esta noticia se publicará el{' '}
-                                                <strong>
-                                                    {formatDate(form.data.date)}
-                                                </strong>
-                                                . Hasta esa fecha permanecerá
-                                                oculta en la landing y en el
-                                                listado público; aparecerá
-                                                automáticamente cuando llegue el
-                                                día indicado.
-                                            </p>
+                                            <InputError message={form.errors.title} className="text-xs" />
+
+                                            <textarea
+                                                value={form.data.excerpt}
+                                                onChange={(event) => form.setData('excerpt', event.target.value)}
+                                                rows={4}
+                                                placeholder="Escribe el resumen que aparecerá en la tarjeta..."
+                                                className="w-full resize-none bg-transparent text-[0.82rem] leading-relaxed text-upel-slate outline-none placeholder:text-upel-slate/45"
+                                            />
+                                            <InputError message={form.errors.excerpt} className="text-xs" />
+
+                                            <div className="flex items-center gap-2 border-t border-upel-mist pt-3">
+                                                <span className="text-[0.75rem] font-extrabold text-upel-blue">Leer más</span>
+                                                <span className="text-upel-blue">→</span>
+                                                <input
+                                                    value={form.data.link_url}
+                                                    onChange={(event) => form.setData('link_url', event.target.value)}
+                                                    placeholder={post?.slug ? `/noticias/${post.slug}` : 'URL personalizada (opcional)'}
+                                                    className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 py-1 text-[0.7rem] font-semibold text-upel-slate outline-none hover:border-border focus:border-upel-blue"
+                                                />
+                                            </div>
+                                            <p className="text-[0.62rem] text-muted-foreground">Destino real: <span className="font-semibold text-upel-navy">{detailUrl}</span></p>
+                                            <InputError message={form.errors.link_url} className="text-xs" />
                                         </div>
-                                    ) : null}
-
-                                    <div className="sm:col-span-2">
-                                        <label
-                                            htmlFor="title"
-                                            className={labelClass}
-                                        >
-                                            Título
-                                        </label>
-                                        <input
-                                            id="title"
-                                            type="text"
-                                            value={form.data.title}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'title',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            aria-invalid={Boolean(
-                                                form.errors.title,
-                                            )}
-                                            className={inputClass}
-                                            placeholder="UPEL amplía su oferta de carreras 100% online para 2027"
-                                        />
-                                        <InputError
-                                            message={form.errors.title}
-                                            className="mt-1 text-xs"
-                                        />
                                     </div>
 
-                                    <div className="sm:col-span-2">
-                                        <label
-                                            htmlFor="excerpt"
-                                            className={labelClass}
-                                        >
-                                            Resumen
-                                        </label>
-                                        <textarea
-                                            id="excerpt"
-                                            value={form.data.excerpt}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'excerpt',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            rows={4}
-                                            aria-invalid={Boolean(
-                                                form.errors.excerpt,
-                                            )}
-                                            className="w-full rounded-xl border border-border bg-upel-cloud/50 px-3 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card"
-                                            placeholder="Cinco nuevos programas de pregrado se suman al campus virtual..."
-                                        />
-                                        <InputError
-                                            message={form.errors.excerpt}
-                                            className="mt-1 text-xs"
-                                        />
-                                    </div>
-
-                                    <div className="sm:col-span-2">
-                                        <label
-                                            htmlFor="body"
-                                            className={labelClass}
-                                        >
-                                            Contenido ampliado
-                                        </label>
-                                        <textarea
-                                            id="body"
-                                            value={form.data.body}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'body',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            rows={10}
-                                            aria-invalid={Boolean(
-                                                form.errors.body,
-                                            )}
-                                            className="w-full rounded-xl border border-border bg-upel-cloud/50 px-3 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-upel-blue focus:bg-white focus:outline-none dark:bg-muted/40 dark:focus:bg-card"
-                                            placeholder="Desarrolla la noticia: contexto, datos, testimonios y próximos pasos..."
-                                        />
-                                        <p className="mt-1 text-[0.65rem] text-muted-foreground">
-                                            Se muestra en la página «Leer más»
-                                            de la noticia. Separa los párrafos
-                                            con una línea en blanco.
-                                        </p>
-                                        <InputError
-                                            message={form.errors.body}
-                                            className="mt-1 text-xs"
-                                        />
-                                    </div>
-                                </div>
-                            </section>
-
-                            <section className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
-                                        <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                            Imágenes de la noticia
-                                        </h2>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Hasta {gallery_limits.max_images}{' '}
-                                            imágenes JPG, PNG o WEBP de{' '}
-                                            {Math.round(
-                                                gallery_limits.max_file_size_kb /
-                                                    1024,
-                                            )}{' '}
-                                            MB como máximo cada una.
-                                        </p>
-                                    </div>
-                                    <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.65rem] font-bold text-muted-foreground ring-1 ring-border dark:bg-muted">
-                                        {keptImages.length + newImages.length}/
-                                        {gallery_limits.max_images}
-                                    </span>
-                                </div>
-
-                                {keptImages.length > 0 ||
-                                newImages.length > 0 ? (
-                                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                        {keptImages.map((image) => (
-                                            <div
-                                                key={image.id}
-                                                className="overflow-hidden rounded-xl border border-border bg-upel-cloud/40 dark:bg-muted/40"
-                                            >
-                                                <div className="h-28">
-                                                    <img
-                                                        src={image.url}
-                                                        alt={image.name}
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                </div>
-                                                <div className="space-y-2 px-3 py-2.5">
-                                                    <p
-                                                        className="truncate text-[0.65rem] font-semibold text-foreground"
-                                                        title={image.name}
-                                                    >
-                                                        {image.name}
-                                                    </p>
-                                                    <label className="flex cursor-pointer items-center gap-2 text-[0.65rem] font-bold text-upel-navy dark:text-foreground">
-                                                        <input
-                                                            type="radio"
-                                                            name="cover_selection"
-                                                            value={`existing:${image.id}`}
-                                                            checked={
-                                                                form.data
-                                                                    .cover_selection ===
-                                                                `existing:${image.id}`
-                                                            }
-                                                            onChange={() =>
-                                                                form.setData(
-                                                                    'cover_selection',
-                                                                    `existing:${image.id}`,
-                                                                )
-                                                            }
-                                                            className="size-3.5 accent-upel-navy"
-                                                        />
-                                                        <Star
-                                                            className="size-3 text-upel-gold"
-                                                            aria-hidden="true"
-                                                        />
-                                                        Portada
-                                                    </label>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            toggleExistingImage(
-                                                                image.id,
-                                                            )
-                                                        }
-                                                        className="inline-flex items-center gap-1 text-[0.65rem] font-bold text-red-600 transition-colors hover:text-red-700"
-                                                    >
-                                                        <Trash2
-                                                            className="size-3"
-                                                            aria-hidden="true"
-                                                        />
-                                                        Quitar
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
-
-                                        {newImages.map((image, index) => (
-                                            <div
-                                                key={image.url}
-                                                className="overflow-hidden rounded-xl border border-upel-blue/40 bg-upel-cloud/40 dark:bg-muted/40"
-                                            >
-                                                <div className="h-28">
-                                                    <img
-                                                        src={image.url}
-                                                        alt={image.file.name}
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                </div>
-                                                <div className="space-y-2 px-3 py-2.5">
-                                                    <p
-                                                        className="truncate text-[0.65rem] font-semibold text-foreground"
-                                                        title={image.file.name}
-                                                    >
-                                                        {image.file.name}
-                                                    </p>
-                                                    <label className="flex cursor-pointer items-center gap-2 text-[0.65rem] font-bold text-upel-navy dark:text-foreground">
-                                                        <input
-                                                            type="radio"
-                                                            name="cover_selection"
-                                                            value={`new:${index}`}
-                                                            checked={
-                                                                form.data
-                                                                    .cover_selection ===
-                                                                `new:${index}`
-                                                            }
-                                                            onChange={() =>
-                                                                form.setData(
-                                                                    'cover_selection',
-                                                                    `new:${index}`,
-                                                                )
-                                                            }
-                                                            className="size-3.5 accent-upel-navy"
-                                                        />
-                                                        <Star
-                                                            className="size-3 text-upel-gold"
-                                                            aria-hidden="true"
-                                                        />
-                                                        Portada
-                                                    </label>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            removeNewImage(
-                                                                index,
-                                                            )
-                                                        }
-                                                        className="inline-flex items-center gap-1 text-[0.65rem] font-bold text-red-600 transition-colors hover:text-red-700"
-                                                    >
-                                                        <Trash2
-                                                            className="size-3"
-                                                            aria-hidden="true"
-                                                        />
-                                                        Quitar
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="mt-5 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">
-                                        Aún no hay imágenes. La tarjeta usará la
-                                        ilustración seleccionada.
-                                    </p>
-                                )}
-
-                                <label
-                                    htmlFor="news-images"
-                                    className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground"
-                                >
-                                    <ImagePlus
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    Agregar imágenes
                                     <input
+                                        ref={imageInputRef}
                                         id="news-images"
                                         type="file"
                                         multiple
                                         accept="image/jpeg,image/png,image/webp"
                                         className="sr-only"
-                                        onChange={(event) => {
-                                            addImages(event.target.files);
-                                            event.target.value = '';
-                                        }}
+                                        onChange={(event) => { addImages(event.target.files); event.target.value = ''; }}
                                     />
-                                </label>
 
-                                {imageError ? (
-                                    <p className="mt-2 text-xs font-semibold text-red-600">
-                                        {imageError}
-                                    </p>
-                                ) : null}
-                                <InputError
-                                    message={
-                                        form.errors.images ??
-                                        form.errors.new_images ??
-                                        form.errors.deleted_images ??
-                                        form.errors.cover_selection
-                                    }
-                                    className="mt-2 text-xs"
-                                />
-                                <p className="mt-3 text-[0.65rem] leading-relaxed text-muted-foreground">
-                                    La imagen marcada como portada se muestra en
-                                    la cabecera de la noticia; las demás se ven
-                                    en la galería. Si no eliges ninguna, se usa
-                                    la primera.
-                                </p>
-                            </section>
-
-                            <section className="rounded-2xl border border-border/70 bg-white p-6 shadow-sm dark:bg-card">
-                                <h2 className="text-sm font-extrabold text-upel-navy dark:text-foreground">
-                                    Presentación y publicación
-                                </h2>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    La ilustración define el color de la
-                                    tarjeta. El enlace de “Leer más” es
-                                    opcional.
-                                </p>
-
-                                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label
-                                            htmlFor="icon"
-                                            className={labelClass}
-                                        >
-                                            Ilustración
-                                        </label>
-                                        <select
-                                            id="icon"
-                                            value={form.data.icon}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'icon',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            aria-invalid={Boolean(
-                                                form.errors.icon,
-                                            )}
-                                            className={inputClass}
-                                        >
-                                            {icon_options.map((option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError
-                                            message={form.errors.icon}
-                                            className="mt-1 text-xs"
-                                        />
+                                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-[0.65rem] font-bold tracking-[0.12em] text-muted-foreground uppercase">Galería ({keptImages.length + newImages.length}/{gallery_limits.max_images})</p>
+                                        <button type="button" onClick={() => imageInputRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-bold text-upel-navy hover:bg-upel-cloud dark:bg-card dark:text-foreground">
+                                            <ImagePlus className="size-3.5" /> Agregar imágenes
+                                        </button>
                                     </div>
+                                    {imageError ? <p className="mt-2 text-xs font-semibold text-red-600">{imageError}</p> : null}
+                                    <InputError message={form.errors.images ?? form.errors.new_images ?? form.errors.deleted_images ?? form.errors.cover_selection} className="mt-2 text-xs" />
 
-                                    <div>
-                                        <label
-                                            htmlFor="link_url"
-                                            className={labelClass}
-                                        >
-                                            Enlace de “Leer más” (opcional)
-                                        </label>
-                                        <input
-                                            id="link_url"
-                                            type="text"
-                                            value={form.data.link_url}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'link_url',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            aria-invalid={Boolean(
-                                                form.errors.link_url,
-                                            )}
-                                            className={inputClass}
-                                            placeholder="/noticias/ejemplo o https://..."
-                                        />
-                                        <InputError
-                                            message={form.errors.link_url}
-                                            className="mt-1 text-xs"
-                                        />
+                                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                        {keptImages.map((image) => (
+                                            <div key={`existing-${image.id}`} className={cn('overflow-hidden rounded-xl border bg-white dark:bg-card', form.data.cover_selection === `existing:${image.id}` ? 'border-upel-gold ring-2 ring-upel-gold/30' : 'border-border')}>
+                                                <div className="h-24">
+                                                    <img src={image.url} alt={image.name} className="h-full w-full object-cover" />
+                                                </div>
+                                                <div className="space-y-1.5 p-2">
+                                                    <p className="truncate text-[0.62rem] font-semibold text-foreground" title={image.name}>{image.name}</p>
+                                                    <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-bold text-upel-navy dark:text-foreground">
+                                                        <input type="radio" name="cover_selection" value={`existing:${image.id}`} checked={form.data.cover_selection === `existing:${image.id}`} onChange={() => form.setData('cover_selection', `existing:${image.id}`)} className="size-3.5 accent-upel-navy" />
+                                                        <Star className="size-3 text-upel-gold" /> Portada
+                                                    </label>
+                                                    <button type="button" onClick={() => toggleExistingImage(image.id)} className="inline-flex items-center gap-1 text-[0.62rem] font-bold text-red-600 hover:text-red-700">
+                                                        <Trash2 className="size-3" /> Quitar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {newImages.map((image, index) => (
+                                            <div key={image.url} className={cn('overflow-hidden rounded-xl border bg-white dark:bg-card', form.data.cover_selection === `new:${index}` ? 'border-upel-gold ring-2 ring-upel-gold/30' : 'border-upel-blue/40')}>
+                                                <div className="h-24">
+                                                    <img src={image.url} alt={image.file.name} className="h-full w-full object-cover" />
+                                                </div>
+                                                <div className="space-y-1.5 p-2">
+                                                    <p className="truncate text-[0.62rem] font-semibold text-foreground" title={image.file.name}>{image.file.name}</p>
+                                                    <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-bold text-upel-navy dark:text-foreground">
+                                                        <input type="radio" name="cover_selection" value={`new:${index}`} checked={form.data.cover_selection === `new:${index}`} onChange={() => form.setData('cover_selection', `new:${index}`)} className="size-3.5 accent-upel-navy" />
+                                                        <Star className="size-3 text-upel-gold" /> Portada
+                                                    </label>
+                                                    <button type="button" onClick={() => removeNewImage(index)} className="inline-flex items-center gap-1 text-[0.62rem] font-bold text-red-600 hover:text-red-700">
+                                                        <Trash2 className="size-3" /> Quitar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {keptImages.length === 0 && newImages.length === 0 ? (
+                                            <button type="button" onClick={() => imageInputRef.current?.click()} className="col-span-full flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-white/70 px-4 py-6 text-center text-xs text-muted-foreground hover:bg-upel-cloud/60 dark:bg-card/50">
+                                                <ImagePlus className="size-5 text-upel-blue" />
+                                                <span>Aún no hay imágenes. La tarjeta usará la ilustración seleccionada.</span>
+                                            </button>
+                                        ) : null}
                                     </div>
+                                    <p className="mt-3 text-[0.65rem] leading-relaxed text-muted-foreground">La portada se muestra en la cabecera; las demás aparecen en la galería de la noticia. JPG, PNG o WEBP, máx. 10 MB c/u.</p>
+                                </div>
 
-                                    <div className="sm:col-span-2">
-                                        <span className={labelClass}>
-                                            Visibilidad
-                                        </span>
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {visibility_options.map(
-                                                (option) => {
-                                                    const selected =
-                                                        form.data.visibility ===
-                                                        option.value;
-                                                    const Icon =
-                                                        option.value ===
-                                                        'private'
-                                                            ? Lock
-                                                            : Globe2;
-
-                                                    return (
-                                                        <label
-                                                            key={option.value}
-                                                            className={cn(
-                                                                'flex cursor-pointer gap-3 rounded-xl border p-3 transition-colors',
-                                                                selected
-                                                                    ? 'border-upel-blue bg-upel-blue/5 ring-1 ring-upel-blue/30'
-                                                                    : 'border-border bg-upel-cloud/40 hover:bg-upel-cloud dark:bg-muted/40',
-                                                            )}
-                                                        >
-                                                            <input
-                                                                type="radio"
-                                                                name="visibility"
-                                                                value={
-                                                                    option.value
-                                                                }
-                                                                checked={
-                                                                    selected
-                                                                }
-                                                                onChange={() =>
-                                                                    form.setData(
-                                                                        'visibility',
-                                                                        option.value,
-                                                                    )
-                                                                }
-                                                                className="mt-0.5 size-4 text-upel-navy focus:ring-upel-blue"
-                                                            />
-                                                            <span>
-                                                                <span className="flex items-center gap-1.5 text-xs font-bold text-upel-navy dark:text-foreground">
-                                                                    <Icon
-                                                                        className="size-3.5"
-                                                                        aria-hidden="true"
-                                                                    />
-                                                                    {
-                                                                        option.label
-                                                                    }
-                                                                </span>
-                                                                <span className="mt-1 block text-[0.65rem] leading-relaxed text-muted-foreground">
-                                                                    {
-                                                                        option.description
-                                                                    }
-                                                                </span>
-                                                            </span>
-                                                        </label>
-                                                    );
-                                                },
-                                            )}
+                                {/* EN: Right column - expanded content editor + secondary images. / ES: Columna derecha - editor de contenido ampliado + imágenes secundarias. */}
+                                <div className="min-w-0 bg-white p-4 dark:bg-card">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div>
+                                            <p className="text-[0.65rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Contenido ampliado de la noticia</p>
+                                            <p className="mt-1 text-xs text-muted-foreground">Este texto se muestra en la página “Leer más”. Usa la barra superior para formato.</p>
                                         </div>
-                                        <InputError
-                                            message={form.errors.visibility}
-                                            className="mt-1 text-xs"
-                                        />
+                                        {post?.slug ? <span className="rounded-full bg-upel-cloud px-3 py-1 text-[0.62rem] font-bold text-muted-foreground dark:bg-muted">/noticias/{post.slug}</span> : null}
                                     </div>
 
-                                    <div className="flex items-end">
-                                        <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground dark:bg-card">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.is_active}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'is_active',
-                                                        event.target.checked,
-                                                    )
-                                                }
-                                                className="size-4 rounded border-border text-upel-navy focus:ring-upel-blue"
-                                            />
-                                            Noticia publicada
-                                        </label>
-                                        <InputError
-                                            message={form.errors.is_active}
-                                            className="mt-1 text-xs"
+                                    <div className="upel-email-editor mt-4 rounded-xl border border-border">
+                                        <Editor
+                                            value={form.data.body}
+                                            onTextChange={(event: EditorTextChangeEvent) => form.setData('body', event.htmlValue ?? '')}
+                                            onLoad={(quill) => { quillRef.current = quill; }}
+                                            showHeader={false}
+                                            modules={{ toolbar: { container: '#news-wysiwyg-toolbar' } }}
+                                            style={{ minHeight: '420px' }}
+                                            className="w-full"
+                                            placeholder="Desarrolla la noticia aquí: contexto, datos, testimonios y próximos pasos..."
                                         />
+                                    </div>
+                                    <InputError message={form.errors.body} className="mt-2 text-xs" />
+
+                                    <div className="mt-5">
+                                        <p className="text-[0.65rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">Vista previa de imágenes secundarias</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">Estas imágenes se mostrarán en la galería (todas excepto la portada).</p>
+                                        {secondaryImages.length > 0 ? (
+                                            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                                {secondaryImages.map((image) => (
+                                                    <div key={image.key} className="overflow-hidden rounded-xl border border-border bg-upel-cloud/30 dark:bg-muted/20">
+                                                        <img src={image.url} alt={image.name} className="h-28 w-full object-cover" />
+                                                        <p className="truncate px-2 py-1.5 text-[0.62rem] font-semibold text-muted-foreground" title={image.name}>{image.name}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">No hay imágenes secundarias. Agrega más imágenes o cambia la portada.</p>
+                                        )}
                                     </div>
                                 </div>
-                            </section>
+                            </div>
                         </div>
 
-                        <section
-                            aria-label="Vista previa de la noticia"
-                            className="min-w-0 space-y-3 xl:sticky xl:top-6 xl:self-start"
-                        >
-                            <div>
-                                <p className="text-[0.68rem] font-bold tracking-[0.18em] text-upel-blue uppercase">
-                                    Vista previa
-                                </p>
-                                <h2 className="mt-1 text-lg font-bold text-upel-navy dark:text-foreground">
-                                    Tarjeta en la landing
-                                </h2>
-                                <p className="mt-1 text-[0.68rem] text-muted-foreground">
-                                    La tarjeta y el enlace «Leer más» se
-                                    actualizan mientras editas.
-                                </p>
-                            </div>
-                            <NewsPreview item={previewItem} />
-                            {isScheduled ? (
-                                <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[0.66rem] font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                    <CalendarClock
-                                        className="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    Programada para el{' '}
-                                    {formatDate(form.data.date)}
-                                </p>
-                            ) : null}
-                            {form.data.visibility === 'private' ? (
-                                <p className="flex items-center gap-2 rounded-xl border border-border bg-upel-cloud/60 px-3 py-2 text-[0.66rem] font-semibold text-upel-navy dark:bg-muted/40 dark:text-foreground">
-                                    <Lock
-                                        className="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    Solo visible para usuarios autenticados del
-                                    campus.
-                                </p>
-                            ) : null}
-                            {form.data.visibility === 'both' ? (
-                                <p className="flex items-center gap-2 rounded-xl border border-upel-gold/40 bg-upel-gold/10 px-3 py-2 text-[0.66rem] font-semibold text-[#8a6c0d] dark:text-upel-gold-light">
-                                    <Globe2
-                                        className="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <Lock
-                                        className="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    Visible para todo público y también para los
-                                    usuarios del campus.
-                                </p>
-                            ) : null}
-                            {post?.slug ? (
-                                <p className="text-[0.68rem] text-muted-foreground">
-                                    Enlace de detalle:{' '}
-                                    <span className="font-bold text-upel-navy dark:text-foreground">
-                                        /noticias/{post.slug}
-                                    </span>
-                                </p>
-                            ) : null}
-                        </section>
-                    </div>
+                        {/* EN: Bottom controls. / ES: Controles inferiores. */}
+                        <div className="border-t border-border px-5 py-5">
+                            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+                                <div>
+                                    <span className={labelClass}>Visibilidad</span>
+                                    <div className="grid gap-2 sm:grid-cols-3">
+                                        {visibility_options.map((option) => {
+                                            const selected = form.data.visibility === option.value;
+                                            const Icon = option.value === 'private' ? Lock : Globe2;
+                                            return (
+                                                <label key={option.value} className={cn('flex cursor-pointer gap-2 rounded-xl border p-3 transition-colors', selected ? 'border-upel-blue bg-upel-blue/5 ring-1 ring-upel-blue/30' : 'border-border bg-upel-cloud/40 hover:bg-upel-cloud dark:bg-muted/40')}>
+                                                    <input type="radio" name="visibility" value={option.value} checked={selected} onChange={() => form.setData('visibility', option.value)} className="mt-0.5 size-4 text-upel-navy focus:ring-upel-blue" />
+                                                    <span>
+                                                        <span className="flex items-center gap-1.5 text-xs font-bold text-upel-navy dark:text-foreground"><Icon className="size-3.5" aria-hidden="true" />{option.label}</span>
+                                                        <span className="mt-1 block text-[0.62rem] leading-relaxed text-muted-foreground">{option.description}</span>
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                    <InputError message={form.errors.visibility} className="mt-1 text-xs" />
+                                </div>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-                        <Link
-                            href={newsIndex()}
-                            className="inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted"
-                        >
+                                <div className="space-y-3">
+                                    <label className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground dark:bg-card">
+                                        <input type="checkbox" checked={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.checked)} className="size-4 rounded border-border text-upel-navy focus:ring-upel-blue" />
+                                        Noticia publicada
+                                    </label>
+                                    <InputError message={form.errors.is_active} className="mt-1 text-xs" />
+
+                                    <div>
+                                        <label htmlFor="icon" className={labelClass}>Ilustración (respaldo sin imagen)</label>
+                                        <select id="icon" value={form.data.icon} onChange={(event) => form.setData('icon', event.target.value)} className={inputClass} aria-invalid={Boolean(form.errors.icon)}>
+                                            {icon_options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                        </select>
+                                        <InputError message={form.errors.icon} className="mt-1 text-xs" />
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <button type="button" onClick={() => setShowPreview(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy hover:bg-upel-cloud dark:bg-card dark:text-foreground">
+                                        <Eye className="h-3.5 w-3.5" /> Vista previa
+                                    </button>
+                                    <button type="submit" disabled={form.processing} className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-upel-navy px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800', form.processing && 'opacity-70')}>
+                                        {form.processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                                        {isEditing ? 'Guardar cambios' : 'Publicar noticia'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {isScheduled ? (
+                                <p className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[0.66rem] font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                                    <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+                                    Esta noticia se publicará el {formatDate(form.data.date)}. Hasta esa fecha permanecerá oculta.
+                                </p>
+                            ) : null}
+
+                            {hasErrors ? (
+                                <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                                    <p className="font-bold">Revisa los campos marcados antes de guardar.</p>
+                                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                                        {Object.entries(form.errors).map(([key, message]) => message ? <li key={key}>{message}</li> : null)}
+                                    </ul>
+                                </div>
+                            ) : null}
+                        </div>
+                    </section>
+
+                    {showPreview ? (
+                        <section className="space-y-3">
+                            <div className="flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-[0.68rem] font-bold tracking-[0.18em] text-upel-blue uppercase">Vista previa</p>
+                                    <h2 className="mt-1 text-lg font-bold text-upel-navy dark:text-foreground">Tarjeta en la landing</h2>
+                                    <p className="mt-1 text-[0.68rem] text-muted-foreground">Así se verá la tarjeta. El contenido ampliado se muestra en la página “Leer más”.</p>
+                                </div>
+                                <button type="button" onClick={() => setShowPreview(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted">
+                                    <X className="size-3.5" /> Cerrar
+                                </button>
+                            </div>
+                            <div className="max-w-sm">
+                                <NewsPreview item={previewItem} />
+                            </div>
+                        </section>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                        <Link href={newsIndex()} className="inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy transition-colors hover:bg-upel-cloud dark:bg-card dark:text-foreground dark:hover:bg-muted">
                             Cancelar
                         </Link>
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className={cn(
-                                'inline-flex items-center justify-center gap-2 rounded-xl bg-upel-navy px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800',
-                                form.processing && 'opacity-70',
-                            )}
-                        >
-                            {form.processing ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                                <Save className="h-3.5 w-3.5" />
-                            )}
+                        <button type="submit" disabled={form.processing} className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-upel-navy px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800', form.processing && 'opacity-70')}>
+                            {form.processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                             {isEditing ? 'Guardar cambios' : 'Publicar noticia'}
                         </button>
                     </div>

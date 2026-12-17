@@ -7,6 +7,7 @@ import { BannerPreview } from '@/components/admin/banner-preview';
 import type { HeroSlide } from '@/components/landing/hero-slider';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/portal/page-header';
+import { RichTextToolbar } from '@/components/ui/rich-text-toolbar';
 import { cn } from '@/lib/utils';
 import { index as bannersIndex } from '@/routes/admin/banners';
 import { store as bannersStore, update as bannersUpdate } from '@/routes/admin/banners';
@@ -220,37 +221,10 @@ export default function AdminBannerForm({ banner, countdown_source_options = [],
     const hasErrors = Object.keys(form.errors).length > 0;
 
     const editorToolbar = (
-        <div id="banner-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-white/10 bg-white/10 text-white">
-            <span className="ql-formats">
-                <select className="ql-header" defaultValue="" aria-label="Encabezado">
-                    <option value="2">Encabezado 2</option>
-                    <option value="3">Encabezado 3</option>
-                    <option value="">Normal</option>
-                </select>
-                <select className="ql-font" aria-label="Fuente" />
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-bold" aria-label="Negrita" />
-                <button type="button" className="ql-italic" aria-label="Cursiva" />
-                <button type="button" className="ql-underline" aria-label="Subrayado" />
-            </span>
-            <span className="ql-formats">
-                <select className="ql-color" aria-label="Color de texto" defaultValue="">
-                    <option value="#F59E0B">Dorado UPEL</option>
-                    <option value="#FFFFFF">Blanco</option>
-                    <option value="#0B2C5F">Azul UPEL</option>
-                    <option value="#1E293B">Oscuro</option>
-                    <option value="">Predeterminado</option>
-                </select>
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
-                <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
-                <select className="ql-align" aria-label="Alineación" />
-                <button type="button" className="ql-link" aria-label="Enlace" />
-                <button type="button" className="ql-clean" aria-label="Limpiar formato" />
-            </span>
-        </div>
+        <RichTextToolbar
+            id="banner-wysiwyg-toolbar"
+            className="upel-richtext-toolbar--on-dark border-white/10 bg-white/10 text-white"
+        />
     );
 
     const onFieldFocus = (field: typeof focusedField) => () => setFocusedField(field);

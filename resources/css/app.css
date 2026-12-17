@@ -578,6 +578,62 @@
     color: var(--foreground);
 }
 
+/* EN: Quill toolbar on always-dark surfaces (e.g. banner hero builder). / ES: Barra Quill sobre superficies siempre oscuras (ej. constructor del banner). */
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow,
+.upel-richtext-toolbar--on-dark .ql-toolbar.ql-snow {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button {
+    color: #E2E8F0;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-stroke {
+    stroke: #E2E8F0;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-fill {
+    fill: #E2E8F0;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:hover,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:focus,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button.ql-active,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label:hover,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label.ql-active,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item:hover,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+    color: #F59E0B;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:hover .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:focus .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button.ql-active .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label:hover .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item:hover .ql-stroke,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item.ql-selected .ql-stroke {
+    stroke: #F59E0B;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:hover .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button:focus .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow button.ql-active .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label:hover .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-label.ql-active .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item:hover .ql-fill,
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-item.ql-selected .ql-fill {
+    fill: #F59E0B;
+}
+.upel-richtext-toolbar--on-dark.ql-toolbar.ql-snow .ql-picker-options {
+    background: #0f2f52;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #E2E8F0;
+}
+
 /* EN: PrimeReact ColorPicker gradients (unstyled mode needs them explicitly). / ES: Gradientes del ColorPicker de PrimeReact (el modo unstyled los requiere explícitamente). */
 .p-colorpicker-color {
     background:

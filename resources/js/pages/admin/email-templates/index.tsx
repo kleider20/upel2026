@@ -6,6 +6,7 @@ import type { EditorTextChangeEvent } from 'primereact/editor';
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/portal/page-header';
 import { ToastBanner } from '@/components/ui/toast-banner';
+import { RichTextToolbar } from '@/components/ui/rich-text-toolbar';
 import { cn } from '@/lib/utils';
 import { dashboard as adminDashboard } from '@/routes/admin';
 
@@ -196,34 +197,7 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     // EN: External Quill toolbar (rendered above the blue banner). / ES: Barra Quill externa (renderizada arriba del banner azul).
     const colorPickerAppendTo = typeof document !== 'undefined' ? document.body : undefined;
 
-    const editorToolbar = (
-        <div id="email-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-border bg-muted">
-            <span className="ql-formats">
-                <select className="ql-header" defaultValue="" aria-label="Encabezado">
-                    <option value="1">Encabezado 1</option><option value="2">Encabezado 2</option><option value="3">Encabezado 3</option><option value="">Normal</option>
-                </select>
-                <select className="ql-font" aria-label="Fuente" />
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-bold" aria-label="Negrita" />
-                <button type="button" className="ql-italic" aria-label="Cursiva" />
-                <button type="button" className="ql-underline" aria-label="Subrayado" />
-            </span>
-            <span className="ql-formats">
-                <select className="ql-color" aria-label="Color de texto" />
-                <select className="ql-background" aria-label="Color de fondo" />
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
-                <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
-                <select className="ql-align" aria-label="Alineación" />
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-link" aria-label="Enlace" />
-                <button type="button" className="ql-clean" aria-label="Limpiar formato" />
-            </span>
-        </div>
-    );
+    const editorToolbar = <RichTextToolbar id="email-wysiwyg-toolbar" />;
 
     const hiddenInput = "absolute inset-0 h-full w-full cursor-pointer opacity-0";
     const inlineText = "w-full bg-transparent outline-none ring-0 placeholder:text-white/50";

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Permission;
 use App\Models\NewsPost;
+use App\Support\RichTextSanitizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,12 +23,16 @@ class NewsPostRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $sanitizedBody = $this->filled('body')
+            ? RichTextSanitizer::sanitize((string) $this->input('body'))
+            : '';
+
         $this->merge([
             'category' => trim((string) $this->input('category')),
             'date' => trim((string) $this->input('date')),
             'title' => trim((string) $this->input('title')),
             'excerpt' => trim((string) $this->input('excerpt')),
-            'body' => $this->filled('body') ? trim((string) $this->input('body')) : null,
+            'body' => $sanitizedBody !== '' ? $sanitizedBody : null,
             'icon' => trim((string) $this->input('icon')),
             'link_url' => $this->filled('link_url')
                 ? trim((string) $this->input('link_url'))
