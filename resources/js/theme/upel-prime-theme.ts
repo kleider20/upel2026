@@ -350,4 +350,47 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         hue: { className: 'p-colorpicker-hue absolute top-0 right-0 h-[140px] w-[20px] cursor-pointer rounded' },
         hueHandle: { className: 'pointer-events-none absolute left-0 h-1.5 w-full -translate-y-0.5 border border-white bg-black/40' },
     },
+    // EN: PrimeReact Galleria PT (unstyled, fullscreen gallery with thumbnails). / ES: PT de Galleria de PrimeReact (sin estilos, galería a pantalla completa con miniaturas).
+    galleria: {
+        root: { className: 'relative flex h-full w-full flex-col overflow-hidden' },
+        mask: { className: 'fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2 backdrop-blur-sm sm:p-4' },
+        closeButton: {
+            className:
+                'absolute top-3 right-3 z-30 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:top-4 sm:right-4',
+        },
+        closeIcon: { className: 'size-5' },
+        content: { className: 'relative flex h-full w-full flex-col justify-center' },
+        itemWrapper: { className: 'relative flex min-h-0 flex-1 items-center justify-center px-10 py-4 sm:px-16' },
+        itemContainer: { className: 'flex h-full w-full items-center justify-center' },
+        item: { className: 'flex h-full w-full items-center justify-center' },
+        previousItemButton: {
+            className:
+                'absolute left-1 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:left-3 sm:size-11',
+        },
+        previousItemIcon: { className: 'size-5' },
+        nextItemButton: {
+            className:
+                'absolute right-1 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:right-3 sm:size-11',
+        },
+        nextItemIcon: { className: 'size-5' },
+        caption: { className: 'bg-black/50 px-4 py-3 text-sm text-white' },
+        thumbnailWrapper: { className: 'mt-3 w-full shrink-0 bg-black/40 px-3 py-3 backdrop-blur-sm sm:px-4' },
+        thumbnailContainer: { className: 'mx-auto flex w-full max-w-5xl items-center gap-2' },
+        previousThumbnailButton: {
+            className:
+                'inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40',
+        },
+        previousThumbnailIcon: { className: 'size-4' },
+        thumbnailItemsContainer: { className: 'flex-1 overflow-hidden' },
+        thumbnailItems: { className: 'flex items-center gap-2' },
+        thumbnailItem: { className: 'shrink-0 cursor-pointer overflow-hidden rounded-lg opacity-60 transition hover:opacity-100 [&[data-p-galleria-thumbnail-item-active="true"]]:opacity-100 [&[data-p-galleria-thumbnail-item-active="true"]]:ring-2 [&[data-p-galleria-thumbnail-item-active="true"]]:ring-upel-gold' },
+        thumbnailItemContent: { className: 'flex items-center justify-center' },
+        nextThumbnailButton: {
+            className:
+                'inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40',
+        },
+        nextThumbnailIcon: { className: 'size-4' },
+        indicators: { className: 'mt-2 flex items-center justify-center gap-2 p-2' },
+        indicator: { className: '' },
+    },
 };

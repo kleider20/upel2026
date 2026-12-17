@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Editor } from 'primereact/editor';
 import type { EditorTextChangeEvent } from 'primereact/editor';
+import { Galleria } from 'primereact/galleria';
+import type { Galleria as GalleriaType } from 'primereact/galleria';
 import {
     ArrowLeft,
     CalendarClock,
@@ -236,6 +238,42 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
         ...newImages.map((image, index) => ({ key: `new:${index}`, url: image.url, name: image.file.name })),
     ].filter((image) => image.key !== form.data.cover_selection);
 
+    // EN: Fullscreen image gallery for admin previews. / ES: Galería a pantalla completa para vistas previas en admin.
+    const galleria = useRef<GalleriaType>(null);
+    const [galleryActiveIndex, setGalleryActiveIndex] = useState(0);
+    const galleryImages = [
+        ...keptImages.map((image) => ({ key: `existing:${image.id}`, url: image.url, name: image.name })),
+        ...newImages.map((image, index) => ({ key: `new:${index}`, url: image.url, name: image.file.name })),
+    ];
+
+    const openGallery = (key: string) => {
+        const index = galleryImages.findIndex((image) => image.key === key);
+        if (index < 0) return;
+        setGalleryActiveIndex(index);
+        setTimeout(() => galleria.current?.show(), 0);
+    };
+
+    const galleryItemTemplate = (image: { url: string; name: string }) => (
+        <img
+            src={image.url}
+            alt={image.name}
+            className="max-h-[75vh] w-auto rounded-lg object-contain"
+        />
+    );
+
+    const galleryThumbnailTemplate = (image: { url: string; name: string; key: string }) => (
+        <img
+            src={image.url}
+            alt={image.name}
+            className={[
+                'h-16 w-24 rounded object-cover',
+                galleryImages[galleryActiveIndex]?.key === image.key
+                    ? 'ring-2 ring-upel-gold ring-offset-2 ring-offset-black'
+                    : 'ring-1 ring-white/15',
+            ].join(' ')}
+        />
+    );
+
     const previewItem: NewsItem = {
         id: post?.id ?? 0,
         category: form.data.category,
@@ -424,9 +462,9 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                                         {keptImages.map((image) => (
                                             <div key={`existing-${image.id}`} className={cn('overflow-hidden rounded-xl border bg-white dark:bg-card', form.data.cover_selection === `existing:${image.id}` ? 'border-upel-gold ring-2 ring-upel-gold/30' : 'border-border')}>
-                                                <div className="h-24">
-                                                    <img src={image.url} alt={image.name} className="h-full w-full object-cover" />
-                                                </div>
+                                                <button type="button" onClick={() => openGallery(`existing:${image.id}`)} className="block h-24 w-full overflow-hidden" aria-label={`Ver imagen: ${image.name}`}>
+                                                    <img src={image.url} alt={image.name} className="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
+                                                </button>
                                                 <div className="space-y-1.5 p-2">
                                                     <p className="truncate text-[0.62rem] font-semibold text-foreground" title={image.name}>{image.name}</p>
                                                     <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-bold text-upel-navy dark:text-foreground">
@@ -441,9 +479,9 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                         ))}
                                         {newImages.map((image, index) => (
                                             <div key={image.url} className={cn('overflow-hidden rounded-xl border bg-white dark:bg-card', form.data.cover_selection === `new:${index}` ? 'border-upel-gold ring-2 ring-upel-gold/30' : 'border-upel-blue/40')}>
-                                                <div className="h-24">
-                                                    <img src={image.url} alt={image.file.name} className="h-full w-full object-cover" />
-                                                </div>
+                                                <button type="button" onClick={() => openGallery(`new:${index}`)} className="block h-24 w-full overflow-hidden" aria-label={`Ver imagen: ${image.file.name}`}>
+                                                    <img src={image.url} alt={image.file.name} className="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
+                                                </button>
                                                 <div className="space-y-1.5 p-2">
                                                     <p className="truncate text-[0.62rem] font-semibold text-foreground" title={image.file.name}>{image.file.name}</p>
                                                     <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-bold text-upel-navy dark:text-foreground">
@@ -496,10 +534,16 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                         {secondaryImages.length > 0 ? (
                                             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                                                 {secondaryImages.map((image) => (
-                                                    <div key={image.key} className="overflow-hidden rounded-xl border border-border bg-upel-cloud/30 dark:bg-muted/20">
+                                                    <button
+                                                        key={image.key}
+                                                        type="button"
+                                                        onClick={() => openGallery(image.key)}
+                                                        className="overflow-hidden rounded-xl border border-border bg-upel-cloud/30 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:bg-muted/20"
+                                                        aria-label={`Ver imagen: ${image.name}`}
+                                                    >
                                                         <img src={image.url} alt={image.name} className="h-28 w-full object-cover" />
                                                         <p className="truncate px-2 py-1.5 text-[0.62rem] font-semibold text-muted-foreground" title={image.name}>{image.name}</p>
-                                                    </div>
+                                                    </button>
                                                 ))}
                                             </div>
                                         ) : (
@@ -601,6 +645,20 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                             {isEditing ? 'Guardar cambios' : 'Publicar noticia'}
                         </button>
                     </div>
+
+                    <Galleria
+                        ref={galleria}
+                        value={galleryImages}
+                        activeIndex={galleryActiveIndex}
+                        onItemChange={(e) => setGalleryActiveIndex(e.index)}
+                        fullScreen
+                        circular
+                        showItemNavigators
+                        showThumbnails
+                        numVisible={7}
+                        item={galleryItemTemplate}
+                        thumbnail={galleryThumbnailTemplate}
+                    />
                 </form>
             </div>
         </>
