@@ -135,16 +135,16 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
     datatable: {
         root: {
             className:
-                'flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-sm text-foreground shadow-sm',
+                'overflow-hidden rounded-2xl border border-border bg-card text-sm text-foreground shadow-sm',
         },
         wrapper: {
-            className: 'min-h-0 flex-1 overflow-auto',
+            className: 'w-full overflow-x-auto',
         },
         table: {
-            className: 'w-full min-w-full border-collapse text-left',
+            className: 'w-full border-collapse text-left',
         },
         thead: {
-            className: 'sticky top-0 z-10 bg-muted/95 backdrop-blur',
+            className: 'bg-muted/40',
         },
         headerRow: {
             className: 'border-b border-border',
@@ -167,7 +167,7 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         // EN: Compact uppercase headers matching the admin table standard. / ES: Encabezados compactos en mayúsculas que siguen el estándar admin.
         headerCell: (options: any) => ({
             className: [
-                'px-5 py-3 text-[11px] font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase',
+                'px-3 py-3 text-[11px] font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase',
                 options?.context?.sortable ? 'cursor-pointer select-none transition-colors hover:bg-muted/70 hover:text-foreground' : '',
                 options?.context?.sorted ? 'bg-muted/60 text-foreground' : '',
             ].join(' '),
@@ -177,7 +177,7 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         sortIcon: { className: 'size-3.5 text-muted-foreground' },
         sortBadge: { className: 'hidden' },
         bodyCell: {
-            className: 'px-5 py-3.5 align-middle text-sm text-foreground',
+            className: 'px-3 py-3 align-middle text-sm text-foreground',
         },
     },
     paginator: {

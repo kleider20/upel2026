@@ -175,7 +175,7 @@ export default function AdminCareersIndex({
         search.trim() !== '' || modality !== '' || schedule !== '' || (sees_all_campuses && campusId !== '');
 
     const careerBody = (row: CareerRow) => (
-        <div className="flex min-w-[260px] items-start gap-3">
+        <div className="flex min-w-[180px] items-start gap-3">
             {row.image_url ? (
                 <img
                     src={row.image_url}
@@ -332,7 +332,7 @@ export default function AdminCareersIndex({
                     ))}
                 </section>
 
-                <section className="flex max-h-[calc(100vh-21rem)] min-h-[24rem] flex-col overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
+                <section className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm dark:bg-card">
                     <div className="border-b border-border px-5 py-4">
                         <form onSubmit={submitSearch} className="flex flex-col gap-3 lg:flex-row lg:items-end">
                             <div className="flex-1">
@@ -430,23 +430,21 @@ export default function AdminCareersIndex({
                         rows={50}
                         rowsPerPageOptions={[10, 25, 50, 100]}
                         removableSort
-                        scrollable
-                        scrollHeight="flex"
                         emptyMessage="No se encontraron carreras con los filtros aplicados."
                         paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                         currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
-                        pt={{ root: { className: 'flex min-h-0 flex-1 flex-col overflow-hidden bg-card text-sm text-foreground' } }}
+                        pt={{ root: { className: 'overflow-hidden bg-card text-sm text-foreground' } }}
                     >
-                        <Column field="name" header="Carrera" body={careerBody} sortable style={{ minWidth: '18rem' }} />
+                        <Column field="name" header="Carrera" body={careerBody} sortable />
                         {sees_all_campuses ? (
-                            <Column header="Sede / Núcleo" body={campusesBody} style={{ minWidth: '14rem' }} />
+                            <Column header="Sede / Núcleo" body={campusesBody} />
                         ) : null}
-                        <Column header="Ofertas académicas" body={offeringsBody} style={{ minWidth: '18rem' }} />
-                        <Column field="duration_periods" header="Duración" sortable body={(row: CareerRow) => <span className="text-xs font-semibold text-foreground">{row.duration_periods} periodos</span>} style={{ minWidth: '8rem' }} />
-                        <Column field="subjects_count" header="Materias" sortable body={(row: CareerRow) => <span className="text-xs font-medium text-muted-foreground">{row.subjects_count}</span>} style={{ minWidth: '7rem' }} />
-                        <Column field="students_count" header="Estudiantes" sortable body={(row: CareerRow) => <span className="text-xs font-medium text-muted-foreground">{row.students_count}</span>} style={{ minWidth: '7rem' }} />
-                        <Column field="is_active" header="Estado" sortable body={statusBody} style={{ minWidth: '7rem' }} />
-                        <Column header="Acciones" body={actionsBody} style={{ minWidth: '11rem' }} />
+                        <Column header="Ofertas académicas" body={offeringsBody} />
+                        <Column field="duration_periods" header="Duración" sortable body={(row: CareerRow) => <span className="text-xs font-semibold whitespace-nowrap text-foreground">{row.duration_periods} periodos</span>} />
+                        <Column field="subjects_count" header="Materias" sortable body={(row: CareerRow) => <span className="text-xs font-medium text-muted-foreground">{row.subjects_count}</span>} />
+                        <Column field="students_count" header="Estudiantes" sortable body={(row: CareerRow) => <span className="text-xs font-medium text-muted-foreground">{row.students_count}</span>} />
+                        <Column field="is_active" header="Estado" sortable body={statusBody} />
+                        <Column header="Acciones" body={actionsBody} />
                     </DataTable>
                 </section>
             </div>
