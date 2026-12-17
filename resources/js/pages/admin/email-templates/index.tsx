@@ -271,20 +271,18 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 </div>
                             </div>
 
+                            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground"><Palette className="size-3.5 text-upel-blue" />Colores del correo:</span>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Fondo <ColorPicker format="hex" value={layoutForm.data.mail_header_bg.replace('#', '')} onChange={(e) => layoutForm.setData('mail_header_bg', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_header_bg))} /></label>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Franja <ColorPicker format="hex" value={layoutForm.data.mail_accent_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_accent_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_accent_color))} /></label>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Botón <ColorPicker format="hex" value={layoutForm.data.mail_button_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_button_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_button_color))} /></label>
+                                <button type="button" onClick={resetOfficialColors} className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted dark:bg-card"><RotateCcw className="size-3" />Oficiales</button>
+                            </div>
+
                             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
                                 {/* EN: Editable banner / ES: Banner editable */}
-                                <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="relative border-b-4 px-6 py-6 text-center">
-                                    <div className="absolute right-3 top-3 flex flex-wrap items-center gap-2 rounded-xl bg-black/15 px-2 py-1.5 backdrop-blur-sm">
-                                        <span className="flex items-center gap-1 text-[10px] font-semibold text-white/90"><Palette className="size-3" />Fondo</span>
-                                        <ColorPicker format="hex" value={layoutForm.data.mail_header_bg.replace('#', '')} onChange={(e) => layoutForm.setData('mail_header_bg', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_header_bg))} />
-                                        <span className="ml-1 text-[10px] font-semibold text-white/90">Franja</span>
-                                        <ColorPicker format="hex" value={layoutForm.data.mail_accent_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_accent_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_accent_color))} />
-                                        <span className="ml-1 text-[10px] font-semibold text-white/90">Botón</span>
-                                        <ColorPicker format="hex" value={layoutForm.data.mail_button_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_button_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_button_color))} />
-                                        <button type="button" onClick={resetOfficialColors} title="Restaurar colores oficiales" className="ml-1 inline-flex items-center rounded-lg bg-white/15 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/25"><RotateCcw className="mr-1 size-3" />Oficiales</button>
-                                    </div>
-
-                                    <div className="mx-auto flex max-w-2xl items-center justify-center gap-4 pt-8 sm:pt-0">
+                                <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="border-b-4 px-6 py-8 text-center">
+                                    <div className="mx-auto flex max-w-2xl items-center justify-center gap-4">
                                         <div className="group relative flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-1.5 shadow-sm ring-2 ring-transparent hover:ring-white/70">
                                             <img src={leftPreview} alt="UPEL" className="h-11 w-11 object-contain" />
                                             <input ref={leftLogoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className={hiddenInput} onChange={(e) => onLogoChange('left', e.target.files?.[0] ?? null)} title="Clic para cambiar logo UPEL" />
@@ -327,7 +325,7 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                             />
                                         </div>
 
-                                        <div className="mt-6">
+                                        <div className="mt-6 pb-4">
                                             <div className="inline-flex min-w-[180px] items-center rounded-md px-4 py-3" style={{ backgroundColor: layoutForm.data.mail_button_color }}>
                                                 <input value={templateForm.data.button_text} onFocus={() => setFocusedField('button_text')} onChange={(e) => templateForm.setData('button_text', e.target.value)} className="w-full bg-transparent text-center text-sm font-bold text-white outline-none placeholder:text-white/60" placeholder="Texto del botón (opcional)" />
                                             </div>
