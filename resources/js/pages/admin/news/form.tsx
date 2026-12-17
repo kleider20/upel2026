@@ -276,42 +276,8 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
     };
 
     const hasErrors = Object.keys(form.errors).length > 0;
-
-    const editorToolbar = (
-        <div id="news-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-border bg-muted/60">
-            <span className="ql-formats">
-                <select className="ql-header" defaultValue="" aria-label="Encabezado">
-                    <option value="1">Título 1</option>
-                    <option value="2">Título 2</option>
-                    <option value="3">Título 3</option>
-                    <option value="">Normal</option>
-                </select>
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-bold" aria-label="Negrita" />
-                <button type="button" className="ql-italic" aria-label="Cursiva" />
-                <button type="button" className="ql-underline" aria-label="Subrayado" />
-            </span>
-            <span className="ql-formats">
-                <select className="ql-color" aria-label="Color de texto" defaultValue="">
-                    <option value="#0a2540">Azul UPEL</option>
-                    <option value="#1e5fa8">Azul claro</option>
-                    <option value="#c9a227">Dorado</option>
-                    <option value="#12876f">Verde</option>
-                    <option value="#7a1f2b">Rojo institucional</option>
-                    <option value="">Predeterminado</option>
-                </select>
-            </span>
-            <span className="ql-formats">
-                <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
-                <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
-                <select className="ql-align" aria-label="Alineación" />
-                <button type="button" className="ql-blockquote" aria-label="Cita" />
-                <button type="button" className="ql-link" aria-label="Enlace" />
-                <button type="button" className="ql-clean" aria-label="Limpiar formato" />
-            </span>
-        </div>
-    );
+    // EN: Use the shared full PrimeReact/Quill toolbar (single toolbar, no internal editor header). / ES: Usa la barra completa compartida de PrimeReact/Quill (una sola barra, sin encabezado interno del editor).
+    const editorToolbar = <RichTextToolbar id="news-wysiwyg-toolbar" />;
     return (
         <>
             <Head title={isEditing ? 'Editar noticia' : 'Nueva noticia'} />
@@ -586,10 +552,6 @@ export default function AdminNewsForm({ post, icon_options, visibility_options, 
                                 <div className="flex flex-col gap-2">
                                     <button type="button" onClick={() => setShowPreview(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-upel-navy hover:bg-upel-cloud dark:bg-card dark:text-foreground">
                                         <Eye className="h-3.5 w-3.5" /> Vista previa
-                                    </button>
-                                    <button type="submit" disabled={form.processing} className={cn('inline-flex items-center justify-center gap-2 rounded-xl bg-upel-navy px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-upel-navy-800', form.processing && 'opacity-70')}>
-                                        {form.processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                                        {isEditing ? 'Guardar cambios' : 'Publicar noticia'}
                                     </button>
                                 </div>
                             </div>
