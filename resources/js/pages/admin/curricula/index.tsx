@@ -64,12 +64,12 @@ export default function AdminCurriculaIndex({
 
     return (
         <>
-            <Head title="Pensums" />
+            <Head title="Gestionar pensum" />
 
             <div className="space-y-6">
                 <PageHeader
                     eyebrow="Gestión académica"
-                    title="Pensums de las carreras"
+                    title="Gestionar pensum"
                     description="Organiza las materias de cada carrera por período académico y controla sus créditos."
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
@@ -85,7 +85,7 @@ export default function AdminCurriculaIndex({
                 />
 
                 <section
-                    aria-label="Resumen de curricula"
+                    aria-label="Resumen de pensum"
                     className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     {stats.map((stat) => (

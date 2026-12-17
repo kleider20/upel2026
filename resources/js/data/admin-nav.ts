@@ -198,7 +198,7 @@ export const adminNav: NavConfig = [
                 'plus-circle',
             ),
             item(
-                'Gestionar curricula',
+                'Gestionar pensum',
                 curriculaIndex(),
                 'subjects.view',
                 'layers',
