@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Role;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\StudentProfile;
@@ -96,13 +97,16 @@ test('academic managers can list careers with offerings and filters', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/careers/index')
-            ->has('careers.data', 1)
-            ->where('careers.data.0.name', 'Educación Primaria')
-            ->has('careers.data.0.offerings', 2)
-            ->where('careers.data.0.offerings.0.modality', 'online')
-            ->where('careers.data.0.offerings.0.modality_label', 'Online')
-            ->where('careers.data.0.offerings.1.schedule_label', 'Sabatino')
+            ->has('careers', 1)
+            ->where('careers.0.name', 'Educación Primaria')
+            ->has('careers.0.offerings', 2)
+            ->where('careers.0.offerings.0.modality', 'online')
+            ->where('careers.0.offerings.0.modality_label', 'Online')
+            ->where('careers.0.offerings.1.schedule_label', 'Sabatino')
             ->where('filters.search', 'Primaria')
+            ->where('filters.campus_id', null)
+            ->where('sees_all_campuses', false)
+            ->has('campuses', 0)
             ->has('modalities', 3)
             ->has('schedules', 2)
             ->has('stats', 4)
@@ -114,8 +118,8 @@ test('academic managers can list careers with offerings and filters', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/careers/index')
-            ->has('careers.data', 1)
-            ->where('careers.data.0.code', 'EDPRI')
+            ->has('careers', 1)
+            ->where('careers.0.code', 'EDPRI')
             ->where('filters.modality', 'online')
         );
 
@@ -124,8 +128,8 @@ test('academic managers can list careers with offerings and filters', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/careers/index')
-            ->has('careers.data', 1)
-            ->where('careers.data.0.code', 'EDPRI')
+            ->has('careers', 1)
+            ->where('careers.0.code', 'EDPRI')
             ->where('filters.schedule', 'sabatino')
         );
 });
@@ -314,4 +318,102 @@ test('careers with students cannot be deleted', function () {
         ->assertSessionHas('error');
 
     expect(Career::query()->find($career->id))->not->toBeNull();
+});
+
+test('superadmin sees campus column data and can filter careers by campus', function () {
+    $campusA = Campus::query()->create([
+        'code' => 'N-01',
+        'name' => 'Núcleo Caracas',
+        'full_name' => 'UPEL IPM Núcleo Caracas',
+        'slug' => 'nucleo-caracas',
+        'is_active' => true,
+    ]);
+    $campusB = Campus::query()->create([
+        'code' => 'N-02',
+        'name' => 'Núcleo Maracay',
+        'full_name' => 'UPEL IPM Núcleo Maracay',
+        'slug' => 'nucleo-maracay',
+        'is_active' => true,
+    ]);
+
+    $careerA = Career::factory()->create(['name' => 'Carrera Caracas', 'code' => 'CCS01']);
+    $careerB = Career::factory()->create(['name' => 'Carrera Maracay', 'code' => 'MRY01']);
+
+    CareerOffering::factory()->for($careerA)->create(['campus_id' => $campusA->id, 'modality' => 'presencial', 'schedule' => 'lunes_viernes', 'shift' => 'diurno']);
+    CareerOffering::factory()->for($careerB)->create(['campus_id' => $campusB->id, 'modality' => 'presencial', 'schedule' => 'lunes_viernes', 'shift' => 'diurno']);
+
+    $superadmin = User::factory()->create(['sees_all_campuses' => true]);
+    $superadmin->assignRole(Role::SuperAdmin->value);
+
+    $this->actingAs($superadmin)
+        ->get(route('admin.careers.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/careers/index')
+            ->where('sees_all_campuses', true)
+            ->has('campuses')
+            ->has('careers', 2)
+            ->where('filters.campus_id', null)
+        );
+
+    $this->actingAs($superadmin)
+        ->get(route('admin.careers.index', ['campus_id' => $campusB->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/careers/index')
+            ->has('careers', 1)
+            ->where('careers.0.code', 'MRY01')
+            ->where('filters.campus_id', $campusB->id)
+        );
+});
+
+test('campus admin only sees careers from own campus and does not receive campus filter data', function () {
+    $campusA = Campus::query()->create([
+        'code' => 'N-10',
+        'name' => 'Núcleo A',
+        'full_name' => 'UPEL IPM Núcleo A',
+        'slug' => 'nucleo-a',
+        'is_active' => true,
+    ]);
+    $campusB = Campus::query()->create([
+        'code' => 'N-20',
+        'name' => 'Núcleo B',
+        'full_name' => 'UPEL IPM Núcleo B',
+        'slug' => 'nucleo-b',
+        'is_active' => true,
+    ]);
+
+    $careerA = Career::factory()->create(['campus_id' => $campusA->id, 'name' => 'Carrera A', 'code' => 'CAA01']);
+    $careerB = Career::factory()->create(['campus_id' => $campusB->id, 'name' => 'Carrera B', 'code' => 'CAB01']);
+
+    CareerOffering::factory()->for($careerA)->create(['campus_id' => $campusA->id, 'modality' => 'presencial', 'schedule' => 'lunes_viernes', 'shift' => 'diurno']);
+    CareerOffering::factory()->for($careerB)->create(['campus_id' => $campusB->id, 'modality' => 'presencial', 'schedule' => 'lunes_viernes', 'shift' => 'diurno']);
+
+    $campusAdmin = User::factory()->create([
+        'campus_id' => $campusA->id,
+        'sees_all_campuses' => false,
+    ]);
+    $campusAdmin->assignRole(Role::CoordinadorAcademico->value);
+
+    $this->actingAs($campusAdmin)
+        ->get(route('admin.careers.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/careers/index')
+            ->where('sees_all_campuses', false)
+            ->has('campuses', 0)
+            ->has('careers', 1)
+            ->where('careers.0.code', 'CAA01')
+        );
+
+    // EN: Campus admin cannot use global campus filter to see other campuses. / ES: Admin de núcleo no puede usar filtro global para ver otras sedes.
+    $this->actingAs($campusAdmin)
+        ->get(route('admin.careers.index', ['campus_id' => $campusB->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/careers/index')
+            ->has('careers', 1)
+            ->where('careers.0.code', 'CAA01')
+            ->where('filters.campus_id', null)
+        );
 });

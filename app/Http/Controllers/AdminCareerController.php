@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Permission;
 use App\Enums\ProgramType;
 use App\Http\Requests\CareerRequest;
+use App\Models\Campus;
 use App\Models\Career;
 use App\Models\CareerOffering;
 use App\Models\Subject;
@@ -19,7 +20,8 @@ use Inertia\Response;
 class AdminCareerController extends Controller
 {
     /**
-     * Listado administrativo de carreras con sus ofertas académicas.
+     * EN: Administrative list of careers with academic offerings, including campus visibility for global users.
+     * ES: Listado administrativo de carreras con ofertas académicas, incluyendo visibilidad por sede para usuarios globales.
      */
     public function index(Request $request): Response
     {
@@ -28,9 +30,14 @@ class AdminCareerController extends Controller
         $search = trim($request->string('search')->toString());
         $modality = $request->string('modality')->toString();
         $schedule = $request->string('schedule')->toString();
+        $seesAllCampuses = (bool) ($request->user()?->sees_all_campuses ?? false);
+        $campusId = $seesAllCampuses && $request->integer('campus_id') > 0
+            ? $request->integer('campus_id')
+            : null;
 
         $careers = Career::query()
             ->with(['offerings' => static fn ($query) => $query
+                ->with('campus:id,name,code')
                 ->orderBy('schedule')
                 ->orderBy('shift')])
             ->withCount(['subjects', 'studentProfiles'])
@@ -56,10 +63,16 @@ class AdminCareerController extends Controller
                     static fn ($query) => $query->where('schedule', $schedule),
                 ),
             )
+            ->when(
+                $campusId !== null,
+                static fn ($query) => $query->whereHas(
+                    'offerings',
+                    static fn ($query) => $query->where('campus_id', $campusId),
+                ),
+            )
             ->orderBy('name')
-            ->paginate(15)
-            ->withQueryString()
-            ->through(static fn (Career $career): array => [
+            ->get()
+            ->map(static fn (Career $career): array => [
                 'id' => $career->id,
                 'name' => $career->name,
                 'code' => $career->code,
@@ -73,6 +86,19 @@ class AdminCareerController extends Controller
                 'is_active' => $career->is_active,
                 'subjects_count' => $career->subjects_count,
                 'students_count' => $career->student_profiles_count,
+                // EN: Campuses where the career is offered (from offerings). / ES: Sedes donde se imparte la carrera (desde ofertas).
+                'campuses' => $career->offerings
+                    ->map(static fn (CareerOffering $offering): ?array => $offering->campus
+                        ? [
+                            'id' => $offering->campus->id,
+                            'name' => $offering->campus->name,
+                            'code' => $offering->campus->code,
+                        ]
+                        : null)
+                    ->filter()
+                    ->unique('id')
+                    ->values()
+                    ->all(),
                 'offerings' => $career->offerings
                     ->map(static fn (CareerOffering $offering): array => [
                         'id' => $offering->id,
@@ -88,7 +114,9 @@ class AdminCareerController extends Controller
                     ->all(),
                 'edit_url' => route('admin.careers.edit', $career),
                 'delete_url' => route('admin.careers.destroy', $career),
-            ]);
+            ])
+            ->values()
+            ->all();
 
         return Inertia::render('admin/careers/index', [
             'careers' => $careers,
@@ -96,9 +124,24 @@ class AdminCareerController extends Controller
                 'search' => $search !== '' ? $search : null,
                 'modality' => $modality !== '' ? $modality : null,
                 'schedule' => $schedule !== '' ? $schedule : null,
+                'campus_id' => $campusId,
             ],
             'modalities' => AcademicOptions::modalityOptions(),
             'schedules' => AcademicOptions::scheduleOptions(),
+            'campuses' => $seesAllCampuses
+                ? Campus::query()
+                    ->where('is_active', true)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'code'])
+                    ->map(static fn (Campus $campus): array => [
+                        'id' => $campus->id,
+                        'name' => $campus->name,
+                        'code' => $campus->code,
+                    ])
+                    ->values()
+                    ->all()
+                : [],
+            'sees_all_campuses' => $seesAllCampuses,
             'stats' => [
                 ['label' => 'Carreras', 'value' => (string) Career::query()->count(), 'tone' => 'blue'],
                 ['label' => 'Activas', 'value' => (string) Career::query()->where('is_active', true)->count(), 'tone' => 'green'],

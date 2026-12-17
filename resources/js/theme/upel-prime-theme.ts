@@ -153,12 +153,18 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         },
     },
     column: {
-        // EN: Compact uppercase headers matching the admin table standard.
-        // ES: Encabezados compactos en mayúsculas que siguen el estándar admin.
-        headerCell: {
-            className:
+        // EN: Compact uppercase headers matching the admin table standard. / ES: Encabezados compactos en mayúsculas que siguen el estándar admin.
+        headerCell: (options: any) => ({
+            className: [
                 'px-5 py-3 text-[11px] font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase',
-        },
+                options?.context?.sortable ? 'cursor-pointer select-none transition-colors hover:bg-muted/70 hover:text-foreground' : '',
+                options?.context?.sorted ? 'bg-muted/60 text-foreground' : '',
+            ].join(' '),
+        }),
+        headerContent: { className: 'inline-flex items-center gap-2' },
+        headerTitle: { className: 'inline-flex items-center' },
+        sortIcon: { className: 'size-3.5 text-muted-foreground' },
+        sortBadge: { className: 'hidden' },
         bodyCell: {
             className: 'px-5 py-3.5 align-middle text-sm text-foreground',
         },
@@ -166,8 +172,9 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
     paginator: {
         root: {
             className:
-                'flex flex-wrap items-center justify-center gap-1.5 border-t border-border px-5 py-4',
+                'flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-5 py-4',
         },
+        pages: { className: 'inline-flex items-center gap-1.5' },
         firstPageButton: (options: any) => ({
             className: [
                 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[0.68rem] font-bold transition-colors',
@@ -208,6 +215,16 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
                     : 'border border-border text-foreground hover:bg-muted',
             ].join(' '),
         }),
+        current: {
+            className: 'text-xs font-medium text-muted-foreground',
+        },
+        RPPDropdown: {
+            root: { className: 'relative inline-flex' },
+            input: { className: 'h-8 rounded-lg border border-border bg-card px-2 pr-7 text-xs font-semibold text-foreground' },
+            trigger: { className: 'absolute inset-y-0 right-0 flex w-7 items-center justify-center text-muted-foreground' },
+            panel: { className: 'z-50 rounded-xl border border-border bg-popover py-1 shadow-lg' },
+            item: { className: 'cursor-pointer px-3 py-1.5 text-xs text-foreground hover:bg-muted' },
+        },
     },
     dialog: {
         mask: {
