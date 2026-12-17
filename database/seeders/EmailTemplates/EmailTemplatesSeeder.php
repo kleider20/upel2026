@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
  * EN: Orchestrates institutional mail templates and mail frame defaults.
  * ES: Orquesta las plantillas de correo institucionales y los valores por defecto del marco.
  */
-class PlantillasCorreoSeeder extends Seeder
+class EmailTemplatesSeeder extends Seeder
 {
     /**
      * Run the database seeds.

@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\EmailTemplates\PlantillasCorreoSeeder;
+use Database\Seeders\EmailTemplates\EmailTemplatesSeeder;
 use Illuminate\Database\Seeder;
 
 /**
@@ -16,6 +16,6 @@ class EmailTemplateSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(PlantillasCorreoSeeder::class);
+        $this->call(EmailTemplatesSeeder::class);
     }
 }

@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use Database\Seeders\Careers\PregradoSeeder;
 use Database\Seeders\Core\RolePermissionSeeder;
-use Database\Seeders\EmailTemplates\PlantillasCorreoSeeder;
+use Database\Seeders\EmailTemplates\EmailTemplatesSeeder;
 use Database\Seeders\SuperAdmin\SuperAdminSeeder;
 use Illuminate\Database\Seeder;
 
@@ -28,7 +28,7 @@ class CoreSeeder extends Seeder
             StatesSeeder::class,
             CampusesSeeder::class,
             PregradoSeeder::class,
-            PlantillasCorreoSeeder::class,
+            EmailTemplatesSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }
