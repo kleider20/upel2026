@@ -194,6 +194,8 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     const previewCopyright = resolveYearTokens(layoutForm.data.mail_footer_copyright);
 
     // EN: External Quill toolbar (rendered above the blue banner). / ES: Barra Quill externa (renderizada arriba del banner azul).
+    const colorPickerAppendTo = typeof document !== 'undefined' ? document.body : undefined;
+
     const editorToolbar = (
         <div id="email-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-border bg-muted">
             <span className="ql-formats">
@@ -284,9 +286,18 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
 
                             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2">
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground"><Palette className="size-3.5 text-upel-blue" />Colores del correo:</span>
-                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Fondo <ColorPicker format="hex" value={layoutForm.data.mail_header_bg.replace('#', '')} onChange={(e) => layoutForm.setData('mail_header_bg', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_header_bg))} /></label>
-                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Franja <ColorPicker format="hex" value={layoutForm.data.mail_accent_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_accent_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_accent_color))} /></label>
-                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Botón <ColorPicker format="hex" value={layoutForm.data.mail_button_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_button_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_button_color))} /></label>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Fondo
+                                    <ColorPicker format="hex" value={layoutForm.data.mail_header_bg.replace('#', '')} onChange={(e) => layoutForm.setData('mail_header_bg', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_header_bg))} appendTo={colorPickerAppendTo} />
+                                    <input value={layoutForm.data.mail_header_bg} onChange={(e) => layoutForm.setData('mail_header_bg', e.target.value)} className="h-7 w-20 rounded-md border border-border bg-card px-1.5 text-[10px] uppercase text-foreground" />
+                                </label>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Franja
+                                    <ColorPicker format="hex" value={layoutForm.data.mail_accent_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_accent_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_accent_color))} appendTo={colorPickerAppendTo} />
+                                    <input value={layoutForm.data.mail_accent_color} onChange={(e) => layoutForm.setData('mail_accent_color', e.target.value)} className="h-7 w-20 rounded-md border border-border bg-card px-1.5 text-[10px] uppercase text-foreground" />
+                                </label>
+                                <label className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground">Botón
+                                    <ColorPicker format="hex" value={layoutForm.data.mail_button_color.replace('#', '')} onChange={(e) => layoutForm.setData('mail_button_color', normalizeHex(String(e.value ?? ''), layoutForm.data.mail_button_color))} appendTo={colorPickerAppendTo} />
+                                    <input value={layoutForm.data.mail_button_color} onChange={(e) => layoutForm.setData('mail_button_color', e.target.value)} className="h-7 w-20 rounded-md border border-border bg-card px-1.5 text-[10px] uppercase text-foreground" />
+                                </label>
                                 <button type="button" onClick={resetOfficialColors} className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted dark:bg-card"><RotateCcw className="size-3" />Oficiales</button>
                             </div>
 

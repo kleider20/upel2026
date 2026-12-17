@@ -8,6 +8,7 @@ use Database\Seeders\Banners\BannerSlideSeeder;
 use Database\Seeders\Careers\AcademicSeeder;
 use Database\Seeders\Courses\CourseProgramSeeder;
 use Database\Seeders\Databases\DatabaseConnectionSeeder;
+use Database\Seeders\EmailTemplates\PlantillasCorreoSeeder;
 use Database\Seeders\News\NewsPostSeeder;
 use Database\Seeders\Schedules\ClassroomSeeder;
 use Database\Seeders\System\SystemSettingSeeder;
@@ -45,7 +46,7 @@ class DatabaseSeeder extends Seeder
             ProfessorsSeeder::class,
             HighSchoolsSeeder::class,
             AdmissionSeeder::class,
-            EmailTemplateSeeder::class,
+            PlantillasCorreoSeeder::class,
         ]);
     }
 }

@@ -314,10 +314,16 @@ export const upelPrimeTheme: PrimeReactPTOptions = {
         toolbar: { className: 'rounded-t-xl border border-border bg-muted' },
         content: { className: 'rounded-b-xl border border-t-0 border-border bg-card text-foreground' },
     },
-    // EN: PrimeReact ColorPicker PT. / ES: PT del selector de color PrimeReact.
+    // EN: PrimeReact ColorPicker PT (unstyled). / ES: PT del selector de color PrimeReact (sin estilos).
     colorpicker: {
-        root: { className: 'inline-flex' },
-        input: { className: 'h-10 w-10 cursor-pointer rounded-xl border border-border p-0 shadow-sm' },
-        panel: { className: 'rounded-xl border border-border bg-card shadow-xl' },
+        root: { className: 'relative inline-flex items-center' },
+        input: { className: 'h-7 w-7 cursor-pointer rounded-md border border-border shadow-xs' },
+        panel: { className: 'z-50 rounded-xl border border-border bg-popover p-3 shadow-xl' },
+        content: { className: 'relative h-[166px] w-[193px]' },
+        selector: { className: 'absolute top-0 left-0 h-[140px] w-[140px] cursor-crosshair overflow-hidden rounded' },
+        color: { className: 'h-full w-full' },
+        colorHandle: { className: 'pointer-events-none absolute h-3 w-3 -translate-x-1.5 -translate-y-1.5 rounded-full border-2 border-white shadow' },
+        hue: { className: 'absolute top-0 right-0 h-[140px] w-[20px] cursor-pointer rounded' },
+        hueHandle: { className: 'pointer-events-none absolute left-0 h-1.5 w-full -translate-y-0.5 border border-white bg-black/40' },
     },
 };
