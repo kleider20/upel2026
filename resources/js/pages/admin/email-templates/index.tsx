@@ -193,23 +193,34 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
     const previewFooter = resolveYearTokens(layoutForm.data.mail_footer_text);
     const previewCopyright = resolveYearTokens(layoutForm.data.mail_footer_copyright);
 
-    const editorHeader = (
-        <span className="ql-formats">
-            <select className="ql-header" defaultValue="" aria-label="Encabezado">
-                <option value="1">Encabezado 1</option><option value="2">Encabezado 2</option><option value="3">Encabezado 3</option><option value="">Normal</option>
-            </select>
-            <select className="ql-font" aria-label="Fuente" />
-            <button type="button" className="ql-bold" aria-label="Negrita" />
-            <button type="button" className="ql-italic" aria-label="Cursiva" />
-            <button type="button" className="ql-underline" aria-label="Subrayado" />
-            <select className="ql-color" aria-label="Color de texto" />
-            <select className="ql-background" aria-label="Color de fondo" />
-            <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
-            <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
-            <select className="ql-align" aria-label="Alineación" />
-            <button type="button" className="ql-link" aria-label="Enlace" />
-            <button type="button" className="ql-clean" aria-label="Limpiar formato" />
-        </span>
+    // EN: External Quill toolbar (rendered above the blue banner). / ES: Barra Quill externa (renderizada arriba del banner azul).
+    const editorToolbar = (
+        <div id="email-wysiwyg-toolbar" className="ql-toolbar ql-snow rounded-t-xl border border-border bg-muted">
+            <span className="ql-formats">
+                <select className="ql-header" defaultValue="" aria-label="Encabezado">
+                    <option value="1">Encabezado 1</option><option value="2">Encabezado 2</option><option value="3">Encabezado 3</option><option value="">Normal</option>
+                </select>
+                <select className="ql-font" aria-label="Fuente" />
+            </span>
+            <span className="ql-formats">
+                <button type="button" className="ql-bold" aria-label="Negrita" />
+                <button type="button" className="ql-italic" aria-label="Cursiva" />
+                <button type="button" className="ql-underline" aria-label="Subrayado" />
+            </span>
+            <span className="ql-formats">
+                <select className="ql-color" aria-label="Color de texto" />
+                <select className="ql-background" aria-label="Color de fondo" />
+            </span>
+            <span className="ql-formats">
+                <button type="button" className="ql-list" value="ordered" aria-label="Lista numerada" />
+                <button type="button" className="ql-list" value="bullet" aria-label="Lista con viñetas" />
+                <select className="ql-align" aria-label="Alineación" />
+            </span>
+            <span className="ql-formats">
+                <button type="button" className="ql-link" aria-label="Enlace" />
+                <button type="button" className="ql-clean" aria-label="Limpiar formato" />
+            </span>
+        </div>
     );
 
     const hiddenInput = "absolute inset-0 h-full w-full cursor-pointer opacity-0";
@@ -279,7 +290,10 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                 <button type="button" onClick={resetOfficialColors} className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted dark:bg-card"><RotateCcw className="size-3" />Oficiales</button>
                             </div>
 
-                            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
+                            <div className="rounded-2xl border border-slate-200 bg-[#f3f6fb] shadow-sm">
+                                {/* EN: External toolbar above the blue banner. / ES: Barra externa arriba del banner azul. */}
+                                {editorToolbar}
+                                <div className="overflow-hidden rounded-b-2xl">
                                 {/* EN: Editable banner / ES: Banner editable */}
                                 <div style={{ backgroundColor: layoutForm.data.mail_header_bg, borderBottomColor: layoutForm.data.mail_accent_color }} className="border-b-4 px-6 py-8 text-center">
                                     <div className="mx-auto flex max-w-2xl items-center justify-center gap-4">
@@ -319,7 +333,8 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                                 value={templateForm.data.body}
                                                 onTextChange={(event: EditorTextChangeEvent) => templateForm.setData('body', event.htmlValue ?? '')}
                                                 onLoad={(quill) => { quillRef.current = quill; }}
-                                                headerTemplate={editorHeader}
+                                                showHeader={false}
+                                                modules={{ toolbar: { container: '#email-wysiwyg-toolbar' } }}
                                                 style={{ minHeight: '260px' }}
                                                 className="w-full"
                                             />
@@ -338,6 +353,7 @@ export default function AdminEmailTemplatesIndex({ templates, layout }: Props) {
                                         <input value={layoutForm.data.mail_footer_copyright} onChange={(e) => layoutForm.setData('mail_footer_copyright', e.target.value)} className="mt-1 w-full bg-transparent text-center text-xs leading-6 text-slate-500 outline-none" placeholder="© {{anio}} UPEL - IMPM. Todos los derechos reservados." />
                                         <p className="mt-2 text-[10px] text-slate-400">Usa <code>{'{{anio}}'}</code> para que el año se actualice automáticamente.</p>
                                     </div>
+                                </div>
                                 </div>
                             </div>
                         </div>
